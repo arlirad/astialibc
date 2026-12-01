@@ -4,14 +4,17 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/mman.h>
+#include <unistd.h>
 
 /*
  * astia libc — allocator v1
  *
- * A first-fit free list with boundary tags over ONE static arena: no
- * syscall, no brk, no mmap, nothing to link against.  This is the
- * deliberate v1 answer — when userspace can map memory, the arena gives
- * way to an mmap-backed MORECORE and this file barely changes.
+ * A first-fit free list with boundary tags over one static arena, extended
+ * on demand with anonymous mappings.  Small allocations come from the BSS
+ * arena; when no free block fits, a fresh mmap chunk joins the same
+ * first-fit list, so compiler-sized workloads are not capped by the static
+ * block.  Nothing here uses brk.
  *
  * Layout: every block is [header | payload].  Headers carry the block
  * size and are linked to their *address* neighbours (prev/next), which
@@ -234,6 +237,66 @@ static void release(struct blk* b) {
     list_insert(b); /* b survives on its own */
 }
 
+/* Extend the arena with a fresh anonymous mapping.  The mapping carries a
+ * sentinel block at each end so release() cannot coalesce across chunk
+ * boundaries.  Chunks are never returned: freed blocks are reused from the
+ * same first-fit list, which is enough for compiler-lifetime workloads and
+ * keeps the allocator independent of brk. */
+static struct blk* arena_extend(size_t need) {
+    const size_t page = (size_t) sysconf(_SC_PAGESIZE);
+    size_t       span;
+    unsigned char* memory;
+    struct blk*  first;
+    struct blk*  last;
+
+    if (page == 0 || page > (size_t) -1 / 2)
+        return NULL;
+
+    if (need > (size_t) -1 - 2 * HDR - ALIGN_MIN)
+        return NULL;
+
+    span = need + 2 * HDR + ALIGN_MIN;
+    if (span < (1u << 20))
+        span = 1u << 20;
+    if (span > (size_t) -1 - (page - 1))
+        return NULL;
+    span = (span + page - 1) & ~(page - 1);
+
+    memory = mmap(NULL, span, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (memory == MAP_FAILED)
+        return NULL;
+
+    first = (struct blk*) (void*) memory;
+    last  = (struct blk*) (void*) (memory + span - HDR);
+
+    first->size = 0;
+    first->free = 0;
+    first->prev = NULL;
+    first->next = (struct blk*) (memory + HDR);
+    first->fd   = NULL;
+    first->bk   = NULL;
+
+    last->size = 0;
+    last->free = 0;
+    last->prev = (struct blk*) (memory + span - 2 * HDR);
+    last->next = NULL;
+    last->fd   = NULL;
+    last->bk   = NULL;
+
+    struct blk* block = (struct blk*) (memory + HDR);
+
+    block->size = span - 2 * HDR;
+    block->prev = first;
+    block->next = last;
+
+    last->prev = block;
+    first->next = block;
+
+    list_insert(block);
+
+    return block;
+}
+
 /* Allocate from the arena without touching errno: malloc() owns the POSIX
    ENOMEM contract, posix_memalign() must leave errno alone. */
 static void* arena_alloc(size_t size) {
@@ -245,7 +308,7 @@ static void* arena_alloc(size_t size) {
     if (!arena_ready)
         arena_init();
 
-    if (size > ARENA_SIZE) /* never fits; also rules out wrap-around */
+    if (size > (size_t) -1 - HDR - ALIGN_MIN)
         return NULL;
 
     need = ALIGN_UP(size);
@@ -257,8 +320,11 @@ static void* arena_alloc(size_t size) {
             break;
     }
 
-    if (b == NULL)
-        return NULL;
+    if (b == NULL) {
+        b = arena_extend(need);
+        if (b == NULL)
+            return NULL;
+    }
 
     list_unlink(b);
 
@@ -354,7 +420,7 @@ static void* arena_realloc(void* ptr, size_t size) {
 
     b = (struct blk*) ((char*) ptr - HDR);
 
-    if (size > ARENA_SIZE) {
+    if (size > (size_t) -1 - HDR - ALIGN_MIN) {
         errno = ENOMEM;
 
         return NULL; /* cannot succeed; the old block survives */
