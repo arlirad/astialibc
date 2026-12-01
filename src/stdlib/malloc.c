@@ -243,8 +243,9 @@ static void release(struct blk* b) {
  * same first-fit list, which is enough for compiler-lifetime workloads and
  * keeps the allocator independent of brk. */
 static struct blk* arena_extend(size_t need) {
-    const size_t   page = (size_t) sysconf(_SC_PAGESIZE);
-    size_t         span;
+    const size_t page = (size_t) sysconf(_SC_PAGESIZE);
+    size_t       span;
+
     unsigned char* memory;
     struct blk*    first;
     struct blk*    last;
@@ -256,6 +257,7 @@ static struct blk* arena_extend(size_t need) {
         return NULL;
 
     span = need + 3 * HDR + ALIGN_MIN;
+
     if (span < (1u << 20))
         span = 1u << 20;
     if (span > (size_t) -1 - (page - 1))
