@@ -29,7 +29,7 @@
  * lock holder re-enters the recursive path and must not touch the arena.
  */
 
-#define ARENA_SIZE (1u << 20) /* 1 MiB of BSS: costs no file space */
+#define ARENA_SIZE (1u << 22) /* 4 MiB of BSS: costs no file space */
 #define ALIGN_MIN 16u
 #define ALIGN_UP(x) (((x) + (size_t) (ALIGN_MIN - 1)) & ~(size_t) (ALIGN_MIN - 1))
 
