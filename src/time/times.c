@@ -1,7 +1,9 @@
 #include "internal/time_port.h"
+#include <sys/resource.h>
 #include <sys/time.h>
 
 #include <errno.h>
+#include <string.h>
 #include <time.h>
 
 static clock_t ticks_to_clock(uint64_t ticks, uint32_t tick_hz) {
@@ -46,4 +48,35 @@ clock_t clock(void) {
 
     return (clock_t) value.tv_sec * CLOCKS_PER_SEC +
            (clock_t) (value.tv_nsec / (1000000000L / CLOCKS_PER_SEC));
+}
+
+int getrusage(int who, struct rusage* usage) {
+    struct tms value;
+    clock_t    utime;
+    clock_t    stime;
+
+    if (usage == NULL) {
+        errno = EINVAL;
+        return -1;
+    }
+
+    if (who != RUSAGE_SELF && who != RUSAGE_CHILDREN && who != RUSAGE_THREAD) {
+        errno = EINVAL;
+        return -1;
+    }
+
+    if (times(&value) == (clock_t) -1)
+        return -1;
+
+    utime = who == RUSAGE_CHILDREN ? value.tms_cutime : value.tms_utime;
+    stime = who == RUSAGE_CHILDREN ? value.tms_cstime : value.tms_stime;
+
+    memset(usage, 0, sizeof *usage);
+
+    usage->ru_utime.tv_sec  = (time_t) (utime / CLK_TCK);
+    usage->ru_utime.tv_usec = (long) ((utime % CLK_TCK) * (1000000L / CLK_TCK));
+    usage->ru_stime.tv_sec  = (time_t) (stime / CLK_TCK);
+    usage->ru_stime.tv_usec = (long) ((stime % CLK_TCK) * (1000000L / CLK_TCK));
+
+    return 0;
 }

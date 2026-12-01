@@ -1,3 +1,4 @@
+#include <sys/resource.h>
 #include <sys/wait.h>
 
 #include <errno.h>
@@ -43,6 +44,17 @@ static clock_t burn_ticks(clock_t ticks) {
     (void) sink;
 
     return times(&now);
+}
+
+static void test_getrusage(void) {
+    struct rusage usage;
+
+    errno = 0;
+    CHECK(getrusage(RUSAGE_SELF, &usage) == 0);
+    CHECK(usage.ru_utime.tv_sec >= 0 && usage.ru_utime.tv_usec >= 0);
+    CHECK(usage.ru_stime.tv_sec >= 0 && usage.ru_stime.tv_usec >= 0);
+    CHECK(getrusage(RUSAGE_CHILDREN, &usage) == 0);
+    CHECK(getrusage(99, &usage) == -1 && errno == EINVAL);
 }
 
 int main(void) {
@@ -115,6 +127,8 @@ int main(void) {
     CHECK((int64_t) parent_end - (int64_t) parent_start >= 30);
     CHECK(parent_after.tms_utime - parent_before.tms_utime < 15);
     CHECK(parent_after.tms_stime - parent_before.tms_stime < 15);
+
+    test_getrusage();
 
     if (fails != 0)
         return 1;
