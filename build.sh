@@ -17,4 +17,12 @@ cmake -S "$root" -B "$build/libc" \
 cmake --build "$build/libc" --parallel "${JOBS:-4}"
 cmake --install "$build/libc"
 
+# The startup object is part of the library's link interface: install it where
+# userspace builds expect to find it.
+clang=${CLANG:-clang}
+target=${ASTIA_TARGET:-x86_64-unknown-elf}
+"$clang" --target="$target" -ffreestanding -fno-builtin -fno-pic -fno-pie \
+    -fno-stack-protector -fno-asynchronous-unwind-tables -mno-red-zone \
+    -c "$root/crt0.S" -o "$sysroot/lib/crt0.o"
+
 echo "libc: installed into $sysroot"
