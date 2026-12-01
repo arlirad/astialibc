@@ -29,6 +29,8 @@
 #define F_SETFD 2
 #define F_GETFL 3
 #define F_SETFL 4
+#define F_GETLK 5
+#define F_SETLK 6
 #define F_SETLKW 7
 #define F_DUPFD_CLOEXEC 1030
 #define F_RDLCK 0
@@ -43,7 +45,15 @@ struct flock {
     int   l_pid;
 };
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 int open(const char* path, int flags, ...);
 int openat(int dirfd, const char* path, int flags, ...);
 int creat(const char* path, mode_t mode);
 int fcntl(int fd, int command, ...);
+
+#ifdef __cplusplus
+}
+#endif

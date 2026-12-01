@@ -21,6 +21,13 @@
 #define MAP_ANONYMOUS 0x20
 #define MAP_STACK 0x20000
 
+#define MADV_NORMAL 0
+#define MADV_RANDOM 1
+#define MADV_SEQUENTIAL 2
+#define MADV_WILLNEED 3
+#define MADV_DONTNEED 4
+#define MADV_FREE 8
+
 #define MS_ASYNC 0x01
 #define MS_INVALIDATE 0x02
 #define MS_SYNC 0x04
@@ -35,6 +42,8 @@ void* mmap(void* addr, size_t len, int prot, int flags, int fd, long off);
 int   munmap(void* addr, size_t len);
 int   mprotect(void* addr, size_t len, int prot);
 int   msync(void* addr, size_t len, int flags);
+int   madvise(void* addr, size_t len, int advice);
+int   posix_madvise(void* addr, size_t len, int advice);
 int   shm_open(const char* name, int oflag, mode_t mode);
 int   shm_unlink(const char* name);
 

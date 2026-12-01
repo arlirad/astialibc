@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <sys/types.h>
 
 struct group {
@@ -22,3 +26,7 @@ void          setgrent(void);
 struct group* getgrent(void);
 void          endgrent(void);
 int           initgroups(const char* user, gid_t group);
+
+#ifdef __cplusplus
+}
+#endif

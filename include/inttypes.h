@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <stdint.h>
 
 #define PRId8 "d"
@@ -166,3 +170,7 @@ intmax_t  imaxabs(intmax_t value);
 imaxdiv_t imaxdiv(intmax_t numerator, intmax_t denominator);
 intmax_t  strtoimax(const char* string, char** end, int base);
 uintmax_t strtoumax(const char* string, char** end, int base);
+
+#ifdef __cplusplus
+}
+#endif

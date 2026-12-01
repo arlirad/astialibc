@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <sys/types.h>
 
 #include <poll.h>
@@ -23,3 +27,7 @@ typedef struct {
 struct timeval;
 int select(int count, fd_set* read_set, fd_set* write_set, fd_set* except_set,
            struct timeval* timeout);
+
+#ifdef __cplusplus
+}
+#endif
