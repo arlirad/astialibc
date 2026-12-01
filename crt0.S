@@ -8,15 +8,24 @@
     .type _start, @function
 _start:
     xor     %rbp, %rbp              # outermost frame: unwinding stops here
-    movq    (%rsp), %rdi            # argc
-    leaq    8(%rsp), %rsi           # argv
-    movq    %rdi, %rax
-    leaq    16(%rsp,%rax,8), %rdx   # envp = &argv[argc + 1]
+    movq    (%rsp), %rbx            # argc
+    leaq    8(%rsp), %r12           # argv
+    leaq    16(%rsp,%rbx,8), %r13   # envp = &argv[argc + 1]
     movq    environ@GOTPCREL(%rip), %rax   # GOT form: a PIE gets a GLOB_DAT
-    movq    %rdx, (%rax)                   # POSIX libc global environment pointer
+    movq    %r13, (%rax)                   # POSIX libc global environment pointer
     and     $-16, %rsp              # SysV: 16-byte alignment at the call
+
+    call    __astia_run_init_array  # .preinit_array then .init_array
+    movq    __astia_run_fini_array@GOTPCREL(%rip), %rdi
+    call    atexit                  # run .fini_array on the way out
+
+    movq    %rbx, %rdi              # argc
+    movq    %r12, %rsi              # argv
+    movq    %r13, %rdx              # envp
     call    main
     movl    %eax, %edi
     call    exit
     hlt                             # exit does not return
     .size _start, .-_start
+
+    .section .note.GNU-stack,"",@progbits
