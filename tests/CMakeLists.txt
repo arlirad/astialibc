@@ -5,7 +5,7 @@
 # setup, and printf for diagnostics — the few things a libc cannot give
 # itself.
 find_package(Threads REQUIRED)
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/AstiaCTest.cmake)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/AstiaCTest.cmake)
 
 # Private libc headers (src/internal) are included by name from the tests.
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../src)
@@ -14,11 +14,11 @@ add_library(libc_syscalls_header_alone OBJECT headers/syscalls_header_alone.c)
 add_library(libc_syscalls_header_libc OBJECT headers/syscalls_header_libc.c)
 target_include_directories(libc_syscalls_header_alone PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../include
-  ${CMAKE_CURRENT_SOURCE_DIR}/../../kernel/include
+  ${CMAKE_CURRENT_SOURCE_DIR}/../include
 )
 target_include_directories(libc_syscalls_header_libc PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../include
-  ${CMAKE_CURRENT_SOURCE_DIR}/../../kernel/include
+  ${CMAKE_CURRENT_SOURCE_DIR}/../include
 )
 
 add_test(NAME libc_installed_headers
@@ -63,7 +63,7 @@ endforeach()
 
 add_test(NAME libc_strerror_coverage
   COMMAND ${CMAKE_COMMAND}
-    -DASTIA_ERRNO_HEADER=${CMAKE_CURRENT_SOURCE_DIR}/../../kernel/include/astia/api/errno.h
+    -DASTIA_ERRNO_HEADER=${CMAKE_CURRENT_SOURCE_DIR}/../include/astia/api/errno.h
     -DASTIA_STRERROR_TABLE=${CMAKE_CURRENT_SOURCE_DIR}/../src/internal/strerror_table.h
     -P ${CMAKE_CURRENT_SOURCE_DIR}/string/strerror_coverage_test.cmake)
 set_tests_properties(libc_strerror_coverage PROPERTIES LABELS "libc;deterministic")
@@ -429,7 +429,7 @@ add_executable(libc_raise_test process/raise_test.c
 target_include_directories(libc_raise_test PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../include
   ${CMAKE_CURRENT_SOURCE_DIR}/../src
-  ${CMAKE_CURRENT_SOURCE_DIR}/../../kernel/include)
+  ${CMAKE_CURRENT_SOURCE_DIR}/../include)
 target_link_libraries(libc_raise_test PRIVATE Threads::Threads)
 add_test(NAME libc_raise_test COMMAND libc_raise_test)
 
@@ -442,7 +442,7 @@ add_executable(libc_pipe_signal_test io/pipe_signal_test.c
 target_include_directories(libc_pipe_signal_test PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../include
   ${CMAKE_CURRENT_SOURCE_DIR}/../src
-  ${CMAKE_CURRENT_SOURCE_DIR}/../../kernel/include)
+  ${CMAKE_CURRENT_SOURCE_DIR}/../include)
 target_link_libraries(libc_pipe_signal_test PRIVATE Threads::Threads)
 add_test(NAME libc_pipe_signal_test COMMAND libc_pipe_signal_test)
 
@@ -457,7 +457,7 @@ add_executable(libc_signal_cache_test process/signal_cache_test.c
 target_include_directories(libc_signal_cache_test PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../include
   ${CMAKE_CURRENT_SOURCE_DIR}/../src
-  ${CMAKE_CURRENT_SOURCE_DIR}/../../kernel/include)
+  ${CMAKE_CURRENT_SOURCE_DIR}/../include)
 target_compile_options(libc_signal_cache_test PRIVATE -fvisibility=hidden -fno-stack-protector)
 # The sanitizer runtimes query sigaltstack() during startup, while this test
 # compiles the shipping signal.c into the executable.  Rename our ABI entry
@@ -487,7 +487,7 @@ add_executable(libc_pthread_mutex_test process/pthread_mutex_test.c
 target_include_directories(libc_pthread_mutex_test PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../include
   ${CMAKE_CURRENT_SOURCE_DIR}/../src
-  ${CMAKE_CURRENT_SOURCE_DIR}/../../kernel/include)
+  ${CMAKE_CURRENT_SOURCE_DIR}/../include)
 target_compile_options(libc_pthread_mutex_test PRIVATE -fno-stack-protector)
 target_link_libraries(libc_pthread_mutex_test PRIVATE Threads::Threads)
 add_test(NAME libc_pthread_mutex_test COMMAND libc_pthread_mutex_test)
@@ -503,7 +503,7 @@ add_executable(libc_pthread_once_test process/pthread_once_test.c
 target_include_directories(libc_pthread_once_test PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../include
   ${CMAKE_CURRENT_SOURCE_DIR}/../src
-  ${CMAKE_CURRENT_SOURCE_DIR}/../../kernel/include)
+  ${CMAKE_CURRENT_SOURCE_DIR}/../include)
 target_link_libraries(libc_pthread_once_test PRIVATE Threads::Threads)
 add_test(NAME libc_pthread_once_test COMMAND libc_pthread_once_test)
 set_tests_properties(libc_pthread_once_test PROPERTIES TIMEOUT 120)

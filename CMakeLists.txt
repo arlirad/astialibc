@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 if(NOT DEFINED ASTIA_VERSION)
-  include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/AstiaVersion.cmake)
+  include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/AstiaVersion.cmake)
 endif()
 
 project(astia_libc
@@ -61,7 +61,7 @@ add_library(astia_libc_shared_objects STATIC
 target_include_directories(astia_libc_shared_objects PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/src
   ${CMAKE_CURRENT_SOURCE_DIR}/include
-  ${CMAKE_CURRENT_SOURCE_DIR}/../kernel/include
+  ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 target_compile_options(astia_libc_shared_objects PRIVATE
   -fPIC -ftls-model=initial-exec -fno-stack-protector)
@@ -102,7 +102,7 @@ endif()
 # kernel, this is a header-only dependency.
 target_include_directories(astia_libc PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/include
-  ${CMAKE_CURRENT_SOURCE_DIR}/../kernel/include
+  ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 target_include_directories(astia_libc PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/src
@@ -110,7 +110,7 @@ target_include_directories(astia_libc PRIVATE
 target_include_directories(astia_libc_objects PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/src
   ${CMAKE_CURRENT_SOURCE_DIR}/include
-  ${CMAKE_CURRENT_SOURCE_DIR}/../kernel/include
+  ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
 # This archive always links *into* an executable (host tests, future
@@ -133,7 +133,7 @@ if(ASTIA_BUILD_TESTS)
   target_include_directories(astia_libc_host PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${CMAKE_CURRENT_SOURCE_DIR}/../kernel/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
   )
 endif()
 
@@ -175,15 +175,15 @@ install(FILES
 )
 
 set(ASTIA_LIBC_KERNEL_HEADERS
-  ${CMAKE_CURRENT_SOURCE_DIR}/../kernel/include/astia/api/aio.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/../kernel/include/astia/api/errno.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/../kernel/include/astia/api/iovec.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/../kernel/include/astia/api/netlink.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/../kernel/include/astia/api/signal.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/../kernel/include/astia/api/signal_stack.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/../kernel/include/astia/api/syscalls.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/../kernel/include/astia/api/termios.h
-  ${CMAKE_CURRENT_SOURCE_DIR}/../kernel/include/astia/api/wait.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/aio.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/errno.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/iovec.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/netlink.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/signal.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/signal_stack.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/syscalls.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/termios.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/wait.h
 )
 install(FILES
   ${ASTIA_LIBC_KERNEL_HEADERS}
