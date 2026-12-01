@@ -252,10 +252,10 @@ static struct blk* arena_extend(size_t need) {
     if (page == 0 || page > (size_t) -1 / 2)
         return NULL;
 
-    if (need > (size_t) -1 - 2 * HDR - ALIGN_MIN)
+    if (need > (size_t) -1 - 3 * HDR - ALIGN_MIN)
         return NULL;
 
-    span = need + 2 * HDR + ALIGN_MIN;
+    span = need + 3 * HDR + ALIGN_MIN;
     if (span < (1u << 20))
         span = 1u << 20;
     if (span > (size_t) -1 - (page - 1))
@@ -278,14 +278,13 @@ static struct blk* arena_extend(size_t need) {
 
     last->size = 0;
     last->free = 0;
-    last->prev = (struct blk*) (memory + span - 2 * HDR);
     last->next = NULL;
     last->fd   = NULL;
     last->bk   = NULL;
 
     struct blk* block = (struct blk*) (memory + HDR);
 
-    block->size = span - 2 * HDR;
+    block->size = span - 3 * HDR;
     block->prev = first;
     block->next = last;
 
