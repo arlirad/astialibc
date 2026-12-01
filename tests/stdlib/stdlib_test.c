@@ -623,6 +623,17 @@ static void test_environment_environ_valid(void) {
     CHECK(unsetenv("ASTIA_TEST_VALID_B") == 0);
 }
 
+static void test_frexp(void) {
+    int exponent = -1;
+
+    CHECK(frexp(0.0, &exponent) == 0.0);
+    CHECK(frexp(8.0, &exponent) == 0.5 && exponent == 4);
+    CHECK(frexp(1.0, &exponent) == 0.5 && exponent == 1);
+    CHECK(frexp(0.5, &exponent) == 0.5 && exponent == 0);
+    CHECK(frexp(-0.75, &exponent) == -0.75 && exponent == 0);
+    CHECK(frexp(3.0, &exponent) == 0.75 && exponent == 2);
+}
+
 int main(void) {
     test_strtol();
     test_strtoul();
@@ -630,6 +641,7 @@ int main(void) {
     test_strtod();
     test_strtof();
     test_strtold();
+    test_frexp();
     test_qsort_bsearch();
     test_rand();
     test_environment();

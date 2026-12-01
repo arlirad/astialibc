@@ -1,4 +1,6 @@
 #include <math.h>
+#include <stdint.h>
+#include <string.h>
 
 double fabs(double value) {
     return __builtin_fabs(value);
@@ -46,4 +48,35 @@ double fmod(double numerator, double denominator) {
 
 double ldexp(double value, int exponent) {
     return __builtin_ldexp(value, exponent);
+}
+
+double frexp(double value, int* exponent) {
+    uint64_t bits;
+    int      biased;
+
+    memcpy(&bits, &value, sizeof bits);
+    biased = (int) ((bits >> 52) & 0x7ff);
+
+    if (biased == 0) {
+        if ((bits & 0xfffffffffffffULL) == 0) {
+            *exponent = 0;
+            return value;
+        }
+
+        /* Subnormal: scale into the normal range, then undo the scale. */
+        value *= 0x1p54;
+        memcpy(&bits, &value, sizeof bits);
+        biased = (int) ((bits >> 52) & 0x7ff) - 54;
+    }
+    else if (biased == 0x7ff) {
+        /* Infinity and NaN have no meaningful exponent. */
+        *exponent = 0;
+        return value;
+    }
+
+    *exponent = biased - 1022;
+    bits      = (bits & 0x800fffffffffffffULL) | (1022ULL << 52);
+    memcpy(&value, &bits, sizeof value);
+
+    return value;
 }

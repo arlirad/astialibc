@@ -16,3 +16,4 @@ double log(double value);
 double exp(double value);
 double fmod(double numerator, double denominator);
 double ldexp(double value, int exponent);
+double frexp(double value, int* exponent);
