@@ -21,6 +21,17 @@ static void check_fmt(const char* got, int got_ret, const char* want, int want_r
     }
 }
 
+static int wrap_vasprintf(char** out, const char* format, ...) {
+    va_list ap;
+    int     result;
+
+    va_start(ap, format);
+    result = vasprintf(out, format, ap);
+    va_end(ap);
+
+    return result;
+}
+
 /* snprintf behind a macro so every case is a compile-time-checked format */
 #define CHECK_FMT(want, want_ret, ...)                        \
     do {                                                      \
@@ -899,6 +910,26 @@ static void test_long(void) {
     CHECK(big[0] == ' ' && big[399] == '1' && big[400] == '\0');
 }
 
+static void test_asprintf(void) {
+    char* text = NULL;
+    int   r;
+
+    r = asprintf(&text, "%s %d", "abc", 42);
+    CHECK(r == 6 && text != NULL && strcmp(text, "abc 42") == 0);
+    free(text);
+
+    text = NULL;
+    r    = wrap_vasprintf(&text, "%08.3f", 1.5);
+    CHECK(r == 8 && text != NULL && strcmp(text, "0001.500") == 0);
+    free(text);
+
+    text = NULL;
+    r    = asprintf(&text, "%s", "a string that is longer than any small stack buffer");
+    CHECK(r == 51 && text != NULL &&
+          strcmp(text, "a string that is longer than any small stack buffer") == 0);
+    free(text);
+}
+
 int main(void) {
     test_ints();
     test_length_modifiers();
@@ -919,6 +950,7 @@ int main(void) {
     test_float_special_padding();
     test_truncation();
     test_entry_points();
+    test_asprintf();
     test_percent_n();
     test_long();
 

@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
 
@@ -1579,4 +1580,52 @@ int sprintf(char* str, const char* format, ...) {
 
 int vsprintf(char* str, const char* format, va_list ap) {
     return vsnprintf(str, (size_t) INT_MAX, format, ap);
+}
+
+int vasprintf(char** strp, const char* format, va_list ap) {
+    va_list measure;
+    int     needed;
+    char*   buffer;
+    int     written;
+
+    if (strp == NULL) {
+        errno = EINVAL;
+        return -1;
+    }
+
+    va_copy(measure, ap);
+    needed = vsnprintf(NULL, 0, format, measure);
+    va_end(measure);
+
+    if (needed < 0)
+        return -1;
+
+    buffer = malloc((size_t) needed + 1);
+
+    if (buffer == NULL) {
+        errno = ENOMEM;
+        return -1;
+    }
+
+    written = vsnprintf(buffer, (size_t) needed + 1, format, ap);
+
+    if (written < 0) {
+        free(buffer);
+        return -1;
+    }
+
+    *strp = buffer;
+
+    return written;
+}
+
+int asprintf(char** strp, const char* format, ...) {
+    va_list ap;
+    int     result;
+
+    va_start(ap, format);
+    result = vasprintf(strp, format, ap);
+    va_end(ap);
+
+    return result;
 }

@@ -75,6 +75,8 @@ extern FILE* stderr;
 int snprintf(char* str, size_t size, const char* format, ...) ASTIA_PRINTF_FMT(3, 4);
 int vsnprintf(char* str, size_t size, const char* format, va_list ap)
     ASTIA_PRINTF_FMT(3, 0);
+int asprintf(char** strp, const char* format, ...) ASTIA_PRINTF_FMT(2, 3);
+int vasprintf(char** strp, const char* format, va_list ap) ASTIA_PRINTF_FMT(2, 0);
 int sprintf(char* str, const char* format, ...) ASTIA_PRINTF_FMT(2, 3);
 int vsprintf(char* str, const char* format, va_list ap) ASTIA_PRINTF_FMT(2, 0);
 
