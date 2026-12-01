@@ -1,0 +1,93 @@
+name: Sanitizers
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sanitizers-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  asan-ubsan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      LLVM_VERSION: "18"
+      SANITIZER: "-fsanitize=address,undefined"
+    steps:
+      - name: Check out this library
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            clang-${LLVM_VERSION} cmake llvm-${LLVM_VERSION} ninja-build python3
+
+      - name: Configure the sanitizer build
+        run: |
+          cmake -S . -B build-asan-ubsan -G Ninja \
+            -DASTIA_BUILD_TESTS=ON \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_C_COMPILER=clang-${LLVM_VERSION} \
+            -DCMAKE_CXX_COMPILER=clang++-${LLVM_VERSION} \
+            -DASTIA_HOST_SANITIZER_COMPILE_OPTIONS="${SANITIZER}" \
+            -DASTIA_HOST_SANITIZER_LINK_OPTIONS="${SANITIZER}"
+
+      # Only the tests that opt in through astia_apply_host_sanitizers() are
+      # instrumented: the rest replace libc itself and cannot run under a
+      # sanitizer runtime (they carry the sanitizer-unsupported-libc label).
+      - name: Build the host tests
+        run: cmake --build build-asan-ubsan --parallel 4
+
+      - name: Test
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: |
+          ctest --test-dir build-asan-ubsan -N -L '^sanitizer-host$'
+          ctest --test-dir build-asan-ubsan -L '^sanitizer-host$' \
+            --output-on-failure --test-timeout 120 --parallel 1
+
+  tsan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GCC_VERSION: "13"
+      SANITIZER: "-fsanitize=thread"
+    steps:
+      - name: Check out this library
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            cmake gcc-${GCC_VERSION} g++-${GCC_VERSION} ninja-build python3
+
+      - name: Configure the sanitizer build
+        run: |
+          cmake -S . -B build-tsan -G Ninja \
+            -DASTIA_BUILD_TESTS=ON \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_C_COMPILER=gcc-${GCC_VERSION} \
+            -DCMAKE_CXX_COMPILER=g++-${GCC_VERSION} \
+            -DASTIA_HOST_SANITIZER_COMPILE_OPTIONS="${SANITIZER}" \
+            -DASTIA_HOST_SANITIZER_LINK_OPTIONS="${SANITIZER}"
+
+      - name: Build the host tests
+        run: cmake --build build-tsan --parallel 4
+
+      - name: Test
+        env:
+          TSAN_OPTIONS: halt_on_error=1:second_deadlock_stack=1
+        run: |
+          ctest --test-dir build-tsan -N -L '^sanitizer-host$'
+          ctest --test-dir build-tsan -L '^sanitizer-host$' \
+            --output-on-failure --test-timeout 120 --parallel 1
