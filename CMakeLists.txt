@@ -195,11 +195,12 @@ set_source_files_properties(src/string/wchar.c PROPERTIES
 install(TARGETS astia_libc ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(FILES ${ASTIA_LIBC_SHARED_OUTPUT} DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-install(FILES
-  ${ASTIA_VERSION_INCLUDE_DIR}/astia/version.h
-  ${ASTIA_VERSION_INCLUDE_DIR}/astia/version.hpp
-  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/astia
-)
+
+# astia/version.h describes the kernel/operating system, not this library.
+# It is owned by the kernel headers: the integration tree installs the
+# Astia-generated header into its cross sysroot and the kernel-headers package
+# provides it to package consumers.  Installing the libc release version here
+# made userspace report the library version as the OS version.
 
 set(ASTIA_LIBC_KERNEL_HEADERS
   ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/aio.h
