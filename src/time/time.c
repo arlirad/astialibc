@@ -756,3 +756,7 @@ int setitimer(int which, const struct itimerval* value, struct itimerval* old_va
 
     return 0;
 }
+
+double difftime(time_t later, time_t earlier) {
+    return (double) (later - earlier);
+}

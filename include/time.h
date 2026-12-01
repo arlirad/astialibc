@@ -76,6 +76,7 @@ struct tm* gmtime(const time_t* timer);
 struct tm* gmtime_r(const time_t* timer, struct tm* result);
 struct tm* localtime(const time_t* timer);
 struct tm* localtime_r(const time_t* timer, struct tm* result);
+double     difftime(time_t later, time_t earlier);
 time_t     mktime(struct tm* value);
 char*      asctime(const struct tm* value);
 char*      ctime(const time_t* timer);
