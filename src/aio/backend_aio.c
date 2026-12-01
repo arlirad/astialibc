@@ -930,7 +930,7 @@ long __astia_fio_readdir(int fd, uint64_t index, astia_dirent* out) {
                     ASTIA_AIO_READDIR_FD, 0);
 }
 
-long __astia_fio_ioctl(int fd, uint64_t request, void* arg, size_t length) {
+__attribute__((weak)) long __astia_fio_ioctl(int fd, uint64_t request, void* arg, size_t length) {
     if (length > UINT32_MAX)
         return -EINVAL;
 
