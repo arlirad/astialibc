@@ -1,10 +1,10 @@
 #include "internal/allocator.h"
+#include <sys/mman.h>
 
 #include <errno.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/mman.h>
 #include <unistd.h>
 
 /*
@@ -243,11 +243,11 @@ static void release(struct blk* b) {
  * same first-fit list, which is enough for compiler-lifetime workloads and
  * keeps the allocator independent of brk. */
 static struct blk* arena_extend(size_t need) {
-    const size_t page = (size_t) sysconf(_SC_PAGESIZE);
-    size_t       span;
+    const size_t   page = (size_t) sysconf(_SC_PAGESIZE);
+    size_t         span;
     unsigned char* memory;
-    struct blk*  first;
-    struct blk*  last;
+    struct blk*    first;
+    struct blk*    last;
 
     if (page == 0 || page > (size_t) -1 / 2)
         return NULL;
@@ -288,7 +288,7 @@ static struct blk* arena_extend(size_t need) {
     block->prev = first;
     block->next = last;
 
-    last->prev = block;
+    last->prev  = block;
     first->next = block;
 
     list_insert(block);
