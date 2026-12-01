@@ -1277,3 +1277,7 @@ long fpathconf(int fd, int name) {
 
     return pathconf("/", name);
 }
+
+int getpagesize(void) {
+    return (int) sysconf(_SC_PAGESIZE);
+}

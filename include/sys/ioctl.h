@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <astia/api/termios.h>
 
 #ifndef TIOCGPTN
@@ -9,3 +13,7 @@
 #endif
 
 int ioctl(int fd, unsigned long request, ...);
+
+#ifdef __cplusplus
+}
+#endif

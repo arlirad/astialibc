@@ -130,6 +130,7 @@ unsigned int sleep(unsigned int seconds);
 char*        mktemp(char* template_name);
 int          mkstemp(char* template_name);
 long         sysconf(int name);
+int          getpagesize(void);
 int          chdir(const char* path);
 int          chroot(const char* path);
 unsigned int umask(unsigned int mode);

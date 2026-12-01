@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <stddef.h>
 
 struct pollfd {
@@ -16,3 +20,7 @@ struct pollfd {
 #define POLLNVAL 0x020
 
 int poll(struct pollfd* fds, size_t count, int timeout_ms);
+
+#ifdef __cplusplus
+}
+#endif

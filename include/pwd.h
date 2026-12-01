@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <sys/types.h>
 
 #include <stddef.h>
@@ -32,3 +36,7 @@ int getpwnam_r(const char* name, struct passwd* pwd, char* buffer, size_t buflen
                struct passwd** result);
 int getpwuid_r(uid_t uid, struct passwd* pwd, char* buffer, size_t buflen,
                struct passwd** result);
+
+#ifdef __cplusplus
+}
+#endif
