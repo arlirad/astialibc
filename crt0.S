@@ -36,21 +36,25 @@ _start:
     .type __astia_run_init_array, @function
 __astia_run_init_array:
     pushq   %rbx
+    pushq   %r12
+    subq    $8, %rsp                # keep the call sites 16-byte aligned
     leaq    __preinit_array_start(%rip), %rbx
-    leaq    __preinit_array_end(%rip), %rax
-1:  cmpq    %rax, %rbx
+    leaq    __preinit_array_end(%rip), %r12
+1:  cmpq    %r12, %rbx
     jae     2f
-    call    *(%rbx)
+    call    *(%rbx)                 # constructors may clobber caller-saved regs
     addq    $8, %rbx
     jmp     1b
 2:  leaq    __init_array_start(%rip), %rbx
-    leaq    __init_array_end(%rip), %rax
-3:  cmpq    %rax, %rbx
+    leaq    __init_array_end(%rip), %r12
+3:  cmpq    %r12, %rbx
     jae     4f
     call    *(%rbx)
     addq    $8, %rbx
     jmp     3b
-4:  popq    %rbx
+4:  addq    $8, %rsp
+    popq    %r12
+    popq    %rbx
     ret
     .size __astia_run_init_array, .-__astia_run_init_array
 
@@ -58,14 +62,18 @@ __astia_run_init_array:
     .type __astia_run_fini_array, @function
 __astia_run_fini_array:
     pushq   %rbx
+    pushq   %r12
+    subq    $8, %rsp
     leaq    __fini_array_end(%rip), %rbx
-    leaq    __fini_array_start(%rip), %rax
-1:  cmpq    %rax, %rbx
+    leaq    __fini_array_start(%rip), %r12
+1:  cmpq    %r12, %rbx
     jbe     2f
     subq    $8, %rbx
     call    *(%rbx)
     jmp     1b
-2:  popq    %rbx
+2:  addq    $8, %rsp
+    popq    %r12
+    popq    %rbx
     ret
     .size __astia_run_fini_array, .-__astia_run_fini_array
 
