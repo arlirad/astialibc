@@ -83,6 +83,33 @@ add_custom_command(
   COMMENT "Linking libc.so")
 add_custom_target(astia_libc_shared ALL DEPENDS ${ASTIA_LIBC_SHARED_OUTPUT})
 
+# libm.so and libpthread.so are link targets, not second implementations: the
+# code stays in libc.so, so a process cannot end up with two pthread states.
+# Every normal orbit links libc anyway, and these DSOs just let the GCC driver's
+# -lm / -lpthread probes and link lines succeed.
+foreach(_alias m pthread)
+  set(_alias_output ${CMAKE_CURRENT_BINARY_DIR}/lib${_alias}.so)
+  add_custom_command(
+    OUTPUT ${_alias_output}
+    COMMAND ${CMAKE_C_COMPILER} -nostdlib -fPIC -Wl,-shared
+            -Wl,-soname,lib${_alias}.so -Wl,-z,now
+            -o ${_alias_output} ${CMAKE_CURRENT_SOURCE_DIR}/src/compat/lib${_alias}_alias.c
+    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/compat/lib${_alias}_alias.c
+    COMMENT "Linking lib${_alias}.so")
+  add_custom_target(astia_lib${_alias}_shared ALL DEPENDS ${_alias_output})
+  install(FILES ${_alias_output} DESTINATION ${CMAKE_INSTALL_LIBDIR})
+endforeach()
+
+# GCC's link spec turns -g into -lg (the debugging libc alias).  An empty
+# archive is enough because -lc supplies every symbol.
+set(ASTIA_LIBC_LIBG_OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libg.a)
+add_custom_command(
+  OUTPUT ${ASTIA_LIBC_LIBG_OUTPUT}
+  COMMAND ${CMAKE_AR} rcs ${ASTIA_LIBC_LIBG_OUTPUT}
+  COMMENT "Creating libg.a")
+add_custom_target(astia_libg ALL DEPENDS ${ASTIA_LIBC_LIBG_OUTPUT})
+install(FILES ${ASTIA_LIBC_LIBG_OUTPUT} DESTINATION ${CMAKE_INSTALL_LIBDIR})
+
 # Host tests intentionally use the host pthread implementation as a
 # thread source for errno/TLS checks.  The astia pthread object belongs
 # to the freestanding userspace image (kernel/tests adds it directly),

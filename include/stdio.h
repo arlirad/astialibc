@@ -116,6 +116,7 @@ int    fgetpos(FILE* stream, fpos_t* pos);
 int    fsetpos(FILE* stream, const fpos_t* pos);
 char*  fgets(char* s, int n, FILE* stream);
 int    fputs(const char* s, FILE* stream);
+FILE*  tmpfile(void);
 int    setvbuf(FILE* stream, char* buf, int mode, size_t size);
 void   setbuf(FILE* stream, char* buf);
 int    remove(const char* path);

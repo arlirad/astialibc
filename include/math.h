@@ -2,7 +2,24 @@
 
 #define HUGE_VAL (__builtin_inf())
 #define INFINITY (__builtin_inf())
+#define HUGE_VALF (__builtin_inff())
+#define HUGE_VALL (__builtin_infl())
+#define NAN (__builtin_nan(""))
 #define isinf(value) __builtin_isinf(value)
+#define isfinite(value) __builtin_isfinite(value)
+#define isnan(value) __builtin_isnan(value)
+#define signbit(value) __builtin_signbit(value)
+#define FP_NAN 0
+#define FP_INFINITE 1
+#define FP_NORMAL 2
+#define FP_SUBNORMAL 3
+#define FP_ZERO 4
+#define fpclassify(value) \
+    __builtin_fpclassify(FP_NAN, FP_INFINITE, FP_NORMAL, FP_SUBNORMAL, FP_ZERO, (value))
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 double fabs(double value);
 double floor(double value);
@@ -17,3 +34,72 @@ double exp(double value);
 double fmod(double numerator, double denominator);
 double ldexp(double value, int exponent);
 double frexp(double value, int* exponent);
+double acos(double value);
+double asin(double value);
+double atan(double value);
+double cosh(double value);
+double sinh(double value);
+double tanh(double value);
+double log10(double value);
+double log1p(double value);
+double log2(double value);
+double exp2(double value);
+double logb(double value);
+double round(double value);
+double trunc(double value);
+double cbrt(double value);
+double expm1(double value);
+double erf(double value);
+double erfc(double value);
+double lgamma(double value);
+double tgamma(double value);
+double atan2(double left, double right);
+double copysign(double left, double right);
+double fmin(double left, double right);
+double fmax(double left, double right);
+double hypot(double left, double right);
+double fdim(double left, double right);
+double fma(double x, double y, double z);
+double remainder(double left, double right);
+double nextafter(double left, double right);
+double  modf(double value, double* integer);
+int     ilogb(double value);
+double  scalbn(double value, int exponent);
+double  nan(const char* tag);
+
+float acosf(float value);
+float asinf(float value);
+float atanf(float value);
+float coshf(float value);
+float sinhf(float value);
+float tanhf(float value);
+float log10f(float value);
+float log1pf(float value);
+float log2f(float value);
+float exp2f(float value);
+float logbf(float value);
+float roundf(float value);
+float truncf(float value);
+float cbrtf(float value);
+float expm1f(float value);
+float erff(float value);
+float erfcf(float value);
+float lgammaf(float value);
+float tgammaf(float value);
+float atan2f(float left, float right);
+float copysignf(float left, float right);
+float fminf(float left, float right);
+float fmaxf(float left, float right);
+float hypotf(float left, float right);
+float fdimf(float left, float right);
+float fmaf(float x, float y, float z);
+float remainderf(float left, float right);
+float nextafterf(float left, float right);
+float   modff(float value, float* integer);
+int     ilogbf(float value);
+float   scalbnf(float value, int exponent);
+float   nanf(const char* tag);
+
+#ifdef __cplusplus
+}
+#endif
