@@ -13,7 +13,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-enum { ATEXIT_MAX = 32 };
+enum { ATEXIT_MAX = 256 };
 
 enum atexit_flavor { ATEXIT_PLAIN, ATEXIT_CXA };
 
