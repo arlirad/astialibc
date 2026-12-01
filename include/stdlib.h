@@ -1,10 +1,6 @@
 #pragma once
 
-char*       getenv(const char* name);
-int         setenv(const char* name, const char* value, int overwrite);
-int         unsetenv(const char* name);
-const char* getprogname(void);
-int         putenv(char* string);
+#include <stddef.h>
 
 /*
  * astia libc — <stdlib.h>
@@ -32,6 +28,13 @@ int         putenv(char* string);
 extern "C" {
 #endif
 
+char*       getenv(const char* name);
+int         setenv(const char* name, const char* value, int overwrite);
+int         unsetenv(const char* name);
+const char* getprogname(void);
+int         putenv(char* string);
+
+
 #define EXIT_SUCCESS 0
 #define EXIT_FAILURE 1
 #define RAND_MAX 32767
@@ -43,7 +46,7 @@ void* calloc(size_t nmemb, size_t size);
 void* realloc(void* ptr, size_t size);
 int   posix_memalign(void** memptr, size_t alignment, size_t size);
 
-char* mkdtemp(char* template);
+char* mkdtemp(char* template_name);
 int   system(const char* command);
 
 /* filesystem */
@@ -66,6 +69,33 @@ double             strtod(const char* nptr, char** endptr);
 float              strtof(const char* nptr, char** endptr);
 long double        strtold(const char* nptr, char** endptr);
 double             atof(const char* nptr);
+
+typedef struct {
+    int quot;
+    int rem;
+} div_t;
+
+typedef struct {
+    long quot;
+    long rem;
+} ldiv_t;
+
+typedef struct {
+    long long quot;
+    long long rem;
+} lldiv_t;
+
+div_t  div(int numerator, int denominator);
+ldiv_t ldiv(long numerator, long denominator);
+lldiv_t lldiv(long long numerator, long long denominator);
+
+/* C also puts the multibyte conversions in <stdlib.h>; the implementations
+ * live in wchar.c and wchar.h declares the same prototypes. */
+int    mblen(const char* src, size_t n);
+int    mbtowc(wchar_t* dst, const char* src, size_t n);
+int    wctomb(char* dst, wchar_t wc);
+size_t mbstowcs(wchar_t* dst, const char* src, size_t n);
+size_t wcstombs(char* dst, const wchar_t* src, size_t n);
 
 /* math (the half that cannot silently overflow) */
 int  abs(int j);
