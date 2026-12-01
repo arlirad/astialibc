@@ -100,6 +100,16 @@ foreach(_alias m pthread)
   install(FILES ${_alias_output} DESTINATION ${CMAKE_INSTALL_LIBDIR})
 endforeach()
 
+# GCC's link spec turns -g into -lg (the debugging libc alias).  An empty
+# archive is enough because -lc supplies every symbol.
+set(ASTIA_LIBC_LIBG_OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libg.a)
+add_custom_command(
+  OUTPUT ${ASTIA_LIBC_LIBG_OUTPUT}
+  COMMAND ${CMAKE_AR} rcs ${ASTIA_LIBC_LIBG_OUTPUT}
+  COMMENT "Creating libg.a")
+add_custom_target(astia_libg ALL DEPENDS ${ASTIA_LIBC_LIBG_OUTPUT})
+install(FILES ${ASTIA_LIBC_LIBG_OUTPUT} DESTINATION ${CMAKE_INSTALL_LIBDIR})
+
 # Host tests intentionally use the host pthread implementation as a
 # thread source for errno/TLS checks.  The astia pthread object belongs
 # to the freestanding userspace image (kernel/tests adds it directly),
