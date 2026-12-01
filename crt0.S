@@ -28,4 +28,45 @@ _start:
     hlt                             # exit does not return
     .size _start, .-_start
 
+/* Walk this executable's linker-provided init/fini arrays.  The walker lives
+   in crt0, not libc: __init_array_start and friends are absolute linker symbols
+   of the executable, and a shared libc.so cannot reference them (the loader
+   would have nothing to resolve them against). */
+    .globl __astia_run_init_array
+    .type __astia_run_init_array, @function
+__astia_run_init_array:
+    pushq   %rbx
+    leaq    __preinit_array_start(%rip), %rbx
+    leaq    __preinit_array_end(%rip), %rax
+1:  cmpq    %rax, %rbx
+    jae     2f
+    call    *(%rbx)
+    addq    $8, %rbx
+    jmp     1b
+2:  leaq    __init_array_start(%rip), %rbx
+    leaq    __init_array_end(%rip), %rax
+3:  cmpq    %rax, %rbx
+    jae     4f
+    call    *(%rbx)
+    addq    $8, %rbx
+    jmp     3b
+4:  popq    %rbx
+    ret
+    .size __astia_run_init_array, .-__astia_run_init_array
+
+    .globl __astia_run_fini_array
+    .type __astia_run_fini_array, @function
+__astia_run_fini_array:
+    pushq   %rbx
+    leaq    __fini_array_end(%rip), %rbx
+    leaq    __fini_array_start(%rip), %rax
+1:  cmpq    %rax, %rbx
+    jbe     2f
+    subq    $8, %rbx
+    call    *(%rbx)
+    jmp     1b
+2:  popq    %rbx
+    ret
+    .size __astia_run_fini_array, .-__astia_run_fini_array
+
     .section .note.GNU-stack,"",@progbits

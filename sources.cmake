@@ -30,7 +30,6 @@ set(ASTIA_LIBC_CORE_SOURCES
   src/net/netdb.c
   src/net/resolv_codec.c
   src/process/atfork.c
-  src/process/init_array.c
   src/process/prctl.c
   src/process/process.c
   src/process/rlimit.c
