@@ -154,7 +154,7 @@ static void test_allocate_impossible(void) {
 
     errno = 0;
 
-    CHECK(getcwd(NULL, 2 * 1024 * 1024) == NULL);
+    CHECK(getcwd(NULL, 8 * 1024 * 1024) == NULL);
     CHECK(errno == ENOMEM);
     CHECK(request_count == 0);
 }

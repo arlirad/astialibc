@@ -192,7 +192,7 @@ static void test_realloc(void) {
 
         if (q) {
             strcpy(q, "keep");
-            CHECK(realloc(q, 4u << 20) == NULL);
+            CHECK(realloc(q, 8u << 20) == NULL);
             CHECK(strcmp(q, "keep") == 0);
             free(q);
         }
@@ -302,7 +302,7 @@ static void test_realloc_memalign(void) {
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wuse-after-free"
-        CHECK(realloc(q, 4u << 20) == NULL);
+        CHECK(realloc(q, 8u << 20) == NULL);
         CHECK(errno == ENOMEM);
         CHECK(((uintptr_t) q % alignment) == 0);
 
@@ -387,7 +387,7 @@ static void test_exhaustion(void) {
 
     int n = 0;
 
-    CHECK(malloc(2u << 20) == NULL); /* larger than the arena */
+    CHECK(malloc(8u << 20) == NULL); /* larger than the arena */
 
     for (; n < MAXC; n++) {
         chunks[n] = malloc(CHUNK);
@@ -432,7 +432,7 @@ static void test_errno(void) {
 
     errno = 0;
 
-    CHECK(malloc(2u << 20) == NULL);
+    CHECK(malloc(8u << 20) == NULL);
     CHECK(errno == ENOMEM);
 
     errno = 0;
@@ -457,7 +457,7 @@ static void test_errno(void) {
 
             errno = 0;
 
-            CHECK(realloc(q, 2u << 20) == NULL);
+            CHECK(realloc(q, 8u << 20) == NULL);
             CHECK(errno == ENOMEM);
             CHECK(strcmp(q, "keep") == 0); /* the old block survives */
             free(q);
