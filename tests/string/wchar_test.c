@@ -1,6 +1,8 @@
 #include <errno.h>
+#include <langinfo.h>
 #include <locale.h>
 #include <stdio.h>
+#include <string.h>
 #include <wchar.h>
 
 static int fails;
@@ -14,7 +16,7 @@ static int fails;
     } while (0)
 
 static void test_mb_cur_max(void) {
-    CHECK(MB_CUR_MAX == 1);
+    CHECK(MB_CUR_MAX == 4);
 }
 
 static void test_mbrlen(void) {
@@ -216,8 +218,45 @@ static void test_wcwidth(void) {
 
     CHECK(wcwidth((wchar_t) 0x7f) == -1);
     CHECK(wcwidth((wchar_t) 0x80) == -1);
-    CHECK(wcwidth((wchar_t) 0xe9) == -1);
-    CHECK(wcwidth((wchar_t) 0x1f600) == -1);
+    CHECK(wcwidth((wchar_t) 0xe9) == 1);
+    CHECK(wcwidth((wchar_t) 0x0301) == 0);
+    CHECK(wcwidth((wchar_t) 0x4e2d) == 2);
+    CHECK(wcwidth((wchar_t) 0x1f600) == 2);
+}
+
+static void test_utf8_locale(void) {
+    mbstate_t state = {0};
+
+    CHECK(setlocale(LC_CTYPE, "C.UTF-8") != NULL);
+    CHECK(strcmp(nl_langinfo(CODESET), "UTF-8") == 0);
+
+    wchar_t wc = 0;
+
+    CHECK(mbrtowc(&wc, "\xc3\xa9", 2, &state) == 2 && wc == 0x00e9);
+    CHECK(mbrtowc(&wc, "\xe2\x82\xac", 3, &state) == 3 && wc == 0x20ac);
+    CHECK(mbrtowc(&wc, "\xf0\x9f\x98\x80", 4, &state) == 4 && wc == 0x1f600);
+    CHECK(mbrtowc(&wc, "\xc3", 1, &state) == (size_t) -2);
+
+    errno = 0;
+
+    CHECK(mbrtowc(&wc, "\xc0\xaf", 2, &state) == (size_t) -1 && errno == EILSEQ);
+
+    char buffer[4] = {0};
+
+    CHECK(wcrtomb(buffer, 0x00e9, &state) == 2 && memcmp(buffer, "\xc3\xa9", 2) == 0);
+    CHECK(wcrtomb(buffer, 0x20ac, &state) == 3 && memcmp(buffer, "\xe2\x82\xac", 3) == 0);
+    CHECK(wcrtomb(buffer, 0x1f600, &state) == 4 &&
+          memcmp(buffer, "\xf0\x9f\x98\x80", 4) == 0);
+
+    CHECK(mbtowc(&wc, "\xe2\x82\xac", 3) == 3 && wc == 0x20ac);
+    CHECK(wctomb(buffer, 0x20ac) == 3);
+
+    CHECK(setlocale(LC_CTYPE, "C") != NULL);
+    CHECK(strcmp(nl_langinfo(CODESET), "ANSI_X3.4-1968") == 0);
+
+    errno = 0;
+
+    CHECK(mbrtowc(&wc, "\xc3\xa9", 2, &state) == (size_t) -1 && errno == EILSEQ);
 }
 
 int main(void) {
@@ -232,6 +271,7 @@ int main(void) {
     test_wcrtomb_valid_wide_char();
     test_wcsrtombs_invalid_wide_char();
     test_wcwidth();
+    test_utf8_locale();
 
     if (fails)
         printf("wchar_test: %d failure(s)\n", fails);
