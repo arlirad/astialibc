@@ -62,8 +62,9 @@ int getopt(int argc, char* const argv[], const char* optstring) {
     int option;
     int index;
 
-    if (optreset != 0) {
-        /* BSD extension: restart scanning even for the same argv. */
+    if (optreset != 0 || optind == 0) {
+        /* BSD optreset, and GNU's "optind = 0" reinitialization request:
+           restart scanning even for the same argv. */
         optreset        = 0;
         optind          = 1;
         optarg          = NULL;

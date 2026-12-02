@@ -105,6 +105,26 @@ static void check_getopt_reset(void) {
     CHECK(seen == 3);
 }
 
+static void check_optind_zero(void) {
+    static const struct option options[] = {
+        {"version", no_argument, NULL, 'v'},
+        {NULL, 0, NULL, 0},
+    };
+    char* args[] = {(char*) "tool", (char*) "--version", NULL};
+
+    optind = 0;
+
+    CHECK(getopt_long(2, args, "v", options, NULL) == 'v');
+    CHECK(getopt_long(2, args, "v", options, NULL) == -1);
+
+    char* shorts[] = {(char*) "tool", (char*) "-v", NULL};
+
+    optind = 0;
+
+    CHECK(getopt(2, shorts, "v") == 'v');
+    CHECK(getopt(2, shorts, "v") == -1);
+}
+
 static void check_alloca(void) {
     char* memory = alloca(32);
 
@@ -206,6 +226,7 @@ int main(void) {
     check_random();
     check_langinfo();
     check_getopt_reset();
+    check_optind_zero();
     check_alloca();
     check_putwc();
     check_fpending();
