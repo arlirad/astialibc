@@ -1,7 +1,7 @@
 #include <string.h>
 #include <termcap.h>
 
-static char captured[64];
+static char   captured[64];
 static size_t captured_length;
 
 static int capture(int character) {
@@ -42,6 +42,7 @@ int main(void) {
 
     /* An area supplied by the caller receives the decoded string. */
     char pool[64];
+
     char* area = pool;
 
     if (tgetstr("le", &area) == (char*) 0 || area == pool || strcmp(pool, "\b") != 0)
