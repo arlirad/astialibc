@@ -10,9 +10,8 @@
  * spells them as (<astia/api/aio.h>'s iovec carries uint64_t lengths,
  * the SQE a uint64_t offset) and what the build machine's LP64 types
  * alias to, so the host ports in tests/ can include this header and
- * keep using their own headers for everything else.  Nothing else POSIX
- * puts here exists yet — no pid_t, no mode_t — and declaring a type no
- * prototype uses would only be a promise to keep.
+ * keep using their own headers for everything else.  id_t comes from
+ * POSIX's optional id type; tmux uses it for server ACL entries.
  */
 
 #include <stddef.h> /* size_t: the compiler's, in both builds */
@@ -42,6 +41,7 @@ typedef long          blksize_t;
 typedef long          blkcnt_t;
 typedef long          suseconds_t;
 typedef unsigned int  useconds_t;
+typedef unsigned int  id_t;
 
 /* BSD spellings used by the portable OpenSSH sources. */
 typedef unsigned char  u_char;
