@@ -1,8 +1,8 @@
-#include <mntent.h>
+#include <sys/stat.h>
 
+#include <mntent.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 static int failures;

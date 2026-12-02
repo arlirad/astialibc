@@ -120,9 +120,9 @@ int killpg(int process_group, int signal);
 int raise(int signal);
 int sigsuspend(const sigset_t* mask);
 
-char* strsignal(int signal_number);
+char*                    strsignal(int signal_number);
 extern const char* const sys_siglist[NSIG];
-sighandler_t signal(int signal, sighandler_t handler);
+sighandler_t             signal(int signal, sighandler_t handler);
 
 int sigemptyset(sigset_t* set);
 int sigfillset(sigset_t* set);

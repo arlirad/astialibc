@@ -1,5 +1,4 @@
 #include <fnmatch.h>
-
 #include <stdio.h>
 
 static int failures;

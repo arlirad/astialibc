@@ -1,5 +1,4 @@
 #include <fnmatch.h>
-
 #include <stddef.h>
 
 static unsigned char fold(unsigned char c) {
@@ -121,15 +120,18 @@ static int class_match(const char* name, size_t length, unsigned char c) {
  * was a member.  A return of -1 means the expression has no closing bracket
  * and the caller must fall back to a literal '['.
  */
-static int parse_bracket(const char** pattern, unsigned char ch, int flags, int* matched) {
-    const char* p      = *pattern;
-    int         negate = 0;
-    int         first  = 1;
-    int         found  = 0;
-    int         any    = 0;
+static int parse_bracket(const char** pattern, unsigned char ch, int flags,
+                         int* matched) {
+    const char* p = *pattern;
+
+    int negate = 0;
+    int first  = 1;
+    int found  = 0;
+    int any    = 0;
 
     if (*p == '!' || *p == '^') {
         negate = 1;
+
         ++p;
     }
 
@@ -141,7 +143,8 @@ static int parse_bracket(const char** pattern, unsigned char ch, int flags, int*
         any   = 1;
 
         if (*p == '[' && (p[1] == ':' || p[1] == '.' || p[1] == '=')) {
-            char        kind  = p[1];
+            char kind = p[1];
+
             const char* close = p + 2;
 
             while (*close && !(close[0] == kind && close[1] == ']')) {
@@ -177,6 +180,7 @@ static int parse_bracket(const char** pattern, unsigned char ch, int flags, int*
                 unsigned char high;
 
                 ++p;
+
                 high = (unsigned char) *p++;
 
                 if (high == '\\' && !(flags & FNM_NOESCAPE) && *p)
@@ -221,12 +225,57 @@ static int at_component_start(const char* string, const char* base, int flags) {
     return (flags & FNM_PATHNAME) && string[-1] == '/';
 }
 
-static int match_pattern(const char* pattern, const char* string, const char* base, int flags) {
+static int match_pattern(const char* pattern, const char* string, const char* base,
+                         int flags) {
     while (*pattern) {
         unsigned char pc = (unsigned char) *pattern;
+        if (pc == '?') {
+            if (*string == '\0')
+                return FNM_NOMATCH;
 
-        switch (pc) {
-            case '?':
+            if ((flags & FNM_PATHNAME) && *string == '/')
+                return FNM_NOMATCH;
+
+            if ((flags & FNM_PERIOD) && *string == '.' &&
+                at_component_start(string, base, flags))
+                return FNM_NOMATCH;
+
+            ++pattern;
+            ++string;
+            continue;
+        }
+
+        if (pc == '*') {
+            while (*pattern == '*') {
+                ++pattern;
+            }
+
+            if (*pattern == '\0') {
+                if ((flags & FNM_PERIOD) && *string == '.' &&
+                    at_component_start(string, base, flags))
+                    return FNM_NOMATCH;
+
+                if (flags & FNM_PATHNAME) {
+                    while (*string && *string != '/') {
+                        ++string;
+                    }
+
+                    if (*string == '\0')
+                        return 0;
+
+                    if ((flags & FNM_LEADING_DIR) && *string == '/')
+                        return 0;
+
+                    return FNM_NOMATCH;
+                }
+
+                return 0;
+            }
+
+            while (1) {
+                if (match_pattern(pattern, string, base, flags) == 0)
+                    return 0;
+
                 if (*string == '\0')
                     return FNM_NOMATCH;
 
@@ -237,110 +286,58 @@ static int match_pattern(const char* pattern, const char* string, const char* ba
                     at_component_start(string, base, flags))
                     return FNM_NOMATCH;
 
-                ++pattern;
                 ++string;
-                break;
+            }
+        }
 
-            case '*':
-                while (*pattern == '*') {
-                    ++pattern;
-                }
+        if (pc == '[') {
+            const char* after = pattern + 1;
 
-                if (*pattern == '\0') {
-                    if ((flags & FNM_PERIOD) && *string == '.' &&
-                        at_component_start(string, base, flags))
-                        return FNM_NOMATCH;
+            int matched = 0;
 
-                    if (flags & FNM_PATHNAME) {
-                        while (*string && *string != '/') {
-                            ++string;
-                        }
-
-                        if (*string == '\0')
-                            return 0;
-
-                        if ((flags & FNM_LEADING_DIR) && *string == '/')
-                            return 0;
-
-                        return FNM_NOMATCH;
-                    }
-
-                    return 0;
-                }
-
-                for (;;) {
-                    if (match_pattern(pattern, string, base, flags) == 0)
-                        return 0;
-
-                    if (*string == '\0')
-                        return FNM_NOMATCH;
-
-                    if ((flags & FNM_PATHNAME) && *string == '/')
-                        return FNM_NOMATCH;
-
-                    if ((flags & FNM_PERIOD) && *string == '.' &&
-                        at_component_start(string, base, flags))
-                        return FNM_NOMATCH;
-
-                    ++string;
-                }
-
-            case '[': {
-                const char* after   = pattern + 1;
-                int         matched = 0;
-
-                if (parse_bracket(&after, (unsigned char) *string, flags, &matched) == 0) {
-                    if (*string == '\0')
-                        return FNM_NOMATCH;
-
-                    if ((flags & FNM_PATHNAME) && *string == '/')
-                        return FNM_NOMATCH;
-
-                    if ((flags & FNM_PERIOD) && *string == '.' &&
-                        at_component_start(string, base, flags))
-                        return FNM_NOMATCH;
-
-                    if (!matched)
-                        return FNM_NOMATCH;
-
-                    pattern = after;
-                    ++string;
-                    break;
-                }
-
-                if (*string != '[')
+            if (parse_bracket(&after, (unsigned char) *string, flags, &matched) == 0) {
+                if (*string == '\0')
                     return FNM_NOMATCH;
 
-                ++pattern;
+                if ((flags & FNM_PATHNAME) && *string == '/')
+                    return FNM_NOMATCH;
+
+                if ((flags & FNM_PERIOD) && *string == '.' &&
+                    at_component_start(string, base, flags))
+                    return FNM_NOMATCH;
+
+                if (!matched)
+                    return FNM_NOMATCH;
+
+                pattern = after;
+
                 ++string;
-                break;
+                continue;
             }
 
-            case '\\':
-                if (!(flags & FNM_NOESCAPE) && pattern[1] != '\0') {
-                    if (!byte_equal((unsigned char) pattern[1], (unsigned char) *string, flags))
-                        return FNM_NOMATCH;
+            if (*string != '[')
+                return FNM_NOMATCH;
 
-                    pattern += 2;
-                    ++string;
-                    break;
-                }
-
-                if (!byte_equal(pc, (unsigned char) *string, flags))
-                    return FNM_NOMATCH;
-
-                ++pattern;
-                ++string;
-                break;
-
-            default:
-                if (!byte_equal(pc, (unsigned char) *string, flags))
-                    return FNM_NOMATCH;
-
-                ++pattern;
-                ++string;
-                break;
+            ++pattern;
+            ++string;
+            continue;
         }
+
+        if (pc == '\\' && !(flags & FNM_NOESCAPE) && pattern[1] != '\0') {
+            if (!byte_equal((unsigned char) pattern[1], (unsigned char) *string, flags))
+                return FNM_NOMATCH;
+
+            pattern += 2;
+
+            ++string;
+            continue;
+        }
+
+        if (!byte_equal(pc, (unsigned char) *string, flags))
+            return FNM_NOMATCH;
+
+        ++pattern;
+        ++string;
     }
 
     if (*string == '\0')

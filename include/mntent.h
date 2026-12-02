@@ -15,13 +15,13 @@
 extern "C" {
 #endif
 
-#define _PATH_MOUNTED  "/proc/mounts"
-#define _PATH_MNTTAB   "/etc/fstab"
-#define _PATH_MNTTAB2  "/etc/mtab"
+#define _PATH_MOUNTED "/proc/mounts"
+#define _PATH_MNTTAB "/etc/fstab"
+#define _PATH_MNTTAB2 "/etc/mtab"
 
-#define MOUNTED  _PATH_MOUNTED
-#define MNTTAB   _PATH_MNTTAB
-#define MNTTAB2  _PATH_MNTTAB2
+#define MOUNTED _PATH_MOUNTED
+#define MNTTAB _PATH_MNTTAB
+#define MNTTAB2 _PATH_MNTTAB2
 
 struct mntent {
     char* mnt_fsname;
@@ -32,13 +32,13 @@ struct mntent {
     int   mnt_passno;
 };
 
-FILE*            setmntent(const char* file, const char* mode);
-struct mntent*   getmntent(FILE* stream);
-struct mntent*   getmntent_r(FILE* stream, struct mntent* result, char* buffer,
-                             int buffer_size);
-int              endmntent(FILE* stream);
-int              addmntent(FILE* stream, const struct mntent* entry);
-char*            hasmntopt(const struct mntent* entry, const char* option);
+FILE*          setmntent(const char* file, const char* mode);
+struct mntent* getmntent(FILE* stream);
+struct mntent* getmntent_r(FILE* stream, struct mntent* result, char* buffer,
+                           int buffer_size);
+int            endmntent(FILE* stream);
+int            addmntent(FILE* stream, const struct mntent* entry);
+char*          hasmntopt(const struct mntent* entry, const char* option);
 
 #ifdef __cplusplus
 }

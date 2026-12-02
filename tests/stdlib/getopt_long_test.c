@@ -1,5 +1,4 @@
 #include <getopt.h>
-
 #include <stdio.h>
 #include <string.h>
 
@@ -15,8 +14,13 @@ static int failures;
 
 static void test_long_options(void) {
     char* argv[] = {
-        (char*) "prog", (char*) "--alpha", (char*) "--beta=value",
-        (char*) "--gamma", (char*) "--", (char*) "rest", NULL,
+        (char*) "prog",
+        (char*) "--alpha",
+        (char*) "--beta=value",
+        (char*) "--gamma",
+        (char*) "--",
+        (char*) "rest",
+        NULL,
     };
     struct option options[] = {
         {"alpha", no_argument, NULL, 'a'},
@@ -46,7 +50,7 @@ static void test_long_options(void) {
 }
 
 static void test_flag(void) {
-    char* argv[] = {(char*) "prog", (char*) "--flag", NULL};
+    char*         argv[]    = {(char*) "prog", (char*) "--flag", NULL};
     struct option options[] = {
         {"flag", no_argument, NULL, 0},
         {NULL, 0, NULL, 0},
@@ -66,7 +70,7 @@ static void test_flag(void) {
 }
 
 static void test_abbreviation(void) {
-    char* argv[] = {(char*) "prog", (char*) "--bet=z", NULL};
+    char*         argv[]    = {(char*) "prog", (char*) "--bet=z", NULL};
     struct option options[] = {
         {"beta", required_argument, NULL, 'b'},
         {NULL, 0, NULL, 0},
@@ -81,7 +85,7 @@ static void test_abbreviation(void) {
 }
 
 static void test_missing_argument(void) {
-    char* argv[] = {(char*) "prog", (char*) "--beta", NULL};
+    char*         argv[]    = {(char*) "prog", (char*) "--beta", NULL};
     struct option options[] = {
         {"beta", required_argument, NULL, 'b'},
         {NULL, 0, NULL, 0},

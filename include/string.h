@@ -39,12 +39,12 @@ char*  strstr(const char* hay, const char* needle);
 size_t strspn(const char* s, const char* accept);
 size_t strcspn(const char* s, const char* reject);
 char*  strpbrk(const char* s, const char* accept);
-char*  strtok(char* s, const char* delim);       /* per-thread state (see source) */
+char*  strtok(char* s, const char* delim); /* per-thread state (see source) */
 char*  strtok_r(char* s, const char* delim, char** saveptr); /* POSIX */
-char*  strdup(const char* s);                    /* POSIX */
-char*  strndup(const char* s, size_t n);         /* POSIX */
-int    strcasecmp(const char* a, const char* b); /* POSIX */
-int    strncasecmp(const char* a, const char* b, size_t n); /* POSIX */
+char*  strdup(const char* s);                                /* POSIX */
+char*  strndup(const char* s, size_t n);                     /* POSIX */
+int    strcasecmp(const char* a, const char* b);             /* POSIX */
+int    strncasecmp(const char* a, const char* b, size_t n);  /* POSIX */
 char*  strerror(int errnum);
 int    strerror_r(int errnum, char* buf, size_t buflen); /* POSIX */
 

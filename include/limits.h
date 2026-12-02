@@ -23,22 +23,22 @@
 #endif
 
 /* POSIX minima.  Each is bounded by the real Astia limit above it. */
-#define _POSIX_ARG_MAX       ARG_MAX
-#define _POSIX_OPEN_MAX      OPEN_MAX
-#define _POSIX_NAME_MAX      14
-#define _POSIX_PATH_MAX      256
-#define _POSIX_PIPE_BUF      512
-#define _POSIX_CHILD_MAX     25
-#define _POSIX_NGROUPS_MAX   8
-#define _POSIX_LINK_MAX      8
-#define _POSIX_MAX_CANON     255
-#define _POSIX_MAX_INPUT     255
-#define _POSIX_SSIZE_MAX     32767
-#define _POSIX_STREAM_MAX    8
-#define _POSIX_TZNAME_MAX    6
-#define _POSIX_CLOCKRES_MIN  20000000
+#define _POSIX_ARG_MAX ARG_MAX
+#define _POSIX_OPEN_MAX OPEN_MAX
+#define _POSIX_NAME_MAX 14
+#define _POSIX_PATH_MAX 256
+#define _POSIX_PIPE_BUF 512
+#define _POSIX_CHILD_MAX 25
+#define _POSIX_NGROUPS_MAX 8
+#define _POSIX_LINK_MAX 8
+#define _POSIX_MAX_CANON 255
+#define _POSIX_MAX_INPUT 255
+#define _POSIX_SSIZE_MAX 32767
+#define _POSIX_STREAM_MAX 8
+#define _POSIX_TZNAME_MAX 6
+#define _POSIX_CLOCKRES_MIN 20000000
 #define _POSIX_SEM_VALUE_MAX 32767
-#define _POSIX_SIGQUEUE_MAX  32
-#define _POSIX_VERSION       200809L
-#define _POSIX2_VERSION      200809L
-#define _XOPEN_VERSION       700
+#define _POSIX_SIGQUEUE_MAX 32
+#define _POSIX_VERSION 200809L
+#define _POSIX2_VERSION 200809L
+#define _XOPEN_VERSION 700

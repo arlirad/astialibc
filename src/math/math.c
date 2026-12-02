@@ -25,30 +25,31 @@ typedef struct {
     unsigned char bytes[16];
 } long_double_bytes;
 
-#define DOUBLE_SIGN_BIT    0x8000000000000000ULL
-#define DOUBLE_EXP_MASK    0x7ff0000000000000ULL
-#define DOUBLE_MANTISSA    0x000fffffffffffffULL
-#define FLOAT_SIGN_BIT     0x80000000U
-#define FLOAT_EXP_MASK     0x7f800000U
-#define FLOAT_MANTISSA     0x007fffffU
+#define DOUBLE_SIGN_BIT 0x8000000000000000ULL
+#define DOUBLE_EXP_MASK 0x7ff0000000000000ULL
+#define DOUBLE_MANTISSA 0x000fffffffffffffULL
+#define FLOAT_SIGN_BIT 0x80000000U
+#define FLOAT_EXP_MASK 0x7f800000U
+#define FLOAT_MANTISSA 0x007fffffU
 
-#define MATH_FP_ILOGB0   (-2147483647 - 1)
+#define MATH_FP_ILOGB0 (-2147483647 - 1)
 #define MATH_FP_ILOGBNAN (-2147483647 - 1)
 
-#define MATH_LN2_L     0.693147180559945309417232121458176568L
-#define MATH_LOG2E_L   1.442695040888963407359924681001892137L
-#define MATH_PI_L      3.141592653589793238462643383279502884L
-#define MATH_PI_2_L    1.570796326794896619231321691639751442L
-#define MATH_LOG_PI_L  1.144729885849400174143427351353058711L
+#define MATH_LN2_L 0.693147180559945309417232121458176568L
+#define MATH_LOG2E_L 1.442695040888963407359924681001892137L
+#define MATH_PI_L 3.141592653589793238462643383279502884L
+#define MATH_PI_2_L 1.570796326794896619231321691639751442L
+#define MATH_LOG_PI_L 1.144729885849400174143427351353058711L
 #define MATH_LOG_2PI_L 1.837877066409345483560659472811235279L
 #define MATH_2_SQRTPI_L 1.128379167095512573896158903121545172L
-#define MATH_2PI_L     6.283185307179586476925286766559005768L
+#define MATH_2PI_L 6.283185307179586476925286766559005768L
 #define MATH_SQRT_PI_L 1.772453850905516027298167483341145183L
 
 static double double_from_bits(uint64_t bits) {
     double_shape shape;
 
     shape.bits = bits;
+
     return shape.value;
 }
 
@@ -56,6 +57,7 @@ static uint64_t double_bits(double value) {
     double_shape shape;
 
     shape.value = value;
+
     return shape.bits;
 }
 
@@ -63,6 +65,7 @@ static float float_from_bits(uint32_t bits) {
     float_shape shape;
 
     shape.bits = bits;
+
     return shape.value;
 }
 
@@ -70,14 +73,14 @@ static uint32_t float_bits(float value) {
     float_shape shape;
 
     shape.value = value;
+
     return shape.bits;
 }
 
 static int double_is_nan(double value) {
     uint64_t bits = double_bits(value);
 
-    return (bits & DOUBLE_EXP_MASK) == DOUBLE_EXP_MASK &&
-           (bits & DOUBLE_MANTISSA) != 0;
+    return (bits & DOUBLE_EXP_MASK) == DOUBLE_EXP_MASK && (bits & DOUBLE_MANTISSA) != 0;
 }
 
 static int double_is_inf(double value) {
@@ -91,8 +94,7 @@ static int double_is_finite(double value) {
 static int float_is_nan(float value) {
     uint32_t bits = float_bits(value);
 
-    return (bits & FLOAT_EXP_MASK) == FLOAT_EXP_MASK &&
-           (bits & FLOAT_MANTISSA) != 0;
+    return (bits & FLOAT_EXP_MASK) == FLOAT_EXP_MASK && (bits & FLOAT_MANTISSA) != 0;
 }
 
 static int float_is_inf(float value) {
@@ -128,6 +130,7 @@ static int ld_is_negative(long double value) {
     long_double_bytes bytes;
 
     ld_to_bytes(value, &bytes);
+
     return bytes.bytes[9] >> 7;
 }
 
@@ -139,6 +142,7 @@ static long double ld_abs(long double value) {
     long double result;
 
     __asm__ volatile("fldt %1\n\tfabs\n\tfstpt %0" : "=m"(result) : "m"(value));
+
     return result;
 }
 
@@ -146,6 +150,7 @@ static long double ld_sqrt(long double value) {
     long double result;
 
     __asm__ volatile("fldt %1\n\tfsqrt\n\tfstpt %0" : "=m"(result) : "m"(value));
+
     return result;
 }
 
@@ -153,6 +158,7 @@ static long double ld_sin(long double value) {
     long double result;
 
     __asm__ volatile("fldt %1\n\tfsin\n\tfstpt %0" : "=m"(result) : "m"(value));
+
     return result;
 }
 
@@ -160,6 +166,7 @@ static long double ld_cos(long double value) {
     long double result;
 
     __asm__ volatile("fldt %1\n\tfcos\n\tfstpt %0" : "=m"(result) : "m"(value));
+
     return result;
 }
 
@@ -170,6 +177,7 @@ static long double ld_tan(long double value) {
                      : "=m"(result)
                      : "m"(value)
                      : "st");
+
     return result;
 }
 
@@ -180,6 +188,7 @@ static long double ld_atan2(long double y, long double x) {
                      : "=m"(result)
                      : "m"(y), "m"(x)
                      : "st", "st(1)");
+
     return result;
 }
 
@@ -190,6 +199,7 @@ static long double ld_atan(long double value) {
                      : "=m"(result)
                      : "m"(value)
                      : "st", "st(1)");
+
     return result;
 }
 
@@ -200,6 +210,7 @@ static long double ld_log(long double value) {
                      : "=m"(result)
                      : "m"(value)
                      : "st", "st(1)");
+
     return result;
 }
 
@@ -210,6 +221,7 @@ static long double ld_log2(long double value) {
                      : "=m"(result)
                      : "m"(value)
                      : "st", "st(1)");
+
     return result;
 }
 
@@ -220,6 +232,7 @@ static long double ld_log10(long double value) {
                      : "=m"(result)
                      : "m"(value)
                      : "st", "st(1)");
+
     return result;
 }
 
@@ -227,44 +240,44 @@ static long double ld_log10(long double value) {
 static long double ld_exp2(long double value) {
     long double result;
 
-    __asm__ volatile(
-        "fldt %1\n\t"
-        "fld %%st(0)\n\t"
-        "frndint\n\t"
-        "fxch %%st(1)\n\t"
-        "fsub %%st(1), %%st(0)\n\t"
-        "f2xm1\n\t"
-        "fld1\n\t"
-        "faddp\n\t"
-        "fscale\n\t"
-        "fstp %%st(1)\n\t"
-        "fstpt %0"
-        : "=m"(result)
-        : "m"(value)
-        : "st", "st(1)", "cc");
+    __asm__ volatile("fldt %1\n\t"
+                     "fld %%st(0)\n\t"
+                     "frndint\n\t"
+                     "fxch %%st(1)\n\t"
+                     "fsub %%st(1), %%st(0)\n\t"
+                     "f2xm1\n\t"
+                     "fld1\n\t"
+                     "faddp\n\t"
+                     "fscale\n\t"
+                     "fstp %%st(1)\n\t"
+                     "fstpt %0"
+                     : "=m"(result)
+                     : "m"(value)
+                     : "st", "st(1)", "cc");
+
     return result;
 }
 
-#define LD_EXP_OVERFLOW  11000.0L
+#define LD_EXP_OVERFLOW 11000.0L
 #define LD_EXP_UNDERFLOW (-11000.0L)
 
 static long double ld_exp(long double value) {
-    if (ld_is_nan(value)) {
+    if (ld_is_nan(value))
         return value;
-    }
-    if (value > LD_EXP_OVERFLOW) {
+
+    if (value > LD_EXP_OVERFLOW)
         return __builtin_infl();
-    }
-    if (value < LD_EXP_UNDERFLOW) {
+
+    if (value < LD_EXP_UNDERFLOW)
         return 0.0L;
-    }
+
     return ld_exp2(value * MATH_LOG2E_L);
 }
 
 static long double ld_expm1_series(long double value) {
     long double term = value;
-    long double sum = value;
-    int n;
+    long double sum  = value;
+    int         n;
 
     for (n = 2; n < 60; n++) {
         long double add;
@@ -272,17 +285,18 @@ static long double ld_expm1_series(long double value) {
         term *= value / (long double) n;
         add = term;
         sum += add;
-        if (ld_abs(add) <= ld_abs(sum) * 1e-20L) {
+
+        if (ld_abs(add) <= ld_abs(sum) * 1e-20L)
             break;
-        }
     }
+
     return sum;
 }
 
 static long double ld_expm1(long double value) {
-    if (ld_abs(value) <= 0.5L) {
+    if (ld_abs(value) <= 0.5L)
         return ld_expm1_series(value);
-    }
+
     return ld_exp(value) - 1.0L;
 }
 
@@ -290,16 +304,19 @@ static long double ld_expm1(long double value) {
 static long double ld_round_mode(long double value, unsigned int mode) {
     unsigned short control;
     unsigned short adjusted;
-    long double result;
+    long double    result;
 
     __asm__ volatile("fnstcw %0" : "=m"(control));
+
     adjusted = (unsigned short) ((control & ~0x0c00u) | (mode << 10));
+
     __asm__ volatile("fldcw %0" : : "m"(adjusted) : "memory");
     __asm__ volatile("fldt %1\n\tfrndint\n\tfstpt %0"
                      : "=m"(result)
                      : "m"(value)
                      : "memory");
     __asm__ volatile("fldcw %0" : : "m"(control) : "memory");
+
     return result;
 }
 
@@ -308,80 +325,84 @@ static long double ld_fprem(long double x, long double y, int nearest) {
     long double result;
 
     if (nearest) {
-        __asm__ volatile(
-            "fldt %2\n\t"
-            "fldt %1\n\t"
-            "1:\n\t"
-            "fprem1\n\t"
-            "fnstsw %%ax\n\t"
-            "testb $4, %%ah\n\t"
-            "jnz 1b\n\t"
-            "fstpt %0\n\t"
-            "fstp %%st(0)"
-            : "=m"(result)
-            : "m"(x), "m"(y)
-            : "ax", "cc", "st", "st(1)");
-    } else {
-        __asm__ volatile(
-            "fldt %2\n\t"
-            "fldt %1\n\t"
-            "1:\n\t"
-            "fprem\n\t"
-            "fnstsw %%ax\n\t"
-            "testb $4, %%ah\n\t"
-            "jnz 1b\n\t"
-            "fstpt %0\n\t"
-            "fstp %%st(0)"
-            : "=m"(result)
-            : "m"(x), "m"(y)
-            : "ax", "cc", "st", "st(1)");
+        __asm__ volatile("fldt %2\n\t"
+                         "fldt %1\n\t"
+                         "1:\n\t"
+                         "fprem1\n\t"
+                         "fnstsw %%ax\n\t"
+                         "testb $4, %%ah\n\t"
+                         "jnz 1b\n\t"
+                         "fstpt %0\n\t"
+                         "fstp %%st(0)"
+                         : "=m"(result)
+                         : "m"(x), "m"(y)
+                         : "ax", "cc", "st", "st(1)");
     }
+    else {
+        __asm__ volatile("fldt %2\n\t"
+                         "fldt %1\n\t"
+                         "1:\n\t"
+                         "fprem\n\t"
+                         "fnstsw %%ax\n\t"
+                         "testb $4, %%ah\n\t"
+                         "jnz 1b\n\t"
+                         "fstpt %0\n\t"
+                         "fstp %%st(0)"
+                         : "=m"(result)
+                         : "m"(x), "m"(y)
+                         : "ax", "cc", "st", "st(1)");
+    }
+
     return result;
 }
 
 /* 2^n built exactly from repeated squaring, never leaving x87 range. */
 static long double ld_pow2(int exponent) {
-    long double result = 1.0L;
-    long double base;
+    long double  result = 1.0L;
+    long double  base;
     unsigned int magnitude;
 
     if (exponent < 0) {
         magnitude = (unsigned int) (-(exponent + 1)) + 1u;
-        base = 0.5L;
-    } else {
+        base      = 0.5L;
+    }
+    else {
         magnitude = (unsigned int) exponent;
-        base = 2.0L;
+        base      = 2.0L;
     }
+
     while (magnitude != 0) {
-        if (magnitude & 1u) {
+        if (magnitude & 1u)
             result *= base;
-        }
+
         magnitude >>= 1;
-        if (magnitude != 0) {
+        if (magnitude != 0)
             base *= base;
-        }
     }
+
     return result;
 }
 
 static long double ld_scalbn_exact(long double value, int exponent) {
-    if (value == 0.0L || !ld_is_finite(value) || exponent == 0) {
+    if (value == 0.0L || !ld_is_finite(value) || exponent == 0)
         return value;
-    }
-    if (exponent > 40000) {
+
+    if (exponent > 40000)
         return ld_is_negative(value) ? -__builtin_infl() : __builtin_infl();
-    }
-    if (exponent < -40000) {
+
+    if (exponent < -40000)
         return ld_is_negative(value) ? -0.0L : 0.0L;
-    }
+
     while (exponent > 1000) {
         value *= 0x1p1000L;
         exponent -= 1000;
     }
+
     while (exponent < -1000) {
         value *= 0x1p-1000L;
         exponent += 1000;
     }
+
     return value * ld_pow2(exponent);
 }
 
@@ -391,50 +412,54 @@ static long double ld_scalbn_exact(long double value, int exponent) {
 
 static double d_trunc(double value) {
     uint64_t bits = double_bits(value);
+
     int exponent = (int) ((bits >> 52) & 0x7ff);
 
-    if (exponent >= 0x7ff) {
+    if (exponent >= 0x7ff)
         return value;
-    }
+
     if (exponent >= 1075) {
         /* |value| >= 2^52: the mantissa holds no fractional bits. */
         return value;
     }
+
     if (exponent < 1023) {
         /* |value| < 1: truncation is a signed zero. */
         return double_from_bits(bits & DOUBLE_SIGN_BIT);
     }
+
     bits &= ~((1ULL << (1075 - exponent)) - 1);
+
     return double_from_bits(bits);
 }
 
 static double d_floor(double value) {
     double truncated = d_trunc(value);
 
-    if (truncated != value && value < 0.0) {
+    if (truncated != value && value < 0.0)
         truncated -= 1.0;
-    }
+
     return truncated;
 }
 
 static double d_ceil(double value) {
     double truncated = d_trunc(value);
 
-    if (truncated != value && value > 0.0) {
+    if (truncated != value && value > 0.0)
         truncated += 1.0;
-    }
+
     return truncated;
 }
 
 static double d_round(double value) {
     double truncated = d_trunc(value);
-    double fraction = value - truncated;
+    double fraction  = value - truncated;
 
-    if (fraction >= 0.5) {
+    if (fraction >= 0.5)
         truncated += 1.0;
-    } else if (fraction <= -0.5) {
+    else if (fraction <= -0.5)
         truncated -= 1.0;
-    }
+
     return truncated;
 }
 
@@ -443,17 +468,22 @@ static double d_modf(double value, double* integral) {
 
     if (double_is_inf(value)) {
         *integral = value;
+
         return double_from_bits(double_bits(value) & DOUBLE_SIGN_BIT);
     }
+
     if (double_is_nan(value) || value == 0.0) {
         *integral = value;
+
         return value;
     }
+
     truncated = d_trunc(value);
     *integral = truncated;
-    if (truncated == value) {
+
+    if (truncated == value)
         return double_from_bits(double_bits(value) & DOUBLE_SIGN_BIT);
-    }
+
     return value - truncated;
 }
 
@@ -462,17 +492,22 @@ static float f_modf(float value, float* integral) {
 
     if (float_is_inf(value)) {
         *integral = value;
+
         return float_from_bits(float_bits(value) & FLOAT_SIGN_BIT);
     }
+
     if (float_is_nan(value) || value == 0.0f) {
         *integral = value;
+
         return value;
     }
+
     truncated = (float) d_trunc((double) value);
     *integral = truncated;
-    if (truncated == value) {
+
+    if (truncated == value)
         return float_from_bits(float_bits(value) & FLOAT_SIGN_BIT);
-    }
+
     return value - truncated;
 }
 
@@ -481,57 +516,72 @@ static long double ld_modf(long double value, long double* integral) {
 
     if (ld_is_inf(value)) {
         *integral = value;
+
         return ld_is_negative(value) ? -0.0L : 0.0L;
     }
+
     if (ld_is_nan(value) || value == 0.0L) {
         *integral = value;
+
         return value;
     }
+
     truncated = ld_round_mode(value, 3);
     *integral = truncated;
-    if (truncated == value) {
+
+    if (truncated == value)
         return ld_is_negative(value) ? -0.0L : 0.0L;
-    }
+
     return value - truncated;
 }
 
 static double d_frexp(double value, int* exponent) {
     uint64_t bits = double_bits(value);
+
     int biased = (int) ((bits >> 52) & 0x7ff);
 
     if (biased == 0) {
         if ((bits & DOUBLE_MANTISSA) == 0) {
             *exponent = 0;
+
             return value;
         }
+
         /* Subnormal: scale into the normal range, then undo the scale. */
         value *= 0x1p54;
-        bits = double_bits(value);
+        bits   = double_bits(value);
         biased = (int) ((bits >> 52) & 0x7ff) - 54;
-    } else if (biased == 0x7ff) {
+    }
+    else if (biased == 0x7ff) {
         *exponent = 0;
+
         return value;
     }
+
     *exponent = biased - 1022;
-    bits = (bits & DOUBLE_SIGN_BIT) | ((uint64_t) 1022 << 52) |
-           (bits & DOUBLE_MANTISSA);
+    bits = (bits & DOUBLE_SIGN_BIT) | ((uint64_t) 1022 << 52) | (bits & DOUBLE_MANTISSA);
+
     return double_from_bits(bits);
 }
 
 static long double ld_frexp(long double value, int* exponent) {
     long double significand;
-    int binary_exponent = 0;
+    int         binary_exponent = 0;
 
     if (!ld_is_finite(value) || value == 0.0L) {
         *exponent = 0;
+
         return value;
     }
+
     /* fxtract yields value = significand * 2^exponent, significand in [1,2). */
     __asm__ volatile("fldt %2\n\tfxtract\n\tfxch %%st(1)\n\tfistpl %0\n\tfstpt %1"
                      : "=m"(binary_exponent), "=m"(significand)
                      : "m"(value)
                      : "st", "st(1)", "cc");
+
     *exponent = binary_exponent + 1;
+
     return significand * 0.5L;
 }
 
@@ -549,57 +599,63 @@ static float f_scalbn(float value, int exponent) {
 
 static int d_ilogb(double value) {
     uint64_t bits = double_bits(value);
+
     int exponent = (int) ((bits >> 52) & 0x7ff);
 
     if (exponent == 0) {
-        if ((bits & DOUBLE_MANTISSA) == 0) {
+        if ((bits & DOUBLE_MANTISSA) == 0)
             return MATH_FP_ILOGB0;
-        }
+
         value *= 0x1p54;
         exponent = (int) ((double_bits(value) >> 52) & 0x7ff) - 54 - 1023;
+
         return exponent;
     }
-    if (exponent == 0x7ff) {
+
+    if (exponent == 0x7ff)
         return (bits & DOUBLE_MANTISSA) ? MATH_FP_ILOGBNAN : 2147483647;
-    }
+
     return exponent - 1023;
 }
 
 static int f_ilogb(float value) {
     uint32_t bits = float_bits(value);
+
     int exponent = (int) ((bits >> 23) & 0xff);
 
     if (exponent == 0) {
-        if ((bits & FLOAT_MANTISSA) == 0) {
+        if ((bits & FLOAT_MANTISSA) == 0)
             return MATH_FP_ILOGB0;
-        }
+
         value *= 0x1p25f;
         exponent = (int) ((float_bits(value) >> 23) & 0xff) - 25 - 127;
+
         return exponent;
     }
-    if (exponent == 0xff) {
+
+    if (exponent == 0xff)
         return (bits & FLOAT_MANTISSA) ? MATH_FP_ILOGBNAN : 2147483647;
-    }
+
     return exponent - 127;
 }
 
 static double d_logb(double value) {
-    if (value == 0.0) {
+    if (value == 0.0)
         return -__builtin_inf();
-    }
-    if (double_is_inf(value) || double_is_nan(value)) {
+
+    if (double_is_inf(value) || double_is_nan(value))
         return value;
-    }
+
     return (double) d_ilogb(value);
 }
 
 static float f_logb(float value) {
-    if (value == 0.0f) {
+    if (value == 0.0f)
         return -__builtin_inff();
-    }
-    if (float_is_inf(value) || float_is_nan(value)) {
+
+    if (float_is_inf(value) || float_is_nan(value))
         return value;
-    }
+
     return (float) f_ilogb(value);
 }
 
@@ -631,6 +687,7 @@ static double x87_sqrt(double value) {
     double result;
 
     __asm__("sqrtsd %1, %0" : "=x"(result) : "x"(value));
+
     return result;
 }
 
@@ -638,73 +695,73 @@ static double x87_frem(double x, double y, int nearest) {
     double result;
 
     if (nearest) {
-        __asm__ volatile(
-            "fldl %2\n\t"
-            "fldl %1\n\t"
-            "1:\n\t"
-            "fprem1\n\t"
-            "fnstsw %%ax\n\t"
-            "testb $4, %%ah\n\t"
-            "jnz 1b\n\t"
-            "fstpl %0\n\t"
-            "fstp %%st(0)"
-            : "=m"(result)
-            : "m"(x), "m"(y)
-            : "ax", "cc", "st", "st(1)");
-    } else {
-        __asm__ volatile(
-            "fldl %2\n\t"
-            "fldl %1\n\t"
-            "1:\n\t"
-            "fprem\n\t"
-            "fnstsw %%ax\n\t"
-            "testb $4, %%ah\n\t"
-            "jnz 1b\n\t"
-            "fstpl %0\n\t"
-            "fstp %%st(0)"
-            : "=m"(result)
-            : "m"(x), "m"(y)
-            : "ax", "cc", "st", "st(1)");
+        __asm__ volatile("fldl %2\n\t"
+                         "fldl %1\n\t"
+                         "1:\n\t"
+                         "fprem1\n\t"
+                         "fnstsw %%ax\n\t"
+                         "testb $4, %%ah\n\t"
+                         "jnz 1b\n\t"
+                         "fstpl %0\n\t"
+                         "fstp %%st(0)"
+                         : "=m"(result)
+                         : "m"(x), "m"(y)
+                         : "ax", "cc", "st", "st(1)");
     }
+    else {
+        __asm__ volatile("fldl %2\n\t"
+                         "fldl %1\n\t"
+                         "1:\n\t"
+                         "fprem\n\t"
+                         "fnstsw %%ax\n\t"
+                         "testb $4, %%ah\n\t"
+                         "jnz 1b\n\t"
+                         "fstpl %0\n\t"
+                         "fstp %%st(0)"
+                         : "=m"(result)
+                         : "m"(x), "m"(y)
+                         : "ax", "cc", "st", "st(1)");
+    }
+
     return result;
 }
 
 static double d_fmod(double x, double y) {
-    if (double_is_nan(x) || double_is_nan(y) || double_is_inf(x) || y == 0.0) {
+    if (double_is_nan(x) || double_is_nan(y) || double_is_inf(x) || y == 0.0)
         return double_quiet_nan();
-    }
-    if (double_is_inf(y)) {
+
+    if (double_is_inf(y))
         return x;
-    }
-    if (x == 0.0) {
+
+    if (x == 0.0)
         return x;
-    }
+
     return x87_frem(x, y, 0);
 }
 
 static double d_remainder(double x, double y) {
-    if (double_is_nan(x) || double_is_nan(y) || double_is_inf(x) || y == 0.0) {
+    if (double_is_nan(x) || double_is_nan(y) || double_is_inf(x) || y == 0.0)
         return double_quiet_nan();
-    }
-    if (double_is_inf(y)) {
+
+    if (double_is_inf(y))
         return x;
-    }
-    if (x == 0.0) {
+
+    if (x == 0.0)
         return x;
-    }
+
     return x87_frem(x, y, 1);
 }
 
 static long double ld_fmod(long double x, long double y) {
-    if (ld_is_nan(x) || ld_is_nan(y) || ld_is_inf(x) || y == 0.0L) {
+    if (ld_is_nan(x) || ld_is_nan(y) || ld_is_inf(x) || y == 0.0L)
         return __builtin_nanl("");
-    }
-    if (ld_is_inf(y)) {
+
+    if (ld_is_inf(y))
         return x;
-    }
-    if (x == 0.0L) {
+
+    if (x == 0.0L)
         return x;
-    }
+
     return ld_fprem(x, y, 0);
 }
 
@@ -712,15 +769,15 @@ static double d_fmin(double x, double y) {
     uint64_t x_bits = double_bits(x);
     uint64_t y_bits = double_bits(y);
 
-    if (double_is_nan(x)) {
+    if (double_is_nan(x))
         return y;
-    }
-    if (double_is_nan(y)) {
+
+    if (double_is_nan(y))
         return x;
-    }
-    if (x == 0.0 && y == 0.0) {
+
+    if (x == 0.0 && y == 0.0)
         return double_from_bits(x_bits | y_bits);
-    }
+
     return x < y ? x : y;
 }
 
@@ -728,15 +785,15 @@ static double d_fmax(double x, double y) {
     uint64_t x_bits = double_bits(x);
     uint64_t y_bits = double_bits(y);
 
-    if (double_is_nan(x)) {
+    if (double_is_nan(x))
         return y;
-    }
-    if (double_is_nan(y)) {
+
+    if (double_is_nan(y))
         return x;
-    }
-    if (x == 0.0 && y == 0.0) {
+
+    if (x == 0.0 && y == 0.0)
         return double_from_bits(x_bits & y_bits);
-    }
+
     return x > y ? x : y;
 }
 
@@ -744,15 +801,15 @@ static float f_fmin(float x, float y) {
     uint32_t x_bits = float_bits(x);
     uint32_t y_bits = float_bits(y);
 
-    if (float_is_nan(x)) {
+    if (float_is_nan(x))
         return y;
-    }
-    if (float_is_nan(y)) {
+
+    if (float_is_nan(y))
         return x;
-    }
-    if (x == 0.0f && y == 0.0f) {
+
+    if (x == 0.0f && y == 0.0f)
         return float_from_bits(x_bits | y_bits);
-    }
+
     return x < y ? x : y;
 }
 
@@ -760,61 +817,61 @@ static float f_fmax(float x, float y) {
     uint32_t x_bits = float_bits(x);
     uint32_t y_bits = float_bits(y);
 
-    if (float_is_nan(x)) {
+    if (float_is_nan(x))
         return y;
-    }
-    if (float_is_nan(y)) {
+
+    if (float_is_nan(y))
         return x;
-    }
-    if (x == 0.0f && y == 0.0f) {
+
+    if (x == 0.0f && y == 0.0f)
         return float_from_bits(x_bits & y_bits);
-    }
+
     return x > y ? x : y;
 }
 
 static long double ld_fmin(long double x, long double y) {
-    if (ld_is_nan(x)) {
+    if (ld_is_nan(x))
         return y;
-    }
-    if (ld_is_nan(y)) {
+
+    if (ld_is_nan(y))
         return x;
-    }
-    if (x == 0.0L && y == 0.0L) {
+
+    if (x == 0.0L && y == 0.0L)
         return ld_is_negative(x) ? x : y;
-    }
+
     return x < y ? x : y;
 }
 
 static long double ld_fmax(long double x, long double y) {
-    if (ld_is_nan(x)) {
+    if (ld_is_nan(x))
         return y;
-    }
-    if (ld_is_nan(y)) {
+
+    if (ld_is_nan(y))
         return x;
-    }
-    if (x == 0.0L && y == 0.0L) {
+
+    if (x == 0.0L && y == 0.0L)
         return ld_is_negative(x) ? y : x;
-    }
+
     return x > y ? x : y;
 }
 
 static double d_fdim(double x, double y) {
-    if (double_is_nan(x)) {
+    if (double_is_nan(x))
         return x;
-    }
-    if (double_is_nan(y)) {
+
+    if (double_is_nan(y))
         return y;
-    }
+
     return x > y ? x - y : 0.0;
 }
 
 static float f_fdim(float x, float y) {
-    if (float_is_nan(x)) {
+    if (float_is_nan(x))
         return x;
-    }
-    if (float_is_nan(y)) {
+
+    if (float_is_nan(y))
         return y;
-    }
+
     return x > y ? x - y : 0.0f;
 }
 
@@ -822,21 +879,23 @@ static double d_nextafter(double x, double y) {
     uint64_t x_bits = double_bits(x);
     uint64_t y_bits = double_bits(y);
 
-    if (double_is_nan(x) || double_is_nan(y)) {
+    if (double_is_nan(x) || double_is_nan(y))
         return x + y;
-    }
-    if (x_bits == y_bits) {
+
+    if (x_bits == y_bits)
         return y;
-    }
-    if (x == 0.0) {
+
+    if (x == 0.0)
         return double_from_bits((y_bits & DOUBLE_SIGN_BIT) | 1ULL);
-    }
+
     if (y > x) {
         /* Step towards +inf: increment for positive, decrement for negative. */
         x_bits += (x_bits & DOUBLE_SIGN_BIT) ? (uint64_t) -1 : 1;
-    } else {
+    }
+    else {
         x_bits += (x_bits & DOUBLE_SIGN_BIT) ? 1 : (uint64_t) -1;
     }
+
     return double_from_bits(x_bits);
 }
 
@@ -844,20 +903,20 @@ static float f_nextafter(float x, float y) {
     uint32_t x_bits = float_bits(x);
     uint32_t y_bits = float_bits(y);
 
-    if (float_is_nan(x) || float_is_nan(y)) {
+    if (float_is_nan(x) || float_is_nan(y))
         return x + y;
-    }
-    if (x_bits == y_bits) {
+
+    if (x_bits == y_bits)
         return y;
-    }
-    if (x == 0.0f) {
+
+    if (x == 0.0f)
         return float_from_bits((y_bits & FLOAT_SIGN_BIT) | 1U);
-    }
-    if (y > x) {
+
+    if (y > x)
         x_bits += (x_bits & FLOAT_SIGN_BIT) ? (uint32_t) -1 : 1;
-    } else {
+    else
         x_bits += (x_bits & FLOAT_SIGN_BIT) ? 1 : (uint32_t) -1;
-    }
+
     return float_from_bits(x_bits);
 }
 
@@ -881,16 +940,16 @@ static float f_fma(float x, float y, float z) {
 /* ------------------------------------------------------------------ */
 
 static double d_hypot(double x, double y) {
-    double ax;
-    double ay;
+    double      ax;
+    double      ay;
     long double ratio;
 
-    if (double_is_inf(x) || double_is_inf(y)) {
+    if (double_is_inf(x) || double_is_inf(y))
         return __builtin_inf();
-    }
-    if (double_is_nan(x) || double_is_nan(y)) {
+
+    if (double_is_nan(x) || double_is_nan(y))
         return double_quiet_nan();
-    }
+
     ax = d_fabs(x);
     ay = d_fabs(y);
     if (ay > ax) {
@@ -899,35 +958,40 @@ static double d_hypot(double x, double y) {
         ax = ay;
         ay = swap;
     }
-    if (ax == 0.0) {
+
+    if (ax == 0.0)
         return 0.0;
-    }
+
     /* Scale by the larger operand so nothing overflows before the sqrt. */
     ratio = (long double) ay / (long double) ax;
+
     return (double) ((long double) ax * ld_sqrt(1.0L + ratio * ratio));
 }
 
 static double d_cbrt(double value) {
     long double t;
     long double root;
-    int negative;
-    int scale = 0;
+    int         negative;
+    int         scale = 0;
 
-    if (value == 0.0 || double_is_inf(value) || double_is_nan(value)) {
+    if (value == 0.0 || double_is_inf(value) || double_is_nan(value))
         return value;
-    }
+
     negative = (double_bits(value) & DOUBLE_SIGN_BIT) != 0;
-    t = d_fabs(value);
+    t        = d_fabs(value);
+
     /* Lift subnormals into the normal range; cbrt(2^900) == 2^300. */
     if (t < 0x1p-900) {
         t *= 0x1p900;
         scale = 300;
     }
+
     root = ld_exp2(ld_log2(t) / 3.0L);
     root = root - (root * root * root - t) / (3.0L * root * root);
-    if (scale != 0) {
+
+    if (scale != 0)
         root = root / ld_pow2(scale);
-    }
+
     return negative ? -(double) root : (double) root;
 }
 
@@ -942,33 +1006,33 @@ static double d_cbrt(double value) {
  * represented exactly for arguments that large).
  */
 static double d_reduce_angle(double value) {
-    if (d_fabs(value) < 0x1p63) {
+    if (d_fabs(value) < 0x1p63)
         return value;
-    }
+
     return (double) ld_fprem((long double) value, MATH_2PI_L, 0);
 }
 
 static double d_sin(double value) {
-    if (!double_is_finite(value)) {
+    if (!double_is_finite(value))
         return double_quiet_nan();
-    }
+
     return (double) ld_sin((long double) d_reduce_angle(value));
 }
 
 static double d_cos(double value) {
-    if (!double_is_finite(value)) {
+    if (!double_is_finite(value))
         return double_quiet_nan();
-    }
+
     return (double) ld_cos((long double) d_reduce_angle(value));
 }
 
 static double d_tan(double value) {
-    if (value == 0.0) {
+    if (value == 0.0)
         return value;
-    }
-    if (!double_is_finite(value)) {
+
+    if (!double_is_finite(value))
         return double_quiet_nan();
-    }
+
     return (double) ld_tan((long double) d_reduce_angle(value));
 }
 
@@ -984,21 +1048,23 @@ static double d_asin(double value) {
     long double x;
     long double complement;
 
-    if (double_is_nan(value)) {
+    if (double_is_nan(value))
         return value;
-    }
+
     x = value;
-    if (x > 1.0L || x < -1.0L) {
+
+    if (x > 1.0L || x < -1.0L)
         return double_quiet_nan();
-    }
-    if (x == 1.0L) {
+
+    if (x == 1.0L)
         return (double) MATH_PI_2_L;
-    }
-    if (x == -1.0L) {
+
+    if (x == -1.0L)
         return (double) -MATH_PI_2_L;
-    }
+
     /* (1-x)*(1+x) keeps full precision as x approaches +/-1. */
     complement = ld_sqrt((1.0L - x) * (1.0L + x));
+
     return (double) ld_atan2(x, complement);
 }
 
@@ -1006,20 +1072,22 @@ static double d_acos(double value) {
     long double x;
     long double complement;
 
-    if (double_is_nan(value)) {
+    if (double_is_nan(value))
         return value;
-    }
+
     x = value;
-    if (x > 1.0L || x < -1.0L) {
+
+    if (x > 1.0L || x < -1.0L)
         return double_quiet_nan();
-    }
-    if (x == 1.0L) {
+
+    if (x == 1.0L)
         return 0.0;
-    }
-    if (x == -1.0L) {
+
+    if (x == -1.0L)
         return (double) MATH_PI_L;
-    }
+
     complement = ld_sqrt((1.0L - x) * (1.0L + x));
+
     return (double) ld_atan2(complement, x);
 }
 
@@ -1028,22 +1096,22 @@ static double d_acos(double value) {
 /* ------------------------------------------------------------------ */
 
 static double d_exp(double value) {
-    if (double_is_nan(value)) {
+    if (double_is_nan(value))
         return value;
-    }
+
     return (double) ld_exp((long double) value);
 }
 
 static double d_exp2(double value) {
-    if (double_is_nan(value)) {
+    if (double_is_nan(value))
         return value;
-    }
-    if (value > 20000.0) {
+
+    if (value > 20000.0)
         return __builtin_inf();
-    }
-    if (value < -20000.0) {
+
+    if (value < -20000.0)
         return 0.0;
-    }
+
     return (double) ld_exp2((long double) value);
 }
 
@@ -1063,46 +1131,50 @@ static double d_log1p(double value) {
     long double x;
     long double power;
     long double sum;
-    int n;
+    int         n;
 
-    if (double_is_nan(value)) {
+    if (double_is_nan(value))
         return value;
-    }
+
     if (d_fabs(value) <= 0.25) {
         /* log(1+x) = x - x^2/2 + x^3/3 - ...; no cancellation near zero. */
-        x = value;
+        x     = value;
         power = x;
-        sum = x;
+        sum   = x;
+
         for (n = 2; n < 60; n++) {
             long double add;
 
             power *= -x;
             add = power / (long double) n;
             sum += add;
-            if (ld_abs(add) <= ld_abs(sum) * 1e-20L) {
+
+            if (ld_abs(add) <= ld_abs(sum) * 1e-20L)
                 break;
-            }
         }
+
         return (double) sum;
     }
+
     return (double) ld_log(1.0L + (long double) value);
 }
 
 static double d_expm1(double value) {
-    if (double_is_nan(value) || value == 0.0) {
+    if (double_is_nan(value) || value == 0.0)
         return value;
-    }
+
     return (double) ld_expm1((long double) value);
 }
 
 static int d_is_odd_integer(double value) {
-    if (!double_is_finite(value) || d_trunc(value) != value) {
+    if (!double_is_finite(value) || d_trunc(value) != value)
         return 0;
-    }
+
     if (d_fabs(value) >= 0x1p53) {
         /* Every double at this magnitude is an even integer. */
         return 0;
     }
+
     return d_fmod(value, 2.0) != 0.0;
 }
 
@@ -1111,65 +1183,68 @@ static int d_is_integer(double value) {
 }
 
 static double d_pow(double base, double exponent) {
-    int negative_result = 0;
+    int         negative_result = 0;
     long double magnitude;
     long double scaled;
 
-    if (exponent == 0.0) {
+    if (exponent == 0.0)
         return 1.0;
-    }
-    if (base == 1.0) {
-        return 1.0;
-    }
-    if (double_is_nan(base) || double_is_nan(exponent)) {
-        return double_quiet_nan();
-    }
-    if (exponent == 1.0) {
-        return base;
-    }
-    if (base == 0.0) {
-        int odd = (double_bits(base) & DOUBLE_SIGN_BIT) &&
-                  d_is_odd_integer(exponent);
 
-        if (exponent > 0.0) {
+    if (base == 1.0)
+        return 1.0;
+
+    if (double_is_nan(base) || double_is_nan(exponent))
+        return double_quiet_nan();
+
+    if (exponent == 1.0)
+        return base;
+
+    if (base == 0.0) {
+        int odd = (double_bits(base) & DOUBLE_SIGN_BIT) && d_is_odd_integer(exponent);
+
+        if (exponent > 0.0)
             return odd ? -0.0 : 0.0;
-        }
+
         return odd ? -__builtin_inf() : __builtin_inf();
     }
+
     if (double_is_inf(exponent)) {
         double magnitude_base = d_fabs(base);
-
-        if (magnitude_base == 1.0) {
+        if (magnitude_base == 1.0)
             return 1.0;
-        }
-        if ((magnitude_base > 1.0) == (exponent > 0.0)) {
+
+        if ((magnitude_base > 1.0) == (exponent > 0.0))
             return __builtin_inf();
-        }
+
         return 0.0;
     }
+
     if (double_is_inf(base)) {
         int odd = (base < 0.0) && d_is_odd_integer(exponent);
 
-        if (exponent > 0.0) {
+        if (exponent > 0.0)
             return odd ? -__builtin_inf() : __builtin_inf();
-        }
+
         return odd ? -0.0 : 0.0;
     }
+
     if (base < 0.0) {
-        if (!d_is_integer(exponent)) {
+        if (!d_is_integer(exponent))
             return double_quiet_nan();
-        }
+
         negative_result = d_is_odd_integer(exponent);
     }
+
     magnitude = (long double) d_fabs(base);
-    scaled = (long double) exponent * ld_log2(magnitude);
-    if (scaled > 20000.0L) {
+    scaled    = (long double) exponent * ld_log2(magnitude);
+    if (scaled > 20000.0L)
         return negative_result ? -__builtin_inf() : __builtin_inf();
-    }
-    if (scaled < -20000.0L) {
+
+    if (scaled < -20000.0L)
         return negative_result ? -0.0 : 0.0;
-    }
+
     magnitude = ld_exp2(scaled);
+
     return negative_result ? -(double) magnitude : (double) magnitude;
 }
 
@@ -1179,62 +1254,66 @@ static double d_pow(double base, double exponent) {
 
 static long double ld_sinh_series(long double value) {
     long double square = value * value;
-    long double term = value;
-    long double sum = value;
-    int n;
+    long double term   = value;
+    long double sum    = value;
+    int         n;
 
     for (n = 1; n < 40; n++) {
         term *= square / ((long double) (2 * n) * (long double) (2 * n + 1));
         sum += term;
-        if (ld_abs(term) <= ld_abs(sum) * 1e-20L) {
+
+        if (ld_abs(term) <= ld_abs(sum) * 1e-20L)
             break;
-        }
     }
+
     return sum;
 }
 
 static long double ld_cosh_series(long double value) {
     long double square = value * value;
-    long double term = 1.0L;
-    long double sum = 1.0L;
-    int n;
+    long double term   = 1.0L;
+    long double sum    = 1.0L;
+    int         n;
 
     for (n = 1; n < 40; n++) {
         term *= square / ((long double) (2 * n - 1) * (long double) (2 * n));
         sum += term;
-        if (ld_abs(term) <= ld_abs(sum) * 1e-20L) {
+
+        if (ld_abs(term) <= ld_abs(sum) * 1e-20L)
             break;
-        }
     }
+
     return sum;
 }
 
 static double d_sinh(double value) {
     long double x;
 
-    if (value == 0.0 || double_is_inf(value) || double_is_nan(value)) {
+    if (value == 0.0 || double_is_inf(value) || double_is_nan(value))
         return value;
-    }
+
     x = value;
-    if (ld_abs(x) <= 0.5L) {
+
+    if (ld_abs(x) <= 0.5L)
         return (double) ld_sinh_series(x);
-    }
+
     return (double) ((ld_exp(x) - 1.0L / ld_exp(x)) * 0.5L);
 }
 
 static double d_cosh(double value) {
     long double x;
 
-    if (double_is_nan(value)) {
+    if (double_is_nan(value))
         return value;
-    }
-    if (double_is_inf(value)) {
+
+    if (double_is_inf(value))
         return __builtin_inf();
-    }
+
     x = value;
-    if (ld_abs(x) <= 0.5L) {
+
+    if (ld_abs(x) <= 0.5L)
         return (double) ld_cosh_series(x);
-    }
+
     return (double) ((ld_exp(x) + 1.0L / ld_exp(x)) * 0.5L);
 }
 
@@ -1242,18 +1321,20 @@ static double d_tanh(double value) {
     long double x;
     long double numerator;
 
-    if (double_is_nan(value) || value == 0.0) {
+    if (double_is_nan(value) || value == 0.0)
         return value;
-    }
-    if (double_is_inf(value)) {
+
+    if (double_is_inf(value))
         return value > 0.0 ? 1.0 : -1.0;
-    }
+
     x = value;
-    if (ld_abs(x) >= 20.0L) {
+
+    if (ld_abs(x) >= 20.0L)
         return x > 0.0L ? 1.0 : -1.0;
-    }
+
     /* tanh(x) = expm1(2x) / (expm1(2x) + 2); stable down to tiny x. */
     numerator = ld_expm1(2.0L * x);
+
     return (double) (numerator / (numerator + 2.0L));
 }
 
@@ -1263,9 +1344,9 @@ static double d_tanh(double value) {
 
 static long double ld_erf_series(long double x) {
     long double square = x * x;
-    long double term = x;
-    long double sum = x;
-    int n;
+    long double term   = x;
+    long double sum    = x;
+    int         n;
 
     for (n = 1; n < 100; n++) {
         long double add;
@@ -1273,10 +1354,11 @@ static long double ld_erf_series(long double x) {
         term *= -square / (long double) n;
         add = term / (long double) (2 * n + 1);
         sum += add;
-        if (ld_abs(add) <= ld_abs(sum) * 1e-20L) {
+
+        if (ld_abs(add) <= ld_abs(sum) * 1e-20L)
             break;
-        }
     }
+
     return sum * MATH_2_SQRTPI_L;
 }
 
@@ -1286,65 +1368,65 @@ static long double ld_erf_series(long double x) {
  *   erfc(x) = exp(-x^2)/sqrt(pi) / (x + 1/(2x + 2/(x + 3/(2x + ...))))
  */
 static long double ld_erfc_continued_fraction(long double x) {
-    const long double tiny = 1e-4000L;
-    long double fraction = tiny;
-    long double last = tiny;
-    long double denominator = 0.0L;
-    int i;
+    const long double tiny        = 1e-4000L;
+    long double       fraction    = tiny;
+    long double       last        = tiny;
+    long double       denominator = 0.0L;
+    int               i;
 
     for (i = 1; i < 300; i++) {
-        long double numerator = (i == 1) ? 1.0L : (long double) (i - 1);
+        long double numerator   = (i == 1) ? 1.0L : (long double) (i - 1);
         long double coefficient = (i & 1) ? x : 2.0L * x;
         long double delta;
 
         denominator = coefficient + numerator * denominator;
-        if (denominator == 0.0L) {
+        if (denominator == 0.0L)
             denominator = tiny;
-        }
+
         last = coefficient + numerator / last;
-        if (last == 0.0L) {
+        if (last == 0.0L)
             last = tiny;
-        }
+
         denominator = 1.0L / denominator;
-        delta = last * denominator;
+        delta       = last * denominator;
         fraction *= delta;
-        if (ld_abs(delta - 1.0L) <= 1e-19L) {
+
+        if (ld_abs(delta - 1.0L) <= 1e-19L)
             break;
-        }
     }
+
     return ld_exp(-x * x) * fraction / MATH_SQRT_PI_L;
 }
 
 static long double ld_erf(long double x) {
-
-    if (ld_is_nan(x)) {
+    if (ld_is_nan(x))
         return x;
-    }
-    if (ld_is_inf(x)) {
+
+    if (ld_is_inf(x))
         return x > 0.0L ? 1.0L : -1.0L;
-    }
-    if (x > 2.5L) {
+
+    if (x > 2.5L)
         return 1.0L - ld_erfc_continued_fraction(x);
-    }
-    if (x < -2.5L) {
+
+    if (x < -2.5L)
         return ld_erfc_continued_fraction(-x) - 1.0L;
-    }
+
     return ld_erf_series(x);
 }
 
 static long double ld_erfc(long double x) {
-    if (ld_is_nan(x)) {
+    if (ld_is_nan(x))
         return x;
-    }
-    if (ld_is_inf(x)) {
+
+    if (ld_is_inf(x))
         return x > 0.0L ? 0.0L : 2.0L;
-    }
-    if (x >= 2.5L) {
+
+    if (x >= 2.5L)
         return ld_erfc_continued_fraction(x);
-    }
-    if (x <= -2.5L) {
+
+    if (x <= -2.5L)
         return 2.0L - ld_erfc_continued_fraction(-x);
-    }
+
     return 1.0L - ld_erf_series(x);
 }
 
@@ -1357,35 +1439,41 @@ static long double ld_lgamma_positive(long double x) {
         result -= ld_log(x);
         x += 1.0L;
     }
-    inverse = 1.0L / x;
+
+    inverse  = 1.0L / x;
     inverse2 = inverse * inverse;
     result += (x - 0.5L) * ld_log(x) - x + 0.5L * MATH_LOG_2PI_L;
-    result += inverse * (1.0L / 12.0L +
-               inverse2 * (-1.0L / 360.0L +
-               inverse2 * (1.0L / 1260.0L +
-               inverse2 * (-1.0L / 1680.0L +
-               inverse2 * (1.0L / 1188.0L +
-               inverse2 * (-691.0L / 360360.0L))))));
+    result +=
+        inverse *
+        (1.0L / 12.0L +
+         inverse2 *
+             (-1.0L / 360.0L +
+              inverse2 * (1.0L / 1260.0L +
+                          inverse2 * (-1.0L / 1680.0L +
+                                      inverse2 * (1.0L / 1188.0L +
+                                                  inverse2 * (-691.0L / 360360.0L))))));
+
     return result;
 }
 
 static long double ld_lgamma(long double x) {
-    if (ld_is_nan(x)) {
+    if (ld_is_nan(x))
         return x;
-    }
-    if (ld_is_inf(x)) {
+
+    if (ld_is_inf(x))
         return __builtin_infl();
-    }
-    if (x == 1.0L || x == 2.0L) {
+
+    if (x == 1.0L || x == 2.0L)
         return 0.0L;
-    }
+
     if (x <= 0.0L) {
-        if (x == 0.0L || x == ld_round_mode(x, 3)) {
+        if (x == 0.0L || x == ld_round_mode(x, 3))
             return __builtin_infl();
-        }
+
         return MATH_LOG_PI_L - ld_log(ld_abs(ld_sin(MATH_PI_L * x))) -
                ld_lgamma_positive(1.0L - x);
     }
+
     return ld_lgamma_positive(x);
 }
 
@@ -1393,30 +1481,31 @@ static long double ld_tgamma(long double x) {
     long double magnitude;
     long double sine;
 
-    if (ld_is_nan(x)) {
+    if (ld_is_nan(x))
         return x;
-    }
-    if (ld_is_inf(x)) {
+
+    if (ld_is_inf(x))
         return x > 0.0L ? __builtin_infl() : __builtin_nanl("");
-    }
-    if (x == 0.0L) {
+
+    if (x == 0.0L)
         return ld_is_negative(x) ? -__builtin_infl() : __builtin_infl();
-    }
+
     if (x > 0.0L) {
         magnitude = ld_lgamma_positive(x);
-        if (magnitude > LD_EXP_OVERFLOW) {
+        if (magnitude > LD_EXP_OVERFLOW)
             return __builtin_infl();
-        }
+
         return ld_exp(magnitude);
     }
-    if (x == 0.0L || x == ld_round_mode(x, 3)) {
+
+    if (x == 0.0L || x == ld_round_mode(x, 3))
         return __builtin_nanl("");
-    }
+
     /* Reflection: Gamma(x) = pi / (sin(pi*x) * Gamma(1-x)); sign follows sine. */
-    sine = ld_sin(MATH_PI_L * x);
-    magnitude = MATH_LOG_PI_L - ld_log(ld_abs(sine)) -
-                ld_lgamma_positive(1.0L - x);
+    sine      = ld_sin(MATH_PI_L * x);
+    magnitude = MATH_LOG_PI_L - ld_log(ld_abs(sine)) - ld_lgamma_positive(1.0L - x);
     magnitude = ld_exp(magnitude);
+
     return sine < 0.0L ? -magnitude : magnitude;
 }
 
@@ -1440,59 +1529,185 @@ static double d_tgamma(double value) {
 /* Exported double functions                                           */
 /* ------------------------------------------------------------------ */
 
-double fabs(double value) { return d_fabs(value); }
-double floor(double value) { return d_floor(value); }
-double ceil(double value) { return d_ceil(value); }
-double trunc(double value) { return d_trunc(value); }
-double round(double value) { return d_round(value); }
-double sqrt(double value) { return x87_sqrt(value); }
+double fabs(double value) {
+    return d_fabs(value);
+}
+
+double floor(double value) {
+    return d_floor(value);
+}
+
+double ceil(double value) {
+    return d_ceil(value);
+}
+
+double trunc(double value) {
+    return d_trunc(value);
+}
+
+double round(double value) {
+    return d_round(value);
+}
+
+double sqrt(double value) {
+    return x87_sqrt(value);
+}
+
 double fmod(double numerator, double denominator) {
     return d_fmod(numerator, denominator);
 }
+
 double remainder(double numerator, double denominator) {
     return d_remainder(numerator, denominator);
 }
-double ldexp(double value, int exponent) { return d_ldexp(value, exponent); }
-double scalbn(double value, int exponent) { return d_scalbn(value, exponent); }
-double frexp(double value, int* exponent) { return d_frexp(value, exponent); }
-double modf(double value, double* integral) { return d_modf(value, integral); }
-int ilogb(double value) { return d_ilogb(value); }
-double logb(double value) { return d_logb(value); }
+
+double ldexp(double value, int exponent) {
+    return d_ldexp(value, exponent);
+}
+
+double scalbn(double value, int exponent) {
+    return d_scalbn(value, exponent);
+}
+
+double frexp(double value, int* exponent) {
+    return d_frexp(value, exponent);
+}
+
+double modf(double value, double* integral) {
+    return d_modf(value, integral);
+}
+
+int ilogb(double value) {
+    return d_ilogb(value);
+}
+
+double logb(double value) {
+    return d_logb(value);
+}
+
 double copysign(double magnitude, double sign) {
     return d_copysign(magnitude, sign);
 }
-double nextafter(double from, double to) { return d_nextafter(from, to); }
-double fmin(double left, double right) { return d_fmin(left, right); }
-double fmax(double left, double right) { return d_fmax(left, right); }
-double fdim(double left, double right) { return d_fdim(left, right); }
-double fma(double x, double y, double z) { return d_fma(x, y, z); }
-double hypot(double left, double right) { return d_hypot(left, right); }
-double cbrt(double value) { return d_cbrt(value); }
-double pow(double base, double exponent) { return d_pow(base, exponent); }
-double exp(double value) { return d_exp(value); }
-double exp2(double value) { return d_exp2(value); }
-double expm1(double value) { return d_expm1(value); }
-double log(double value) { return d_log(value); }
-double log2(double value) { return d_log2(value); }
-double log10(double value) { return d_log10(value); }
-double log1p(double value) { return d_log1p(value); }
-double sin(double value) { return d_sin(value); }
-double cos(double value) { return d_cos(value); }
-double tan(double value) { return d_tan(value); }
-double asin(double value) { return d_asin(value); }
-double acos(double value) { return d_acos(value); }
-double atan(double value) { return d_atan(value); }
-double atan2(double y, double x) { return d_atan2(y, x); }
-double sinh(double value) { return d_sinh(value); }
-double cosh(double value) { return d_cosh(value); }
-double tanh(double value) { return d_tanh(value); }
-double erf(double value) { return d_erf(value); }
-double erfc(double value) { return d_erfc(value); }
-double lgamma(double value) { return d_lgamma(value); }
-double tgamma(double value) { return d_tgamma(value); }
+
+double nextafter(double from, double to) {
+    return d_nextafter(from, to);
+}
+
+double fmin(double left, double right) {
+    return d_fmin(left, right);
+}
+
+double fmax(double left, double right) {
+    return d_fmax(left, right);
+}
+
+double fdim(double left, double right) {
+    return d_fdim(left, right);
+}
+
+double fma(double x, double y, double z) {
+    return d_fma(x, y, z);
+}
+
+double hypot(double left, double right) {
+    return d_hypot(left, right);
+}
+
+double cbrt(double value) {
+    return d_cbrt(value);
+}
+
+double pow(double base, double exponent) {
+    return d_pow(base, exponent);
+}
+
+double exp(double value) {
+    return d_exp(value);
+}
+
+double exp2(double value) {
+    return d_exp2(value);
+}
+
+double expm1(double value) {
+    return d_expm1(value);
+}
+
+double log(double value) {
+    return d_log(value);
+}
+
+double log2(double value) {
+    return d_log2(value);
+}
+
+double log10(double value) {
+    return d_log10(value);
+}
+
+double log1p(double value) {
+    return d_log1p(value);
+}
+
+double sin(double value) {
+    return d_sin(value);
+}
+
+double cos(double value) {
+    return d_cos(value);
+}
+
+double tan(double value) {
+    return d_tan(value);
+}
+
+double asin(double value) {
+    return d_asin(value);
+}
+
+double acos(double value) {
+    return d_acos(value);
+}
+
+double atan(double value) {
+    return d_atan(value);
+}
+
+double atan2(double y, double x) {
+    return d_atan2(y, x);
+}
+
+double sinh(double value) {
+    return d_sinh(value);
+}
+
+double cosh(double value) {
+    return d_cosh(value);
+}
+
+double tanh(double value) {
+    return d_tanh(value);
+}
+
+double erf(double value) {
+    return d_erf(value);
+}
+
+double erfc(double value) {
+    return d_erfc(value);
+}
+
+double lgamma(double value) {
+    return d_lgamma(value);
+}
+
+double tgamma(double value) {
+    return d_tgamma(value);
+}
 
 double nan(const char* tag) {
     (void) tag;
+
     return double_quiet_nan();
 }
 
@@ -1500,11 +1715,13 @@ double nan(const char* tag) {
 /* Exported float functions (computed in double)                       */
 /* ------------------------------------------------------------------ */
 
-#define FLOAT_WRAP1(name, core) \
-    float name(float value) { return (float) core((double) value); }
+#define FLOAT_WRAP1(name, core)              \
+    float name(float value) {                \
+        return (float) core((double) value); \
+    }
 
-#define FLOAT_WRAP2(name, core) \
-    float name(float left, float right) { \
+#define FLOAT_WRAP2(name, core)                             \
+    float name(float left, float right) {                   \
         return (float) core((double) left, (double) right); \
     }
 
@@ -1527,25 +1744,82 @@ FLOAT_WRAP1(erfcf, d_erfc)
 FLOAT_WRAP1(lgammaf, d_lgamma)
 FLOAT_WRAP1(tgammaf, d_tgamma)
 
+FLOAT_WRAP1(fabsf, d_fabs)
+FLOAT_WRAP1(floorf, d_floor)
+FLOAT_WRAP1(ceilf, d_ceil)
+FLOAT_WRAP1(sinf, d_sin)
+FLOAT_WRAP1(cosf, d_cos)
+FLOAT_WRAP1(tanf, d_tan)
+FLOAT_WRAP1(expf, d_exp)
+FLOAT_WRAP1(logf, d_log)
+
+float sqrtf(float value) {
+    return (float) sqrt((double) value);
+}
+
+float frexpf(float value, int* exponent) {
+    return (float) d_frexp((double) value, exponent);
+}
+
+float ldexpf(float value, int exponent) {
+    return (float) d_ldexp((double) value, exponent);
+}
+
+float powf(float left, float right) {
+    return (float) d_pow((double) left, (double) right);
+}
+
+float fmodf(float left, float right) {
+    return (float) d_fmod((double) left, (double) right);
+}
+
 FLOAT_WRAP2(atan2f, d_atan2)
 FLOAT_WRAP2(hypotf, d_hypot)
 FLOAT_WRAP2(remainderf, d_remainder)
 
-float fdimf(float left, float right) { return f_fdim(left, right); }
-float fminf(float left, float right) { return f_fmin(left, right); }
-float fmaxf(float left, float right) { return f_fmax(left, right); }
+float fdimf(float left, float right) {
+    return f_fdim(left, right);
+}
+
+float fminf(float left, float right) {
+    return f_fmin(left, right);
+}
+
+float fmaxf(float left, float right) {
+    return f_fmax(left, right);
+}
+
 float copysignf(float magnitude, float sign) {
     return f_copysign(magnitude, sign);
 }
-float nextafterf(float from, float to) { return f_nextafter(from, to); }
-float fmaf(float x, float y, float z) { return f_fma(x, y, z); }
-float modff(float value, float* integral) { return f_modf(value, integral); }
-int ilogbf(float value) { return f_ilogb(value); }
-float logbf(float value) { return f_logb(value); }
-float scalbnf(float value, int exponent) { return f_scalbn(value, exponent); }
+
+float nextafterf(float from, float to) {
+    return f_nextafter(from, to);
+}
+
+float fmaf(float x, float y, float z) {
+    return f_fma(x, y, z);
+}
+
+float modff(float value, float* integral) {
+    return f_modf(value, integral);
+}
+
+int ilogbf(float value) {
+    return f_ilogb(value);
+}
+
+float logbf(float value) {
+    return f_logb(value);
+}
+
+float scalbnf(float value, int exponent) {
+    return f_scalbn(value, exponent);
+}
 
 float nanf(const char* tag) {
     (void) tag;
+
     return float_quiet_nan();
 }
 
@@ -1553,42 +1827,107 @@ float nanf(const char* tag) {
 /* Exported long double functions                                      */
 /* ------------------------------------------------------------------ */
 
-long double fabsl(long double value) { return ld_abs(value); }
-long double floorl(long double value) { return ld_round_mode(value, 1); }
-long double ceill(long double value) { return ld_round_mode(value, 2); }
-long double truncl(long double value) { return ld_round_mode(value, 3); }
+long double fabsl(long double value) {
+    return ld_abs(value);
+}
+
+long double floorl(long double value) {
+    return ld_round_mode(value, 1);
+}
+
+long double ceill(long double value) {
+    return ld_round_mode(value, 2);
+}
+
+long double truncl(long double value) {
+    return ld_round_mode(value, 3);
+}
 
 long double roundl(long double value) {
     long double truncated = ld_round_mode(value, 3);
-    long double fraction = value - truncated;
+    long double fraction  = value - truncated;
 
-    if (fraction >= 0.5L) {
+    if (fraction >= 0.5L)
         truncated += 1.0L;
-    } else if (fraction <= -0.5L) {
+    else if (fraction <= -0.5L)
         truncated -= 1.0L;
-    }
+
     return truncated;
 }
 
-long double sqrtl(long double value) { return ld_sqrt(value); }
+long double sqrtl(long double value) {
+    return ld_sqrt(value);
+}
+
+long double sinl(long double value) {
+    return ld_sin(value);
+}
+
+long double cosl(long double value) {
+    return ld_cos(value);
+}
+
+long double tanl(long double value) {
+    return ld_tan(value);
+}
+
+long double expl(long double value) {
+    return ld_exp(value);
+}
+
+long double logl(long double value) {
+    return ld_log(value);
+}
+
+long double powl(long double base, long double exponent) {
+    long double result;
+
+    if (exponent == 0.0L || base == 1.0L)
+        return 1.0L;
+
+    if (base == 0.0L) {
+        if (exponent > 0.0L)
+            return 0.0L;
+
+        return __builtin_infl();
+    }
+
+    if (base < 0.0L) {
+        if (truncl(exponent) != exponent)
+            return __builtin_nanl("");
+
+        result = ld_exp(ld_log(-base) * exponent);
+
+        return fmodl(exponent, 2.0L) == 0.0L ? result : -result;
+    }
+
+    return ld_exp(ld_log(base) * exponent);
+}
+
 long double fmodl(long double numerator, long double denominator) {
     return ld_fmod(numerator, denominator);
 }
+
 long double ldexpl(long double value, int exponent) {
     return ld_scalbn_exact(value, exponent);
 }
+
 long double frexpl(long double value, int* exponent) {
     return ld_frexp(value, exponent);
 }
+
 long double modfl(long double value, long double* integral) {
     return ld_modf(value, integral);
 }
+
 long double copysignl(long double magnitude, long double sign) {
     return ld_copysign(magnitude, sign);
 }
+
 long double fminl(long double left, long double right) {
     return ld_fmin(left, right);
 }
+
 long double fmaxl(long double left, long double right) {
     return ld_fmax(left, right);
 }

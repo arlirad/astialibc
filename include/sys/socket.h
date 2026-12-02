@@ -129,7 +129,7 @@ struct sockaddr {
 
 struct sockaddr_storage {
     __attribute__((aligned(8))) sa_family_t ss_family;
-    unsigned char __ss_padding[126];
+    unsigned char                           __ss_padding[126];
 };
 
 struct cmsghdr {

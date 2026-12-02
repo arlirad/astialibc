@@ -1,9 +1,9 @@
-#include <glob.h>
+#include <sys/stat.h>
 
+#include <glob.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 static int failures;
@@ -17,10 +17,12 @@ static int failures;
     } while (0)
 
 static void make_file(const char* directory, const char* name) {
-    char  path[512];
+    char path[512];
+
     FILE* file;
 
     snprintf(path, sizeof path, "%s/%s", directory, name);
+
     file = fopen(path, "w");
 
     CHECK(file != NULL);
@@ -73,8 +75,9 @@ static void expect_path(const glob_t* matches, size_t index, const char* directo
 }
 
 int main(void) {
-    char   root[] = "/tmp/astia-glob-XXXXXX";
-    char   pattern[512];
+    char root[] = "/tmp/astia-glob-XXXXXX";
+    char pattern[512];
+
     glob_t matches;
 
     CHECK(mkdtemp(root) != NULL);
@@ -168,7 +171,9 @@ int main(void) {
     globfree(&matches);
 
     memset(&matches, 0, sizeof matches);
+
     matches.gl_offs = 2;
+
     snprintf(pattern, sizeof pattern, "%s/*.c", root);
 
     CHECK(glob(pattern, GLOB_DOOFFS, NULL, &matches) == 0);

@@ -1,12 +1,12 @@
-#include <glob.h>
-#include <fnmatch.h>
+#include <sys/stat.h>
 
 #include <dirent.h>
 #include <errno.h>
+#include <fnmatch.h>
+#include <glob.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 
 typedef struct {
     char** entries;
@@ -20,7 +20,8 @@ typedef struct {
 
 static int state_add(glob_state* state, const char* path, int slash) {
     size_t length = strlen(path);
-    char*  copy   = malloc(length + (slash ? 2 : 1));
+
+    char* copy = malloc(length + (slash ? 2 : 1));
 
     if (copy == NULL)
         return -1;
@@ -34,7 +35,8 @@ static int state_add(glob_state* state, const char* path, int slash) {
 
     if (state->count == state->capacity) {
         size_t capacity = state->capacity ? state->capacity * 2 : 16;
-        char** grown    = realloc(state->entries, capacity * sizeof(char*));
+
+        char** grown = realloc(state->entries, capacity * sizeof(char*));
 
         if (grown == NULL) {
             free(copy);
@@ -79,7 +81,8 @@ static char* path_join(const char* directory, const char* name) {
     size_t directory_length = strlen(directory);
     size_t name_length      = strlen(name);
     size_t size             = directory_length + name_length + 2;
-    char*  path             = malloc(size);
+
+    char* path = malloc(size);
 
     if (path == NULL)
         return NULL;
@@ -96,7 +99,8 @@ static char* path_join(const char* directory, const char* name) {
 
 static void add_terminal(glob_state* state, const char* path, int trailing) {
     struct stat info;
-    int         have = stat(path, &info) == 0;
+
+    int have = stat(path, &info) == 0;
 
     if (!have) {
         if (errno != ENOENT && errno != ENOTDIR)
@@ -150,6 +154,7 @@ static int component_literal(const char* component, int noescape, char* out) {
 
             if (*component == '\0') {
                 out[index++] = '\\';
+
                 break;
             }
         }
@@ -175,6 +180,7 @@ static int is_dot_entry(const char* name) {
 static void glob_walk(glob_state* state, const char* directory, char** components,
                       size_t index, size_t count, int trailing) {
     char* literal;
+
     size_t literal_size;
 
     if (state->status != 0)
@@ -229,7 +235,7 @@ static void glob_walk(glob_state* state, const char* directory, char** component
     free(literal);
 
     {
-        const char* scan  = directory[0] != '\0' ? directory : ".";
+        const char* scan   = directory[0] != '\0' ? directory : ".";
         DIR*        stream = opendir(scan);
 
         if (stream == NULL) {
@@ -260,7 +266,6 @@ static void glob_walk(glob_state* state, const char* directory, char** component
                 }
 
                 path = path_join(directory, entry->d_name);
-
                 if (path == NULL) {
                     state->status = GLOB_NOSPACE;
 
@@ -275,7 +280,8 @@ static void glob_walk(glob_state* state, const char* directory, char** component
 
                     if (stat(path, &info) == 0) {
                         if (S_ISDIR(info.st_mode))
-                            glob_walk(state, path, components, index + 1, count, trailing);
+                            glob_walk(state, path, components, index + 1, count,
+                                      trailing);
                     }
                     else if (errno != ENOENT && errno != ENOTDIR) {
                         report_error(state, path, errno);
@@ -307,18 +313,21 @@ int glob(const char* pattern, int flags, int (*errfunc)(const char* epath, int e
     glob_state state;
     char*      storage;
     char**     components;
-    size_t     component_count = 0;
-    size_t     slots;
-    size_t     offset;
-    size_t     old_count  = 0;
-    char**     old_pathv  = NULL;
-    char**     pathv;
+
+    size_t component_count = 0;
+    size_t slots;
+    size_t offset;
+    size_t old_count = 0;
+
+    char**      old_pathv = NULL;
+    char**      pathv;
     const char* scan;
-    int        absolute;
-    int        trailing;
-    size_t     length;
-    int        magic;
-    size_t     index;
+
+    int    absolute;
+    int    trailing;
+    size_t length;
+    int    magic;
+    size_t index;
 
     if (pattern == NULL || pglob == NULL)
         return GLOB_NOMATCH;
@@ -327,7 +336,7 @@ int glob(const char* pattern, int flags, int (*errfunc)(const char* epath, int e
     absolute = pattern[0] == '/';
     trailing = length > 0 && pattern[length - 1] == '/' && !(absolute && length == 1);
 
-    magic    = has_magic(pattern, flags & GLOB_NOESCAPE);
+    magic = has_magic(pattern, flags & GLOB_NOESCAPE);
 
     storage = malloc(length + 1);
 
@@ -337,7 +346,6 @@ int glob(const char* pattern, int flags, int (*errfunc)(const char* epath, int e
     memcpy(storage, pattern, length + 1);
 
     components = malloc((length + 1) * sizeof(char*));
-
     if (components == NULL) {
         free(storage);
 
@@ -348,7 +356,8 @@ int glob(const char* pattern, int flags, int (*errfunc)(const char* epath, int e
 
     while (*scan) {
         const char* start;
-        size_t      offset_in_pattern;
+
+        size_t offset_in_pattern;
 
         while (*scan == '/') {
             ++scan;

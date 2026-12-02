@@ -1,5 +1,4 @@
 #include <getopt.h>
-
 #include <string.h>
 
 /*
@@ -17,10 +16,12 @@ static void report(int missing, const char* name) {
     static const char suffix[]         = "'\n";
 
     const char* prefix = missing ? missing_prefix : unknown_prefix;
-    size_t      length = 0;
 
-    while (prefix[length] != '\0')
+    size_t length = 0;
+
+    while (prefix[length] != '\0') {
         ++length;
+    }
 
     (void) write(STDERR_FILENO, prefix, length);
     (void) write(STDERR_FILENO, name, strlen(name));
@@ -28,21 +29,22 @@ static void report(int missing, const char* name) {
 }
 
 static int long_option(int argc, char* const argv[], const char* optstring,
-                       const struct option* longopts, int* longindex,
-                       int long_only) {
+                       const struct option* longopts, int* longindex, int long_only) {
     const char* argument;
     const char* name;
     const char* equals;
 
     const struct option* match = NULL;
-    size_t               length;
-    int                  index     = -1;
-    int                  ambiguous = 0;
+
+    size_t length;
+    int    index     = -1;
+    int    ambiguous = 0;
 
     if (optind < 1 || optind >= argc || argv[optind] == NULL)
         return -1;
 
     argument = argv[optind];
+
     if (argument[0] != '-' || argument[1] == '\0')
         return -1;
 
@@ -73,8 +75,9 @@ static int long_option(int argc, char* const argv[], const char* optstring,
             break;
         }
 
-        if (match != NULL)
+        if (match != NULL) {
             ambiguous = 1;
+        }
         else {
             match = &longopts[i];
             index = i;
@@ -95,8 +98,9 @@ static int long_option(int argc, char* const argv[], const char* optstring,
         return '?';
     }
 
-    if (equals != NULL)
+    if (equals != NULL) {
         optarg = (char*) equals + 1;
+    }
     else if (match->has_arg == required_argument) {
         if (optind + 1 >= argc) {
             optopt = match->val;
@@ -110,8 +114,10 @@ static int long_option(int argc, char* const argv[], const char* optstring,
         }
 
         optarg = argv[++optind];
-    } else
+    }
+    else {
         optarg = NULL;
+    }
 
     ++optind;
 
