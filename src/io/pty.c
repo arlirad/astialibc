@@ -124,3 +124,48 @@ fail:
 
     return -1;
 }
+
+pid_t forkpty(int* master, char* name, const struct termios* termp,
+              const struct winsize* winp) {
+    int master_fd;
+    int slave_fd;
+
+    pid_t pid;
+
+    if (master == NULL) {
+        errno = EINVAL;
+
+        return -1;
+    }
+
+    if (openpty(&master_fd, &slave_fd, name, termp, winp) != 0)
+        return -1;
+
+    pid = fork();
+    if (pid < 0) {
+        close(master_fd);
+        close(slave_fd);
+
+        return -1;
+    }
+
+    if (pid == 0) {
+        close(master_fd);
+        (void) setsid();
+        (void) ioctl(slave_fd, TIOCSCTTY, 0);
+        (void) dup2(slave_fd, STDIN_FILENO);
+        (void) dup2(slave_fd, STDOUT_FILENO);
+        (void) dup2(slave_fd, STDERR_FILENO);
+
+        if (slave_fd > STDERR_FILENO)
+            close(slave_fd);
+
+        return 0;
+    }
+
+    close(slave_fd);
+
+    *master = master_fd;
+
+    return pid;
+}

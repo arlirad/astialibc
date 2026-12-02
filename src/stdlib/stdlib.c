@@ -984,6 +984,10 @@ long labs(long j) {
     return j < 0 ? -j : j;
 }
 
+long long llabs(long long j) {
+    return j < 0 ? -j : j;
+}
+
 /* ------------------------------------------------------------------ sorting */
 
 static void swap_bytes(char* a, char* b, size_t w) {

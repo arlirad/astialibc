@@ -339,19 +339,33 @@ time_t mktime(struct tm* value) {
     return result;
 }
 
+char* asctime_r(const struct tm* value, char* buffer) {
+    if (value == NULL || buffer == NULL || value->tm_wday < 0 || value->tm_wday > 6 ||
+        value->tm_mon < 0 || value->tm_mon > 11)
+        return NULL;
+
+    return strftime(buffer, 26, "%a %b %e %H:%M:%S %Y\n", value) == 0 ? NULL : buffer;
+}
+
 char* asctime(const struct tm* value) {
     static char result[26];
 
-    if (value == NULL || value->tm_wday < 0 || value->tm_wday > 6 || value->tm_mon < 0 ||
-        value->tm_mon > 11)
+    return asctime_r(value, result);
+}
+
+char* ctime_r(const time_t* timer, char* buffer) {
+    struct tm value;
+
+    if (localtime_r(timer, &value) == NULL)
         return NULL;
 
-    return strftime(result, sizeof result, "%a %b %e %H:%M:%S %Y\n", value) == 0 ? NULL
-                                                                                 : result;
+    return asctime_r(&value, buffer);
 }
 
 char* ctime(const time_t* timer) {
-    return asctime(localtime(timer));
+    static char result[26];
+
+    return ctime_r(timer, result);
 }
 
 static size_t append_text(char* dst, size_t cap, size_t at, const char* text) {
