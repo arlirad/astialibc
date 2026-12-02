@@ -207,9 +207,24 @@ static int addr(const struct sockaddr* in, unsigned int n, astia_sockaddr* out) 
             return -1;
         }
 
-        out->len = n;
+        /* The kernel ABI carries exactly the pathname bytes; callers pass a
+           zero-filled sockaddr_un sized to the struct, so trim the trailing
+           NUL padding (the terminator itself is not part of the ABI). */
+        unsigned int length = n - 2;
 
-        memcpy(out->data, ((const unsigned char*) in) + 2, n - 2);
+        while (length > 0 && ((const unsigned char*) in)[2 + length - 1] == '\0') {
+            --length;
+        }
+
+        if (length == 0) {
+            errno = EINVAL;
+
+            return -1;
+        }
+
+        out->len = 2 + length;
+
+        memcpy(out->data, ((const unsigned char*) in) + 2, length);
 
         return 0;
     }
