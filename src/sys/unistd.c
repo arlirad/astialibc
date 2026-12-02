@@ -406,6 +406,17 @@ int mount(const char* type, const char* target, const char* source) {
     return 0;
 }
 
+int pivot_root(const char* new_root, const char* put_old) {
+    long rc = astia_pivot_root(new_root, put_old);
+    if (rc < 0) {
+        errno = (int) -rc;
+
+        return -1;
+    }
+
+    return 0;
+}
+
 int dup(int fd) {
     long rc = __astia_fio_dup(fd);
     if (rc < 0) {
