@@ -40,7 +40,13 @@ static int long_option(int argc, char* const argv[], const char* optstring,
     int    index     = -1;
     int    ambiguous = 0;
 
-    if (optind < 1 || optind >= argc || argv[optind] == NULL)
+    if (optind == 0) {
+        /* GNU getopt contract: 0 means "start over".  getopt() does the full
+           reset when the short parser runs; a fresh scan starts here. */
+        optind = 1;
+    }
+
+    if (optind >= argc || argv[optind] == NULL)
         return -1;
 
     argument = argv[optind];
