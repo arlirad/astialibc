@@ -134,6 +134,7 @@ long         sysconf(int name);
 int          getpagesize(void);
 int          chdir(const char* path);
 int          chroot(const char* path);
+int          pivot_root(const char* new_root, const char* put_old);
 unsigned int umask(unsigned int mode);
 int          posix_openpt(int flags);
 int          grantpt(int fd);
