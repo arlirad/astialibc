@@ -5,6 +5,7 @@ char* optarg;
 int   opterr = 1;
 int   optind = 1;
 int   optopt;
+int   optreset;
 
 static const char*  next_option;
 static int          next_index;
@@ -60,6 +61,18 @@ int getopt(int argc, char* const argv[], const char* optstring) {
 
     int option;
     int index;
+
+    if (optreset != 0) {
+        /* BSD extension: restart scanning even for the same argv. */
+        optreset        = 0;
+        optind          = 1;
+        optarg          = NULL;
+        next_option     = NULL;
+        stopped         = 0;
+        previous_optind = 1;
+        state_argv      = NULL;
+        state_argc      = 0;
+    }
 
     optarg = NULL;
 

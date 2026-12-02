@@ -183,6 +183,8 @@ void         _exit(int status) __attribute__((noreturn));
  * with EIO, matching the getentropy contract. */
 int getentropy(void* buffer, size_t length);
 
+int usleep(unsigned int microseconds);
+
 #ifdef __cplusplus
 }
 #endif

@@ -117,6 +117,11 @@ add_executable(libc_getopt_long_test stdlib/getopt_long_test.c support/backend_h
 target_link_libraries(libc_getopt_long_test PRIVATE astia_libc)
 add_test(NAME libc_getopt_long_test COMMAND libc_getopt_long_test)
 
+add_executable(libc_posix_gaps_test stdlib/posix_gaps_test.c
+  support/backend_host.c support/process_host.c support/alarm_host.c)
+target_link_libraries(libc_posix_gaps_test PRIVATE astia_libc_host)
+add_test(NAME libc_posix_gaps_test COMMAND libc_posix_gaps_test)
+
 add_executable(libc_arc4random_test stdlib/arc4random_test.c support/random_host.c)
 target_link_libraries(libc_arc4random_test PRIVATE astia_libc)
 add_test(NAME libc_arc4random_test COMMAND libc_arc4random_test)

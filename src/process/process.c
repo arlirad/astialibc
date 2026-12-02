@@ -4,6 +4,7 @@
 #include "internal/atfork.h"
 #include "internal/file_port.h"
 #include "internal/process_port.h"
+#include <sys/resource.h>
 #include <sys/utsname.h>
 #include <sys/wait.h>
 
@@ -11,6 +12,7 @@
 #include <sched.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 enum { ATEXIT_MAX = 256 };
@@ -185,13 +187,15 @@ int vfork(void) {
 }
 
 int wait3(int* status, int options, struct rusage* usage) {
-    (void) usage;
+    if (usage != NULL)
+        memset(usage, 0, sizeof *usage);
 
     return waitpid(-1, status, options);
 }
 
 int wait4(int pid, int* status, int options, struct rusage* usage) {
-    (void) usage;
+    if (usage != NULL)
+        memset(usage, 0, sizeof *usage);
 
     return waitpid(pid, status, options);
 }

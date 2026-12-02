@@ -6,6 +6,9 @@
 extern "C" {
 #endif
 
+/* Set to a nonzero value to restart getopt() on the next call (BSD). */
+extern int optreset;
+
 struct option {
     const char* name;
     int         has_arg;

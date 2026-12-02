@@ -30,6 +30,7 @@ int    strcoll(const char* a, const char* b);
 size_t strxfrm(char* dst, const char* src, size_t n);
 char*  strcpy(char* dst, const char* src);
 char*  strncpy(char* dst, const char* src, size_t n);
+char*  stpcpy(char* dst, const char* src);
 char*  stpncpy(char* dst, const char* src, size_t n); /* POSIX */
 char*  strcat(char* dst, const char* src);
 char*  strncat(char* dst, const char* src, size_t n);
