@@ -573,6 +573,15 @@ unsigned int alarm(unsigned int seconds) {
     return (unsigned int) rc;
 }
 
+int usleep(unsigned int microseconds) {
+    struct timespec requested;
+
+    requested.tv_sec  = (time_t) (microseconds / 1000000u);
+    requested.tv_nsec = (long) (microseconds % 1000000u) * 1000L;
+
+    return nanosleep(&requested, NULL);
+}
+
 unsigned int sleep(unsigned int seconds) {
     struct timespec requested = {(time_t) seconds, 0};
     struct timespec remaining;
@@ -704,7 +713,6 @@ long sysconf(int name) {
     case _SC_NPROCESSORS_CONF:
     case _SC_NPROCESSORS_ONLN:
         return 1;
-
     case _SC_THREAD_STACK_MIN:
         return 16 * 1024;
     case _SC_MAPPED_FILES:

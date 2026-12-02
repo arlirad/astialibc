@@ -34,7 +34,6 @@ int         unsetenv(const char* name);
 const char* getprogname(void);
 int         putenv(char* string);
 
-
 #define EXIT_SUCCESS 0
 #define EXIT_FAILURE 1
 #define RAND_MAX 32767
@@ -85,8 +84,8 @@ typedef struct {
     long long rem;
 } lldiv_t;
 
-div_t  div(int numerator, int denominator);
-ldiv_t ldiv(long numerator, long denominator);
+div_t   div(int numerator, int denominator);
+ldiv_t  ldiv(long numerator, long denominator);
 lldiv_t lldiv(long long numerator, long long denominator);
 
 /* C also puts the multibyte conversions in <stdlib.h>; the implementations
@@ -110,6 +109,10 @@ void* bsearch(const void* key, const void* base, size_t nmemb, size_t size,
 /* pseudo-random numbers (implementation-defined sequence, per the standard) */
 int  rand(void);
 void srand(unsigned seed);
+
+/* BSD pseudo-random numbers (rand()'s wider cousin) */
+long random(void);
+void srandom(unsigned int seed);
 
 /* cryptographic random bytes from the kernel CSPRNG */
 __UINT32_TYPE__ arc4random(void);

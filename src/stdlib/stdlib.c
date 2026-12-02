@@ -1139,3 +1139,22 @@ void abort(void) {
 const char* getprogname(void) {
     return "astia";
 }
+
+/* xorshift64*: the wide-mouthed PRNG behind random()/srandom(). */
+static unsigned long long random_state = 0x9e3779b97f4a7c15ULL;
+
+void srandom(unsigned int seed) {
+    random_state = seed != 0 ? (unsigned long long) seed : 0x9e3779b97f4a7c15ULL;
+}
+
+long random(void) {
+    unsigned long long x = random_state;
+
+    x ^= x >> 12;
+    x ^= x << 25;
+    x ^= x >> 27;
+
+    random_state = x;
+
+    return (long) ((x * 0x2545f4914f6cdd1dULL) >> 33);
+}

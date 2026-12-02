@@ -163,6 +163,14 @@ char* strcpy(char* dst, const char* src) {
     return r;
 }
 
+char* stpcpy(char* dst, const char* src) {
+    while ((*dst = *src++) != '\0') {
+        ++dst;
+    }
+
+    return dst;
+}
+
 char* stpncpy(char* dst, const char* src, size_t n) {
     size_t i = 0;
 
@@ -170,11 +178,13 @@ char* stpncpy(char* dst, const char* src, size_t n) {
         dst[i] = src[i];
     }
 
+    const size_t end = i;
+
     for (; i < n; ++i) {
         dst[i] = '\0';
     }
 
-    return dst + i;
+    return dst + end;
 }
 
 char* strncpy(char* dst, const char* src, size_t n) {

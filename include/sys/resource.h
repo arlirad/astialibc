@@ -60,6 +60,16 @@ extern "C" {
 int getrlimit(int resource, struct rlimit* limit);
 int setrlimit(int resource, const struct rlimit* limit);
 int getrusage(int who, struct rusage* usage);
+#ifndef PRIO_PROCESS
+#define PRIO_PROCESS 0
+#define PRIO_PGRP 1
+#define PRIO_USER 2
+#endif
+
+/* The kernel has no scheduler priority interface: these report ENOSYS. */
+int getpriority(int which, int who);
+int setpriority(int which, int who, int priority);
+
 #ifdef __cplusplus
 }
 #endif
