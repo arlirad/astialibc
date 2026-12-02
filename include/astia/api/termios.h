@@ -95,6 +95,7 @@ struct astia_tty_name {
 #define CREAD 0x000080
 #define PARENB 0x000100
 #define PARODD 0x000200
+#define HUPCL 0x000400
 #define CLOCAL 0x000800
 
 /* c_lflag */
@@ -108,6 +109,7 @@ struct astia_tty_name {
 #define NOFLSH 0x000080
 #define TOSTOP 0x000100
 #define ECHOCTL 0x000200
+#define ECHOPRT 0x000400
 #define ECHOKE 0x000800
 #define PENDIN 0x004000
 #define IEXTEN 0x008000
