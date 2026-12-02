@@ -152,3 +152,33 @@ int cfsetospeed(struct termios* termios_p, speed_t speed) {
 
     return 0;
 }
+
+int cfsetspeed(struct termios* termios_p, speed_t speed) {
+    if (termios_p == NULL || !speed_is_supported(speed)) {
+        errno = EINVAL;
+
+        return -1;
+    }
+
+    termios_p->c_ispeed = speed;
+    termios_p->c_ospeed = speed;
+
+    return 0;
+}
+
+/* The BSD/GNU raw-mode helper.  IXOFF/IXANY stay as the caller set them,
+   matching glibc: cfmakeraw only promises to disable the input translations
+   and the line discipline's editing. */
+void cfmakeraw(struct termios* termios_p) {
+    if (termios_p == NULL)
+        return;
+
+    termios_p->c_iflag &=
+        ~(IGNBRK | BRKINT | PARMRK | ISTRIP | INLCR | IGNCR | ICRNL | IXON);
+    termios_p->c_oflag &= ~OPOST;
+    termios_p->c_lflag &= ~(ECHO | ECHONL | ICANON | ISIG | IEXTEN);
+    termios_p->c_cflag &= ~(CSIZE | PARENB);
+    termios_p->c_cflag |= CS8;
+    termios_p->c_cc[VMIN]  = 1;
+    termios_p->c_cc[VTIME] = 0;
+}

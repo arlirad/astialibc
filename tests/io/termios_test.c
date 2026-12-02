@@ -58,6 +58,48 @@ static void check_speed_setters(void) {
     CHECK(cfsetospeed(NULL, B9600) == -1 && errno == EINVAL);
 }
 
+static void check_setspeed_and_makeraw(void) {
+    struct termios value;
+
+    memset(&value, 0, sizeof value);
+    CHECK(cfsetspeed(&value, B9600) == 0);
+    CHECK(cfgetispeed(&value) == B9600 && cfgetospeed(&value) == B9600);
+
+    errno = 0;
+
+    CHECK(cfsetspeed(&value, (speed_t) 12345) == -1 && errno == EINVAL);
+    CHECK(cfgetispeed(&value) == B9600 && cfgetospeed(&value) == B9600);
+
+    errno = 0;
+
+    CHECK(cfsetspeed(NULL, B9600) == -1 && errno == EINVAL);
+
+    memset(&value, 0, sizeof value);
+
+    value.c_iflag =
+        IGNBRK | BRKINT | PARMRK | ISTRIP | INLCR | IGNCR | ICRNL | IXON | IXOFF | IXANY;
+    value.c_oflag     = OPOST | ONLCR;
+    value.c_lflag     = ECHO | ECHONL | ICANON | ISIG | IEXTEN | ECHOPRT;
+    value.c_cflag     = CS7 | PARENB | CSTOPB | CREAD;
+    value.c_cc[VMIN]  = 0;
+    value.c_cc[VTIME] = 5;
+
+    cfmakeraw(&value);
+
+    CHECK((value.c_iflag &
+           (IGNBRK | BRKINT | PARMRK | ISTRIP | INLCR | IGNCR | ICRNL | IXON)) == 0);
+    CHECK((value.c_iflag & (IXOFF | IXANY)) == (IXOFF | IXANY));
+    CHECK((value.c_oflag & OPOST) == 0);
+    CHECK((value.c_lflag & (ECHO | ECHONL | ICANON | ISIG | IEXTEN)) == 0);
+    CHECK((value.c_lflag & ECHOPRT) != 0);
+    CHECK((value.c_cflag & CSIZE) == CS8);
+    CHECK((value.c_cflag & PARENB) == 0);
+    CHECK((value.c_cflag & (CSTOPB | CREAD)) == (CSTOPB | CREAD));
+    CHECK(value.c_cc[VMIN] == 1 && value.c_cc[VTIME] == 0);
+
+    cfmakeraw(NULL);
+}
+
 static int open_pty_pair(int* master, int* slave) {
     char name[64];
 
@@ -81,6 +123,7 @@ int main(void) {
     int have_pty = open_pty_pair(&master, &slave) == 0;
 
     check_speed_setters();
+    check_setspeed_and_makeraw();
 
     CHECK(null_fd >= 0);
 
