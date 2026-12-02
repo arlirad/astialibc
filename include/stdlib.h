@@ -97,8 +97,9 @@ size_t mbstowcs(wchar_t* dst, const char* src, size_t n);
 size_t wcstombs(char* dst, const wchar_t* src, size_t n);
 
 /* math (the half that cannot silently overflow) */
-int  abs(int j);
-long labs(long j);
+int       abs(int j);
+long      labs(long j);
+long long llabs(long long j);
 
 /* searching and sorting */
 void  qsort(void* base, size_t nmemb, size_t size,

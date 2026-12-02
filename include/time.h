@@ -79,7 +79,9 @@ struct tm* localtime_r(const time_t* timer, struct tm* result);
 double     difftime(time_t later, time_t earlier);
 time_t     mktime(struct tm* value);
 char*      asctime(const struct tm* value);
+char*      asctime_r(const struct tm* value, char* buffer);
 char*      ctime(const time_t* timer);
+char*      ctime_r(const time_t* timer, char* buffer);
 size_t     strftime(char* dst, size_t cap, const char* format, const struct tm* value);
 char*      strptime(const char* input, const char* format, struct tm* value);
 

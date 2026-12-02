@@ -2,6 +2,8 @@
 
 #include <astia/api/termios.h>
 
+#define _POSIX_VDISABLE 0
+
 #define TCSANOW 0
 #define TCSADRAIN 1
 #define TCSAFLUSH 2

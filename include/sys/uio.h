@@ -31,6 +31,11 @@
 
 #include <stddef.h>
 
+/* BSD exposes the limit here as well; keep it in step with <limits.h>. */
+#ifndef IOV_MAX
+#define IOV_MAX 128
+#endif
+
 struct iovec {
     void*  iov_base;
     size_t iov_len;

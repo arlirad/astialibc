@@ -98,6 +98,8 @@ static void test_atoi(void) {
     CHECK(atol("-7") == -7);
     CHECK(abs(-5) == 5 && abs(5) == 5 && abs(0) == 0);
     CHECK(labs(-1234567890123L) == 1234567890123L);
+    CHECK(llabs(-1234567890123456789LL) == 1234567890123456789LL);
+    CHECK(llabs(0) == 0 && llabs(7) == 7);
 }
 
 static void test_strtod(void) {

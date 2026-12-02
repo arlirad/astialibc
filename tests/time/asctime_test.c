@@ -55,6 +55,28 @@ static void test_two_digit_day(void) {
     expect_asctime("Sat Jan 31 00:00:00 1970\n", 2592000);
 }
 
+static void test_reentrant_forms(void) {
+    struct tm value;
+
+    char buffer[26];
+
+    time_t epoch = 691200;
+
+    CHECK(gmtime_r(&epoch, &value) != NULL);
+    CHECK(asctime_r(&value, buffer) == buffer);
+    CHECK(strcmp(buffer, "Fri Jan  9 00:00:00 1970\n") == 0);
+
+    memset(buffer, 0xa5, sizeof buffer);
+    CHECK(ctime_r(&epoch, buffer) == buffer);
+    CHECK(strcmp(buffer, "Fri Jan  9 00:00:00 1970\n") == 0);
+    CHECK(buffer[24] == '\n');
+
+    CHECK(asctime_r(NULL, buffer) == NULL);
+    CHECK(asctime_r(&value, NULL) == NULL);
+    CHECK(ctime_r(NULL, buffer) == NULL);
+    CHECK(ctime_r(&epoch, NULL) == NULL);
+}
+
 static void test_ctime_delegation(void) {
     expect_ctime("Thu Jan  1 00:00:00 1970\n", 0);
     expect_ctime("Fri Jan  9 00:00:00 1970\n", 691200);
@@ -69,6 +91,7 @@ int main(void) {
     test_single_digit_day();
     test_two_digit_day();
     test_ctime_delegation();
+    test_reentrant_forms();
     test_null_argument();
 
     if (fails)
