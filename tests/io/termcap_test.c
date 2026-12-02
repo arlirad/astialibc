@@ -41,7 +41,8 @@ int main(void) {
         return 7;
 
     /* An area supplied by the caller receives the decoded string. */
-    char  pool[64];
+    char pool[64];
+
     char* area = pool;
 
     if (tgetstr("le", &area) == (char*) 0 || area == pool || strcmp(pool, "\b") != 0)

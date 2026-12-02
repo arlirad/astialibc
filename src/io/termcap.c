@@ -66,11 +66,13 @@ static const char* select_entry(const char* terminal) {
 }
 
 int tgetent(char* buffer, const char* terminal) {
-    const char*  entry  = select_entry(terminal);
+    const char* entry = select_entry(terminal);
+
     const size_t length = strlen(entry);
     const size_t copied = length < ENTRY_CAPACITY - 1 ? length : ENTRY_CAPACITY - 1;
 
     memcpy(current_entry, entry, copied);
+
     current_entry[copied] = '\0';
 
     if (buffer != NULL)
@@ -86,8 +88,9 @@ static const char* find_member(const char* name) {
     while (*cursor != '\0') {
         const char* start = cursor;
 
-        while (*cursor != '\0' && *cursor != ':')
+        while (*cursor != '\0' && *cursor != ':') {
             ++cursor;
+        }
 
         if (cursor - start >= 2 && start[0] == name[0] && start[1] == name[1]) {
             const char after = start[2];
@@ -106,8 +109,10 @@ static const char* find_member(const char* name) {
 static int hex_value(char digit) {
     if (digit >= '0' && digit <= '9')
         return digit - '0';
+
     if (digit >= 'a' && digit <= 'f')
         return digit - 'a' + 10;
+
     if (digit >= 'A' && digit <= 'F')
         return digit - 'A' + 10;
 
@@ -133,29 +138,37 @@ static size_t decode(const char* value, char* out, size_t capacity) {
             case 'E':
             case 'e':
                 out[used++] = 0x1b;
+
                 break;
             case 'n':
                 out[used++] = '\n';
+
                 break;
             case 'r':
                 out[used++] = '\r';
+
                 break;
             case 't':
                 out[used++] = '\t';
+
                 break;
             case 'b':
                 out[used++] = '\b';
+
                 break;
             case 'f':
                 out[used++] = '\f';
+
                 break;
             case 's':
                 out[used++] = ' ';
+
                 break;
             case '\\':
             case ':':
             case '^':
                 out[used++] = *value;
+
                 break;
             case '0':
             case '1':
@@ -166,11 +179,13 @@ static size_t decode(const char* value, char* out, size_t capacity) {
 
                 while (digits < 3 && value[digits] >= '0' && value[digits] <= '7') {
                     number = number * 8 + (unsigned) (value[digits] - '0');
+
                     ++digits;
                 }
 
                 out[used++] = (char) (number & 0xff);
                 value += digits - 1;
+
                 break;
             }
             default: {
@@ -179,11 +194,13 @@ static size_t decode(const char* value, char* out, size_t capacity) {
 
                 if (high >= 0 && low >= 0) {
                     out[used++] = (char) (high * 16 + low);
+
                     ++value;
                 }
                 else {
                     out[used++] = *value;
                 }
+
                 break;
             }
             }
@@ -214,6 +231,7 @@ char* tgetstr(const char* capability, char** area) {
 
     if (area != NULL && *area != NULL) {
         memcpy(*area, decoded, length + 1);
+
         *area += length + 1;
     }
 
@@ -241,8 +259,9 @@ int tgetnum(const char* capability) {
 
     int value = 0;
 
-    for (const char* digit = member + 3; *digit >= '0' && *digit <= '9'; ++digit)
+    for (const char* digit = member + 3; *digit >= '0' && *digit <= '9'; ++digit) {
         value = value * 10 + (*digit - '0');
+    }
 
     return value;
 }
@@ -302,6 +321,7 @@ char* tgoto(const char* capability, int column, int row) {
         }
         else if (*cursor == '+') {
             ++cursor;
+
             add_character = *cursor;
             value         = column;
         }
@@ -326,11 +346,13 @@ char* tgoto(const char* capability, int column, int row) {
             value /= 10;
         } while (value != 0 && count < sizeof digits);
 
-        while (count < (size_t) padding)
+        while (count < (size_t) padding) {
             digits[count++] = '0';
+        }
 
-        while (count > 0)
+        while (count > 0) {
             coordinates[used++] = digits[--count];
+        }
     }
 
     coordinates[used] = '\0';
@@ -349,8 +371,9 @@ int tputs(const char* string, int count, int (*putc_fn)(int)) {
         if (string[0] == '$' && string[1] == '<') {
             const char* close = string + 2;
 
-            while (*close != '\0' && *close != '>')
+            while (*close != '\0' && *close != '>') {
                 ++close;
+            }
 
             string = *close == '>' ? close + 1 : close;
 
