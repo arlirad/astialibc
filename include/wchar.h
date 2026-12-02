@@ -6,6 +6,8 @@
 extern "C" {
 #endif
 
+#include <stdio.h>
+
 #ifndef WEOF
 #define WEOF ((wint_t) - 1)
 #endif
@@ -18,6 +20,7 @@ typedef struct {
 
 size_t   wcslen(const wchar_t* s);
 int      wcscmp(const wchar_t* a, const wchar_t* b);
+int      wcscoll(const wchar_t* a, const wchar_t* b); /* C locale: code-unit order */
 int      wcsncmp(const wchar_t* a, const wchar_t* b, size_t n);
 wchar_t* wcscpy(wchar_t* dst, const wchar_t* src);
 wchar_t* wcsncpy(wchar_t* dst, const wchar_t* src, size_t n);
@@ -38,6 +41,7 @@ wchar_t* wmemchr(const wchar_t* s, wchar_t c, size_t n);
 
 int    btowc(int c);
 int    wctob(wint_t c);
+wint_t putwc(wchar_t c, FILE* stream);
 int    wcwidth(wchar_t wc);
 size_t mbrlen(const char* src, size_t n, mbstate_t* state);
 size_t mbrtowc(wchar_t* dst, const char* src, size_t n, mbstate_t* state);

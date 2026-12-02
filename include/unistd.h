@@ -51,6 +51,7 @@ int spawnve(const char* path, char* const argv[], char* const envp[]);
  * with the value 0.  Returns the child pid in the parent, 0 in the
  * child, -1 with errno on failure. */
 int          fork(void);
+int          vfork(void);
 int          setuid(unsigned int uid);
 unsigned int getuid(void);
 unsigned int geteuid(void);

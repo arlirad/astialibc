@@ -11,6 +11,7 @@ set(ASTIA_LIBC_CORE_SOURCES
   src/fs/database_line.c
   src/fs/dirent.c
   src/fs/group.c
+  src/fs/mntent.c
   src/fs/flock.c
   src/fs/path.c
   src/fs/pwd.c
@@ -36,16 +37,20 @@ set(ASTIA_LIBC_CORE_SOURCES
   src/process/semaphore.c
   src/process/setjmp.c
   src/process/signal.c
+  src/process/signal_name.c
   src/stdio/file.c
   src/stdio/printf.c
   src/stdio/scanf.c
   src/stdio/snprintf.c
   src/stdlib/assert.c
   src/stdlib/getopt.c
+  src/stdlib/getopt_long.c
   src/stdlib/arc4random.c
   src/stdlib/malloc.c
   src/stdlib/stdlib.c
   src/string/ctype.c
+  src/string/fnmatch.c
+  src/string/glob.c
   src/string/libgen.c
   src/string/string.c
   src/string/wchar.c

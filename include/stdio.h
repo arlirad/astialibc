@@ -1,4 +1,5 @@
-#pragma once
+#ifndef _STDIO_H
+#define _STDIO_H 1
 
 /*
  * astia libc — <stdio.h>
@@ -90,37 +91,43 @@ FILE*  open_memstream(char** bufp, size_t* sizep);
 int    pclose(FILE* stream);
 int    fclose(FILE* stream);
 int    fpurge(FILE* stream);
-int    freading(FILE* stream);
-int    fwriting(FILE* stream);
-int    __freading(FILE* stream);
-int    __fwriting(FILE* stream);
-int    fileno(FILE* stream);
-size_t fread(void* ptr, size_t size, size_t nmemb, FILE* stream);
-size_t fwrite(const void* ptr, size_t size, size_t nmemb, FILE* stream);
-int    fseek(FILE* stream, long offset, int whence);
-long   ftell(FILE* stream);
-int    fseeko(FILE* stream, off_t offset, int whence);
-off_t  ftello(FILE* stream);
-void   rewind(FILE* stream);
-int    fflush(FILE* stream);
-int    feof(FILE* stream);
-int    ferror(FILE* stream);
-void   clearerr(FILE* stream);
-int    fgetc(FILE* stream);
-int    fputc(int c, FILE* stream);
-int    getc(FILE* stream);
-int    putc(int c, FILE* stream);
-int    getchar(void);
-int    ungetc(int c, FILE* stream);
-int    fgetpos(FILE* stream, fpos_t* pos);
-int    fsetpos(FILE* stream, const fpos_t* pos);
-char*  fgets(char* s, int n, FILE* stream);
-int    fputs(const char* s, FILE* stream);
-FILE*  tmpfile(void);
-int    setvbuf(FILE* stream, char* buf, int mode, size_t size);
-void   setbuf(FILE* stream, char* buf);
-int    remove(const char* path);
-int    rename(const char* old_path, const char* new_path);
+size_t __fpending(FILE* stream); /* GNU */
+/* gnulib stdio-extras; see src/stdio/file.c */
+size_t      __freadahead(FILE* stream);
+const char* __freadptr(FILE* stream, size_t* sizep);
+void        __freadptrinc(FILE* stream, size_t size);
+void        __fseterr(FILE* stream);
+int         freading(FILE* stream);
+int         fwriting(FILE* stream);
+int         __freading(FILE* stream);
+int         __fwriting(FILE* stream);
+int         fileno(FILE* stream);
+size_t      fread(void* ptr, size_t size, size_t nmemb, FILE* stream);
+size_t      fwrite(const void* ptr, size_t size, size_t nmemb, FILE* stream);
+int         fseek(FILE* stream, long offset, int whence);
+long        ftell(FILE* stream);
+int         fseeko(FILE* stream, off_t offset, int whence);
+off_t       ftello(FILE* stream);
+void        rewind(FILE* stream);
+int         fflush(FILE* stream);
+int         feof(FILE* stream);
+int         ferror(FILE* stream);
+void        clearerr(FILE* stream);
+int         fgetc(FILE* stream);
+int         fputc(int c, FILE* stream);
+int         getc(FILE* stream);
+int         putc(int c, FILE* stream);
+int         getchar(void);
+int         ungetc(int c, FILE* stream);
+int         fgetpos(FILE* stream, fpos_t* pos);
+int         fsetpos(FILE* stream, const fpos_t* pos);
+char*       fgets(char* s, int n, FILE* stream);
+int         fputs(const char* s, FILE* stream);
+FILE*       tmpfile(void);
+int         setvbuf(FILE* stream, char* buf, int mode, size_t size);
+void        setbuf(FILE* stream, char* buf);
+int         remove(const char* path);
+int         rename(const char* old_path, const char* new_path);
 
 /* formatted output, implemented on top of vsnprintf and FILE streams */
 int  vprintf(const char* format, va_list ap) ASTIA_PRINTF_FMT(1, 0);
@@ -140,3 +147,5 @@ int  fscanf(FILE* stream, const char* format, ...);
 #ifdef __cplusplus
 } /* extern "C" */
 #endif
+
+#endif /* _STDIO_H */

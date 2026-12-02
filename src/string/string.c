@@ -21,6 +21,17 @@ void* memcpy(void* dst, const void* src, size_t n) {
     return dst;
 }
 
+void* mempcpy(void* dst, const void* src, size_t n) {
+    unsigned char*       d = dst;
+    const unsigned char* s = src;
+
+    while (n--) {
+        *d++ = *s++;
+    }
+
+    return d;
+}
+
 void* memmove(void* dst, const void* src, size_t n) {
     unsigned char*       d = dst;
     const unsigned char* s = src;
@@ -152,6 +163,20 @@ char* strcpy(char* dst, const char* src) {
     return r;
 }
 
+char* stpncpy(char* dst, const char* src, size_t n) {
+    size_t i = 0;
+
+    for (; i < n && src[i] != '\0'; ++i) {
+        dst[i] = src[i];
+    }
+
+    for (; i < n; ++i) {
+        dst[i] = '\0';
+    }
+
+    return dst + i;
+}
+
 char* strncpy(char* dst, const char* src, size_t n) {
     char* r = dst;
 
@@ -269,6 +294,34 @@ char* strpbrk(const char* s, const char* accept) {
     }
 
     return NULL;
+}
+
+char* strtok_r(char* s, const char* delim, char** saveptr) {
+    if (saveptr == NULL)
+        return NULL;
+
+    if (s == NULL)
+        s = *saveptr;
+
+    if (s == NULL)
+        return NULL;
+
+    s += strspn(s, delim);
+
+    if (*s == '\0') {
+        *saveptr = s;
+
+        return NULL;
+    }
+
+    char* end = s + strcspn(s, delim);
+
+    if (*end != '\0')
+        *end++ = '\0';
+
+    *saveptr = end;
+
+    return s;
 }
 
 char* strtok(char* s, const char* delim) {

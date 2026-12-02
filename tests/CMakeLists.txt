@@ -77,6 +77,14 @@ add_executable(libc_wchar_test string/wchar_test.c)
 target_link_libraries(libc_wchar_test PRIVATE astia_libc)
 add_test(NAME libc_wchar_test COMMAND libc_wchar_test)
 
+add_executable(libc_fnmatch_test string/fnmatch_test.c)
+target_link_libraries(libc_fnmatch_test PRIVATE astia_libc)
+add_test(NAME libc_fnmatch_test COMMAND libc_fnmatch_test)
+
+add_executable(libc_glob_test string/glob_test.c support/process_host.c support/backend_host.c support/alarm_host.c support/random_host.c)
+target_link_libraries(libc_glob_test PRIVATE astia_libc_host)
+add_test(NAME libc_glob_test COMMAND libc_glob_test)
+
 add_executable(libc_headers_test headers/headers_test.c support/time_host.c)
 target_link_libraries(libc_headers_test PRIVATE astia_libc)
 add_test(NAME libc_headers_test COMMAND libc_headers_test)
@@ -105,6 +113,9 @@ add_test(NAME libc_hosts_line_test COMMAND libc_hosts_line_test)
 add_executable(libc_getopt_test stdlib/getopt_test.c support/backend_host.c)
 target_link_libraries(libc_getopt_test PRIVATE astia_libc)
 add_test(NAME libc_getopt_test COMMAND libc_getopt_test)
+add_executable(libc_getopt_long_test stdlib/getopt_long_test.c support/backend_host.c)
+target_link_libraries(libc_getopt_long_test PRIVATE astia_libc)
+add_test(NAME libc_getopt_long_test COMMAND libc_getopt_long_test)
 
 add_executable(libc_arc4random_test stdlib/arc4random_test.c support/random_host.c)
 target_link_libraries(libc_arc4random_test PRIVATE astia_libc)
@@ -210,6 +221,11 @@ add_test(NAME libc_mktime_test COMMAND libc_mktime_test)
 add_executable(libc_strptime_test time/strptime_test.c support/time_host.c)
 target_link_libraries(libc_strptime_test PRIVATE astia_libc)
 add_test(NAME libc_strptime_test COMMAND libc_strptime_test)
+
+add_executable(libc_math_test math/math_test.c support/process_host.c support/backend_host.c support/alarm_host.c)
+target_link_libraries(libc_math_test PRIVATE astia_libc_host)
+target_compile_options(libc_math_test PRIVATE -fno-builtin)
+add_test(NAME libc_math_test COMMAND libc_math_test)
 
 add_executable(libc_sleep_test time/sleep_test.c support/sleep_host.c support/backend_host.c support/time_host.c)
 target_link_libraries(libc_sleep_test PRIVATE astia_libc)
@@ -355,6 +371,10 @@ add_test(NAME libc_group_test COMMAND libc_group_test)
 add_executable(libc_pwd_test fs/pwd_test.c support/process_host.c support/backend_host.c support/alarm_host.c)
 target_link_libraries(libc_pwd_test PRIVATE astia_libc_host)
 add_test(NAME libc_pwd_test COMMAND libc_pwd_test)
+
+add_executable(libc_mntent_test fs/mntent_test.c support/process_host.c support/backend_host.c support/alarm_host.c)
+target_link_libraries(libc_mntent_test PRIVATE astia_libc_host)
+add_test(NAME libc_mntent_test COMMAND libc_mntent_test)
 
 # getlogin_r() resolves the login name into the caller's buffer with no shared
 # passwd state; the churn thread keeps the legacy getpwnam() path busy so a

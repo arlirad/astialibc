@@ -29,6 +29,6 @@ void __astia_assert_fail(const char* expr, const char* file, int line, const cha
 /* C11 spells static_assert in this header; C++ has it as a keyword. */
 #if !defined(__cplusplus) && defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 #ifndef static_assert
-#define static_assert(cond, msg) _Static_assert(cond, msg)
+#define static_assert(...) _Static_assert(__VA_ARGS__)
 #endif
 #endif

@@ -19,6 +19,11 @@ size_t wcslen(const wchar_t* s) {
     return n;
 }
 
+int wcscoll(const wchar_t* a, const wchar_t* b) {
+    /* The C locale collation order is the code-unit order. */
+    return wcscmp(a, b);
+}
+
 int wcscmp(const wchar_t* a, const wchar_t* b) {
     while (*a != L'\0' && *a == *b) {
         a++;
@@ -520,4 +525,17 @@ wctrans_t wctrans(const char* name) {
 
 wint_t towctrans(wint_t c, wctrans_t desc) {
     return desc == 1 ? towlower(c) : desc == 2 ? towupper(c) : c;
+}
+
+wint_t putwc(wchar_t c, FILE* stream) {
+    /* The C locale encodes every character in one byte. */
+    if ((unsigned long) c > 0xff || stream == NULL) {
+        errno = EILSEQ;
+
+        return WEOF;
+    }
+
+    int written = fputc((int) (unsigned char) c, stream);
+
+    return written == EOF ? WEOF : (wint_t) c;
 }

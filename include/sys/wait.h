@@ -1,6 +1,7 @@
 #pragma once
 
 #include <astia/api/wait.h>
+
 #include <sys/types.h>
 
 #ifndef WNOHANG
@@ -35,8 +36,12 @@
 extern "C" {
 #endif
 
+struct rusage;
+
 int waitpid(int pid, int* status, int options);
 int wait(int* status);
+int wait3(int* status, int options, struct rusage* usage);
+int wait4(int pid, int* status, int options, struct rusage* usage);
 
 #ifdef __cplusplus
 }

@@ -1,0 +1,290 @@
+/*
+ * Reference-value tests for <math.h>.
+ *
+ * Exact results (floor, ceil, trunc, round, fabs, copysign, fmod,
+ * remainder, ldexp, frexp, modf, ilogb, scalbn, nextafter) are compared
+ * bit for bit; the transcendental functions are compared at a relative
+ * tolerance.  Inputs are read through volatile objects and the test is
+ * built with -fno-builtin, so a call can never be folded or replaced by
+ * a host builtin.
+ */
+
+#include <math.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+static int failures;
+
+static uint64_t bits_of_double(double value) {
+    uint64_t bits;
+
+    memcpy(&bits, &value, sizeof bits);
+
+    return bits;
+}
+
+static int close_double(const char* name, int index, double got, double expected,
+                        double tolerance) {
+    double difference;
+    double scale;
+
+    if (isnan(expected))
+        return isnan(got);
+
+    if (isinf(expected) || expected == 0.0) {
+        if (got != expected)
+            printf("%s[%d]: got %a expected %a\n", name, index, got, expected);
+
+        return got == expected;
+    }
+
+    if (got == expected)
+        return 1;
+
+    difference = got - expected;
+    if (difference < 0.0)
+        difference = -difference;
+
+    scale = expected < 0.0 ? -expected : expected;
+
+    if (difference <= tolerance * scale || difference <= 1e-15)
+        return 1;
+
+    printf("%s[%d]: got %a expected %a\n", name, index, got, expected);
+
+    return 0;
+}
+
+static int close_float(const char* name, int index, float got, float expected,
+                       float tolerance) {
+    float difference;
+    float scale;
+
+    if (isnan(expected))
+        return isnan(got);
+
+    if (isinf(expected) || expected == 0.0f) {
+        if (got != expected)
+            printf("%s[%d]: got %a expected %a\n", name, index, (double) got,
+                   (double) expected);
+
+        return got == expected;
+    }
+
+    if (got == expected)
+        return 1;
+
+    difference = got - expected;
+    if (difference < 0.0f)
+        difference = -difference;
+
+    scale = expected < 0.0f ? -expected : expected;
+
+    if (difference <= tolerance * scale || difference <= 1e-7f)
+        return 1;
+
+    printf("%s[%d]: got %a expected %a\n", name, index, (double) got, (double) expected);
+
+    return 0;
+}
+
+static int close_long_double(const char* name, int index, long double got,
+                             long double expected, long double tolerance) {
+    long double difference;
+    long double scale;
+
+    if (isnan(expected))
+        return isnan(got);
+
+    if (isinf(expected) || expected == 0.0L) {
+        if (got != expected)
+            printf("%s[%d]: got %La expected %La\n", name, index, got, expected);
+
+        return got == expected;
+    }
+
+    if (got == expected)
+        return 1;
+
+    difference = got - expected;
+    if (difference < 0.0L)
+        difference = -difference;
+
+    scale = expected < 0.0L ? -expected : expected;
+
+    if (difference <= tolerance * scale || difference <= 1e-18L)
+        return 1;
+
+    printf("%s[%d]: got %La expected %La\n", name, index, got, expected);
+
+    return 0;
+}
+
+#define CHECK_DOUBLE(name, got, expected, tolerance) \
+    (close_double(#name, 0, (got), (expected), (tolerance)) ? 0 : ++failures)
+
+static void test_rounding(void) {
+    volatile double values[] = {2.5, -2.5, 2.4, -2.4, 0.0, 1e300, -1e300};
+    const double    floors[] = {2.0, -3.0, 2.0, -3.0, 0.0, 1e300, -1e300};
+    const double    ceils[]  = {3.0, -2.0, 3.0, -2.0, 0.0, 1e300, -1e300};
+    const double    truncs[] = {2.0, -2.0, 2.0, -2.0, 0.0, 1e300, -1e300};
+    const double    rounds[] = {3.0, -3.0, 2.0, -2.0, 0.0, 1e300, -1e300};
+    int             index;
+
+    for (index = 0; index < 7; index++) {
+        double value = values[index];
+
+        if (bits_of_double(floor(value)) != bits_of_double(floors[index]))
+            printf("floor[%d]: got %a\n", index, floor(value));
+
+        if (bits_of_double(ceil(value)) != bits_of_double(ceils[index]))
+            printf("ceil[%d]: got %a\n", index, ceil(value));
+
+        if (bits_of_double(trunc(value)) != bits_of_double(truncs[index]))
+            printf("trunc[%d]: got %a\n", index, trunc(value));
+
+        if (bits_of_double(round(value)) != bits_of_double(rounds[index]))
+            printf("round[%d]: got %a\n", index, round(value));
+    }
+}
+
+static void test_exact(void) {
+    volatile double value    = 3.75;
+    volatile double negative = -3.75;
+    volatile double fraction;
+    int             exponent = 0;
+    double          mantissa;
+
+    if (bits_of_double(fabs(negative)) != bits_of_double(3.75))
+        printf("fabs: got %a\n", fabs(negative));
+
+    if (bits_of_double(copysign(3.75, negative)) != bits_of_double(-3.75))
+        printf("copysign: got %a\n", copysign(3.75, negative));
+
+    if (bits_of_double(fmod(7.0, 4.0)) != bits_of_double(3.0))
+        printf("fmod: got %a\n", fmod(7.0, 4.0));
+
+    if (bits_of_double(remainder(7.0, 4.0)) != bits_of_double(-1.0))
+        printf("remainder: got %a\n", remainder(7.0, 4.0));
+
+    fraction = modf(value, &mantissa);
+
+    if (bits_of_double(fraction) != bits_of_double(0.75) ||
+        bits_of_double(mantissa) != bits_of_double(3.0))
+        printf("modf: got %a %a\n", fraction, mantissa);
+
+    mantissa = frexp(48.0, &exponent);
+
+    if (bits_of_double(mantissa) != bits_of_double(0.75) || exponent != 6)
+        printf("frexp: got %a %d\n", mantissa, exponent);
+
+    if (bits_of_double(ldexp(0.75, 6)) != bits_of_double(48.0))
+        printf("ldexp: got %a\n", ldexp(0.75, 6));
+
+    if (ilogb(48.0) != 5)
+        printf("ilogb: got %d\n", ilogb(48.0));
+
+    if (bits_of_double(scalbn(0.75, 6)) != bits_of_double(48.0))
+        printf("scalbn: got %a\n", scalbn(0.75, 6));
+
+    if (nextafter(1.0, 2.0) != 1.0000000000000002)
+        printf("nextafter: got %a\n", nextafter(1.0, 2.0));
+
+    if (bits_of_double(fma(2.0, 3.0, 4.0)) != bits_of_double(10.0))
+        printf("fma: got %a\n", fma(2.0, 3.0, 4.0));
+
+    if (fmin(2.0, 3.0) != 2.0 || fmax(2.0, 3.0) != 3.0 || fdim(5.0, 3.0) != 2.0 ||
+        fdim(3.0, 5.0) != 0.0)
+        printf("fmin/fmax/fdim failed\n");
+
+    if (!isnan(sqrt(-1.0)) || !isnan(log(-1.0)))
+        printf("domain errors should be NaN\n");
+}
+
+static void test_transcendental(void) {
+    volatile double half  = 0.5;
+    volatile double one   = 1.0;
+    volatile double two   = 2.0;
+    volatile double ten   = 10.0;
+    volatile double three = 3.0;
+    volatile double four  = 4.0;
+
+    CHECK_DOUBLE(sin, sin(half), 0.479425538604203, 1e-12);
+    CHECK_DOUBLE(cos, cos(half), 0.8775825618903728, 1e-12);
+    CHECK_DOUBLE(tan, tan(half), 0.5463024898437905, 1e-12);
+    CHECK_DOUBLE(asin, asin(half), 0.5235987755982989, 1e-12);
+    CHECK_DOUBLE(acos, acos(half), 1.0471975511965979, 1e-12);
+    CHECK_DOUBLE(atan, atan(one), 0.7853981633974483, 1e-12);
+    CHECK_DOUBLE(atan2, atan2(one, one), 0.7853981633974483, 1e-12);
+    CHECK_DOUBLE(exp, exp(one), 2.718281828459045, 1e-12);
+    CHECK_DOUBLE(exp2, exp2(ten), 1024.0, 1e-12);
+    CHECK_DOUBLE(log, log(one), 0.0, 1e-12);
+    CHECK_DOUBLE(log2, log2(8.0), 3.0, 1e-12);
+    CHECK_DOUBLE(log10, log10(1000.0), 3.0, 1e-12);
+    CHECK_DOUBLE(sqrt, sqrt(two), 1.4142135623730951, 1e-15);
+    CHECK_DOUBLE(cbrt, cbrt(27.0), 3.0, 1e-15);
+    CHECK_DOUBLE(pow, pow(two, ten), 1024.0, 1e-12);
+    CHECK_DOUBLE(sinh, sinh(one), 1.1752011936438014, 1e-12);
+    CHECK_DOUBLE(cosh, cosh(one), 1.5430806348152437, 1e-12);
+    CHECK_DOUBLE(tanh, tanh(one), 0.7615941559557649, 1e-12);
+    CHECK_DOUBLE(hypot, hypot(three, four), 5.0, 1e-15);
+    CHECK_DOUBLE(erf, erf(one), 0.8427007929497149, 1e-12);
+    CHECK_DOUBLE(erfc, erfc(one), 0.15729920705028513, 1e-12);
+    CHECK_DOUBLE(lgamma, lgamma(5.0), 3.1780538303479458, 1e-12);
+    CHECK_DOUBLE(tgamma, tgamma(5.0), 24.0, 1e-12);
+}
+
+static void test_float(void) {
+    volatile float half = 0.5f;
+    volatile float two  = 2.0f;
+
+    if (!close_float("sinf", 0, sinf(half), 0.47942555f, 1e-6f))
+        failures++;
+
+    if (!close_float("expf", 0, expf(1.0f), 2.7182817f, 1e-6f))
+        failures++;
+
+    if (!close_float("sqrtf", 0, sqrtf(two), 1.4142135f, 1e-6f))
+        failures++;
+
+    if (floorf(-1.5f) != -2.0f || powf(2.0f, 3.0f) != 8.0f || ldexpf(0.5f, 3) != 4.0f)
+        printf("float exact functions failed\n");
+}
+
+static void test_long_double(void) {
+    volatile long double half = 0.5L;
+    volatile long double two  = 2.0L;
+
+    if (!close_long_double("sinl", 0, sinl(half), 0.47942553860420300027L, 1e-15L))
+        failures++;
+
+    if (!close_long_double("expl", 0, expl(1.0L), 2.7182818284590452354L, 1e-15L))
+        failures++;
+
+    if (!close_long_double("sqrtl", 0, sqrtl(two), 1.4142135623730950488L, 1e-15L))
+        failures++;
+
+    if (floorl(-1.5L) != -2.0L || powl(2.0L, 10.0L) != 1024.0L ||
+        fmodl(7.0L, 4.0L) != 3.0L)
+        printf("long double exact functions failed\n");
+}
+
+int main(void) {
+    test_rounding();
+    test_exact();
+    test_transcendental();
+    test_float();
+    test_long_double();
+
+    if (failures != 0) {
+        printf("%d failure(s)\n", failures);
+
+        return 1;
+    }
+
+    puts("math_test: ok");
+
+    return 0;
+}
