@@ -775,6 +775,61 @@ FILE* fopen(const char* path, const char* mode) {
     return f;
 }
 
+/*
+ * gnulib's stdio-extras probe for these four helpers so that programs can
+ * inspect the read buffer instead of copying through it.  Only the library
+ * knows the FILE layout, so the library provides them.
+ */
+size_t __freadahead(FILE* stream) {
+    if (stream == NULL || !stream->reading)
+        return 0;
+
+    return stream->pushback_len + (stream->len - stream->cur);
+}
+
+const char* __freadptr(FILE* stream, size_t* sizep) {
+    if (stream == NULL || sizep == NULL)
+        return NULL;
+
+    /* Pushed-back bytes live outside the buffer, so the next byte is not
+     * necessarily buf[cur]: no contiguous view exists then. */
+    if (!stream->reading || stream->pushback_len != 0)
+        return NULL;
+
+    if (stream->cur >= stream->len)
+        return NULL;
+
+    *sizep = stream->len - stream->cur;
+
+    return (const char*) stream->buf + stream->cur;
+}
+
+void __freadptrinc(FILE* stream, size_t size) {
+    if (stream == NULL || !stream->reading)
+        return;
+
+    if (size > stream->len - stream->cur)
+        size = stream->len - stream->cur;
+
+    stream->cur += size;
+}
+
+int __fpurge(FILE* stream) {
+    return fpurge(stream);
+}
+
+void __fseterr(FILE* stream) {
+    if (stream != NULL)
+        stream->state |= ST_ERR;
+}
+
+size_t __fpending(FILE* stream) {
+    if (stream == NULL || stream->reading)
+        return 0;
+
+    return stream->len;
+}
+
 int fpurge(FILE* stream) {
     if (stream == NULL) {
         errno = EINVAL;

@@ -4,6 +4,7 @@
 extern "C" {
 #endif
 
+#include <sys/time.h>
 #include <sys/types.h>
 
 #include <poll.h>
@@ -24,7 +25,6 @@ typedef struct {
     (((set)->bits[(unsigned) (fd) / (8 * sizeof(unsigned long))] & \
       (1ul << ((unsigned) (fd) % (8 * sizeof(unsigned long))))) != 0)
 
-struct timeval;
 int select(int count, fd_set* read_set, fd_set* write_set, fd_set* except_set,
            struct timeval* timeout);
 

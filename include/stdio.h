@@ -1,4 +1,6 @@
-#pragma once
+#ifndef _STDIO_H
+#define _STDIO_H 1
+
 
 /*
  * astia libc — <stdio.h>
@@ -90,6 +92,12 @@ FILE*  open_memstream(char** bufp, size_t* sizep);
 int    pclose(FILE* stream);
 int    fclose(FILE* stream);
 int    fpurge(FILE* stream);
+size_t __fpending(FILE* stream); /* GNU */
+/* gnulib stdio-extras; see src/stdio/file.c */
+size_t      __freadahead(FILE* stream);
+const char* __freadptr(FILE* stream, size_t* sizep);
+void        __freadptrinc(FILE* stream, size_t size);
+void        __fseterr(FILE* stream);
 int    freading(FILE* stream);
 int    fwriting(FILE* stream);
 int    __freading(FILE* stream);
@@ -140,3 +148,5 @@ int  fscanf(FILE* stream, const char* format, ...);
 #ifdef __cplusplus
 } /* extern "C" */
 #endif
+
+#endif /* _STDIO_H */

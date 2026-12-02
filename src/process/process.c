@@ -180,6 +180,22 @@ int wait(int* status) {
     return waitpid(-1, status, 0);
 }
 
+int vfork(void) {
+    return fork();
+}
+
+int wait3(int* status, int options, struct rusage* usage) {
+    (void) usage;
+
+    return waitpid(-1, status, options);
+}
+
+int wait4(int pid, int* status, int options, struct rusage* usage) {
+    (void) usage;
+
+    return waitpid(pid, status, options);
+}
+
 int spawnve(const char* path, char* const argv[], char* const envp[]) {
     /* A null environment is the convenient inheritance form used by the
      * shell.  The kernel ABI accepts an explicit empty vector as well, so

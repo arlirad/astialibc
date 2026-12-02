@@ -100,6 +100,21 @@ int     ilogbf(float value);
 float   scalbnf(float value, int exponent);
 float   nanf(const char* tag);
 
+/* long double variants (C99) */
+long double fabsl(long double value);
+long double floorl(long double value);
+long double ceill(long double value);
+long double truncl(long double value);
+long double roundl(long double value);
+long double fmodl(long double numerator, long double denominator);
+long double sqrtl(long double value);
+long double ldexpl(long double value, int exponent);
+long double frexpl(long double value, int* exponent);
+long double modfl(long double value, long double* integer);
+long double copysignl(long double left, long double right);
+long double fminl(long double left, long double right);
+long double fmaxl(long double left, long double right);
+
 #ifdef __cplusplus
 }
 #endif

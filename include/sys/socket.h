@@ -60,6 +60,7 @@ enum {
     SOCK_STREAM     = 1,
     SOCK_DGRAM      = 2,
     SOCK_RAW        = 3,
+    SOCK_RDM        = 4,
     SOCK_SEQPACKET  = 5,
     SOL_SOCKET      = 1,
     SO_SNDBUF       = 7,
@@ -71,6 +72,13 @@ enum {
     SCM_RIGHTS      = 1,
     SCM_CREDENTIALS = 2
 };
+
+#ifndef SOCK_NONBLOCK
+#define SOCK_NONBLOCK 0x800
+#endif
+#ifndef SOCK_CLOEXEC
+#define SOCK_CLOEXEC 0x80000
+#endif
 
 #define AF_MAX 46
 

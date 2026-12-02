@@ -6,6 +6,8 @@ extern "C" {
 
 #include <stddef.h>
 
+typedef unsigned long nfds_t;
+
 struct pollfd {
     int   fd;
     short events;
