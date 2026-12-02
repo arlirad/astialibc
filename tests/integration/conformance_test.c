@@ -171,7 +171,10 @@ static void test_c_locale(void) {
 
     CHECK(strcmp(setlocale(LC_ALL, NULL), "C") == 0);
     CHECK(strcmp(setlocale(LC_NUMERIC, "C"), "C") == 0);
-    CHECK(setlocale(LC_ALL, "en_US.UTF-8") == NULL);
+    CHECK(setlocale(LC_ALL, "en_US.UTF-8") != NULL);
+    CHECK(setlocale(LC_ALL, NULL) != NULL);
+    CHECK(setlocale(LC_ALL, "no_SUCH.locale") == NULL);
+    CHECK(strcmp(setlocale(LC_ALL, "C"), "C") == 0);
     CHECK(strcmp(lc->decimal_point, ".") == 0);
     CHECK(strcmp(lc->thousands_sep, "") == 0);
 }

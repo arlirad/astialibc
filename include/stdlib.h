@@ -120,7 +120,7 @@ __UINT32_TYPE__ arc4random(void);
 void            arc4random_buf(void* buffer, size_t length);
 __UINT32_TYPE__ arc4random_uniform(__UINT32_TYPE__ upper_bound);
 
-#define MB_CUR_MAX 1
+#define MB_CUR_MAX 4
 #ifdef __cplusplus
 } /* extern "C" */
 #endif
