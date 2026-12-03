@@ -42,6 +42,8 @@ typedef long          blkcnt_t;
 typedef long          suseconds_t;
 typedef unsigned int  useconds_t;
 typedef unsigned int  id_t;
+typedef unsigned long fsblkcnt_t;
+typedef unsigned long fsfilcnt_t;
 
 /* BSD spellings used by the portable OpenSSH sources. */
 typedef unsigned char  u_char;

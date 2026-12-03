@@ -311,6 +311,11 @@ add_executable(libc_stat_test fs/stat_test.c support/backend_host.c support/proc
 target_link_libraries(libc_stat_test PRIVATE astia_libc_host)
 add_test(NAME libc_stat_test COMMAND libc_stat_test)
 
+add_executable(libc_statvfs_test fs/statvfs_test.c
+  support/backend_host.c support/process_host.c support/alarm_host.c)
+target_link_libraries(libc_statvfs_test PRIVATE astia_libc_host)
+add_test(NAME libc_statvfs_test COMMAND libc_statvfs_test)
+
 add_executable(libc_access_test fs/access_test.c support/access_stat_host.c support/backend_host.c
                                   support/process_host.c support/alarm_host.c)
 target_link_libraries(libc_access_test PRIVATE astia_libc_host)
