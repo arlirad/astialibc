@@ -1486,3 +1486,16 @@ int remove(const char* path) {
 
     return rmdir(path);
 }
+
+/* Astia has a single controlling terminal path; the caller's buffer only
+   has to hold it, and L_ctermid is its minimum size. */
+char* ctermid(char* buffer) {
+    static char fallback[L_ctermid];
+
+    if (buffer == NULL)
+        buffer = fallback;
+
+    strcpy(buffer, "/dev/tty");
+
+    return buffer;
+}

@@ -376,6 +376,15 @@ int sigpause(int signal_number) {
     return sigsuspend(&mask);
 }
 
+int pause(void) {
+    sigset_t mask;
+
+    if (sigprocmask(SIG_BLOCK, NULL, &mask) < 0)
+        return -1;
+
+    return sigsuspend(&mask);
+}
+
 int kill(int pid, int signal_number) {
     const long rc = __astia_process_kill(pid, signal_number);
     if (rc < 0) {

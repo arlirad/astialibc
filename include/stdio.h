@@ -1,6 +1,9 @@
 #ifndef _STDIO_H
 #define _STDIO_H 1
 
+/* Minimum capacity, including the terminating NUL, for ctermid(). */
+#define L_ctermid 9
+
 /*
  * astia libc — <stdio.h>
  *
@@ -51,6 +54,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+char* ctermid(char* buffer);
 
 typedef struct astia_file FILE;
 typedef long              fpos_t;
