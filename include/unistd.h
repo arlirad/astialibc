@@ -79,6 +79,8 @@ int   dup2(int old_fd, int new_fd);
 int   isatty(int fd);
 long  read(int fd, void* buffer, unsigned long length);
 long  write(int fd, const void* buffer, unsigned long length);
+long  pread(int fd, void* buffer, unsigned long length, long offset);
+long  pwrite(int fd, const void* buffer, unsigned long length, long offset);
 long  lseek(int fd, long offset, int whence);
 int   pipe(int fds[2]);
 int   execve(const char* path, char* const argv[], char* const envp[]);

@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <string.h>
 #include <unistd.h>
 
 static int failures;
@@ -28,6 +29,24 @@ int main(void) {
         return 1;
 
     CHECK(write(fd, "abcdef", 6) == 6);
+    CHECK(lseek(fd, 0, SEEK_SET) == 0);
+
+    char positioned[4] = {0};
+
+    CHECK(pread(fd, positioned, 3, 2) == 3 && memcmp(positioned, "cde", 3) == 0);
+    CHECK(lseek(fd, 0, SEEK_CUR) == 0);
+
+    CHECK(pwrite(fd, "XY", 2, 0) == 2);
+    CHECK(pread(fd, positioned, 3, 0) == 3 && memcmp(positioned, "XYc", 3) == 0);
+
+    errno = 0;
+
+    CHECK(pread(fd, positioned, 1, -1) == -1 && errno == EINVAL);
+
+    errno = 0;
+
+    CHECK(pwrite(fd, "Z", 1, -1) == -1 && errno == EINVAL);
+
     CHECK(lseek(fd, 2, SEEK_SET) == 2);
     CHECK(read(fd, &byte, 1) == 1 && byte == 'c');
     CHECK(lseek(fd, 2, SEEK_CUR) == 5);
