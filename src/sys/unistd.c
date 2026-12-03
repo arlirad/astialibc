@@ -480,6 +480,40 @@ long write(int fd, const void* buffer, unsigned long length) {
     return rc;
 }
 
+long pread(int fd, void* buffer, unsigned long length, long offset) {
+    if (offset < 0) {
+        errno = EINVAL;
+
+        return -1;
+    }
+
+    long rc = __astia_fio_read(fd, (uint64_t) offset, buffer, length);
+    if (rc < 0) {
+        errno = (int) -rc;
+
+        return -1;
+    }
+
+    return rc;
+}
+
+long pwrite(int fd, const void* buffer, unsigned long length, long offset) {
+    if (offset < 0) {
+        errno = EINVAL;
+
+        return -1;
+    }
+
+    long rc = __astia_fio_write(fd, (uint64_t) offset, buffer, length);
+    if (rc < 0) {
+        errno = (int) -rc;
+
+        return -1;
+    }
+
+    return rc;
+}
+
 long lseek(int fd, long offset, int whence) {
     long rc = __astia_fio_lseek(fd, (int64_t) offset, whence);
     if (rc < 0) {
