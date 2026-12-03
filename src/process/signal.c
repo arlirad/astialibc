@@ -125,7 +125,7 @@ int sigismember(const sigset_t* set, int signal_number) {
 int sigaction(int signal_number, const struct sigaction* action,
               struct sigaction* old_action) {
     astia_sigaction_t        next_value;
-    astia_sigaction_t        previous         = {0};
+    astia_sigaction_t        previous          = {0};
     const astia_sigaction_t* next              = NULL;
     uintptr_t                previous_handler  = 0;
     uintptr_t                requested_handler = 0;

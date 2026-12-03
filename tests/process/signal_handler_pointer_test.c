@@ -177,8 +177,8 @@ static void test_odd_siginfo_handler_survives_the_cache(void) {
     struct sigaction old    = {0};
 
     signal_pointer_test_odd_calls = 0;
-    action.sa_sigaction = (sigaction_handler_t) signal_pointer_test_odd_handler;
-    action.sa_flags     = SA_SIGINFO;
+    action.sa_sigaction           = (sigaction_handler_t) signal_pointer_test_odd_handler;
+    action.sa_flags               = SA_SIGINFO;
 
     CHECK(sigemptyset(&action.sa_mask) == 0);
     CHECK(sigaction(SIGUSR1, &action, NULL) == 0);
