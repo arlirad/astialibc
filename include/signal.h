@@ -115,6 +115,7 @@ int sigwaitinfo(const sigset_t* set, siginfo_t* info);
 int sigtimedwait(const sigset_t* set, siginfo_t* info, const struct timespec* timeout);
 int sigignore(int signal);
 int sigpause(int signal);
+int pause(void);
 int kill(int pid, int signal);
 int killpg(int process_group, int signal);
 int raise(int signal);
