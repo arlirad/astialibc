@@ -503,6 +503,21 @@ astia_apply_host_sanitizers(libc_signal_cache_test)
 add_test(NAME libc_signal_cache_test COMMAND libc_signal_cache_test)
 set_tests_properties(libc_signal_cache_test PROPERTIES TIMEOUT 120)
 
+# A function pointer has no spare bits: GCC 16 at -O0 can put a handler on an
+# odd address, and the handler cache must store and return that exact value.
+# This fixture builds a handler at an odd address on purpose and drives the
+# shipping dispatcher with both plain and SA_SIGINFO conventions.
+add_executable(libc_signal_handler_pointer_test process/signal_handler_pointer_test.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/../src/process/signal.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/../src/sys/errno.c)
+target_include_directories(libc_signal_handler_pointer_test PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/../include
+  ${CMAKE_CURRENT_SOURCE_DIR}/../src
+  ${CMAKE_CURRENT_SOURCE_DIR}/../include)
+target_compile_options(libc_signal_handler_pointer_test PRIVATE -fvisibility=hidden)
+add_test(NAME libc_signal_handler_pointer_test
+  COMMAND libc_signal_handler_pointer_test)
+
 add_executable(libc_semaphore_test process/semaphore_test.c support/semaphore_host.c support/backend_host.c support/process_host.c support/alarm_host.c support/time_host.c)
 target_link_libraries(libc_semaphore_test PRIVATE astia_libc_host)
 add_test(NAME libc_semaphore_test COMMAND libc_semaphore_test)
