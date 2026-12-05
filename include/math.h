@@ -16,6 +16,12 @@
 #define FP_ZERO 4
 #define fpclassify(value) \
     __builtin_fpclassify(FP_NAN, FP_INFINITE, FP_NORMAL, FP_SUBNORMAL, FP_ZERO, (value))
+#define isgreater(left, right) __builtin_isgreater((left), (right))
+#define isgreaterequal(left, right) __builtin_isgreaterequal((left), (right))
+#define isless(left, right) __builtin_isless((left), (right))
+#define islessequal(left, right) __builtin_islessequal((left), (right))
+#define islessgreater(left, right) __builtin_islessgreater((left), (right))
+#define isunordered(left, right) __builtin_isunordered((left), (right))
 
 #ifdef __cplusplus
 extern "C" {
@@ -49,26 +55,29 @@ double log2(double value);
 double exp2(double value);
 double logb(double value);
 double round(double value);
-double trunc(double value);
-double cbrt(double value);
-double expm1(double value);
-double erf(double value);
-double erfc(double value);
-double lgamma(double value);
-double tgamma(double value);
-double atan2(double left, double right);
-double copysign(double left, double right);
-double fmin(double left, double right);
-double fmax(double left, double right);
-double hypot(double left, double right);
-double fdim(double left, double right);
-double fma(double x, double y, double z);
-double remainder(double left, double right);
-double nextafter(double left, double right);
-double modf(double value, double* integer);
-int    ilogb(double value);
-double scalbn(double value, int exponent);
-double nan(const char* tag);
+/* round to an integer type (domain errors are unspecified) */
+long int      lround(double value);
+long long int llround(double value);
+double        trunc(double value);
+double        cbrt(double value);
+double        expm1(double value);
+double        erf(double value);
+double        erfc(double value);
+double        lgamma(double value);
+double        tgamma(double value);
+double        atan2(double left, double right);
+double        copysign(double left, double right);
+double        fmin(double left, double right);
+double        fmax(double left, double right);
+double        hypot(double left, double right);
+double        fdim(double left, double right);
+double        fma(double x, double y, double z);
+double        remainder(double left, double right);
+double        nextafter(double left, double right);
+double        modf(double value, double* integer);
+int           ilogb(double value);
+double        scalbn(double value, int exponent);
+double        nan(const char* tag);
 
 float fabsf(float value);
 float floorf(float value);
@@ -98,26 +107,29 @@ float log2f(float value);
 float exp2f(float value);
 float logbf(float value);
 float roundf(float value);
-float truncf(float value);
-float cbrtf(float value);
-float expm1f(float value);
-float erff(float value);
-float erfcf(float value);
-float lgammaf(float value);
-float tgammaf(float value);
-float atan2f(float left, float right);
-float copysignf(float left, float right);
-float fminf(float left, float right);
-float fmaxf(float left, float right);
-float hypotf(float left, float right);
-float fdimf(float left, float right);
-float fmaf(float x, float y, float z);
-float remainderf(float left, float right);
-float nextafterf(float left, float right);
-float modff(float value, float* integer);
-int   ilogbf(float value);
-float scalbnf(float value, int exponent);
-float nanf(const char* tag);
+/* round to an integer type (domain errors are unspecified) */
+long int      lroundf(float value);
+long long int llroundf(float value);
+float         truncf(float value);
+float         cbrtf(float value);
+float         expm1f(float value);
+float         erff(float value);
+float         erfcf(float value);
+float         lgammaf(float value);
+float         tgammaf(float value);
+float         atan2f(float left, float right);
+float         copysignf(float left, float right);
+float         fminf(float left, float right);
+float         fmaxf(float left, float right);
+float         hypotf(float left, float right);
+float         fdimf(float left, float right);
+float         fmaf(float x, float y, float z);
+float         remainderf(float left, float right);
+float         nextafterf(float left, float right);
+float         modff(float value, float* integer);
+int           ilogbf(float value);
+float         scalbnf(float value, int exponent);
+float         nanf(const char* tag);
 
 /* long double variants (C99) */
 long double fabsl(long double value);
@@ -125,20 +137,23 @@ long double floorl(long double value);
 long double ceill(long double value);
 long double truncl(long double value);
 long double roundl(long double value);
-long double fmodl(long double numerator, long double denominator);
-long double sqrtl(long double value);
-long double sinl(long double value);
-long double cosl(long double value);
-long double tanl(long double value);
-long double expl(long double value);
-long double logl(long double value);
-long double powl(long double base, long double exponent);
-long double ldexpl(long double value, int exponent);
-long double frexpl(long double value, int* exponent);
-long double modfl(long double value, long double* integer);
-long double copysignl(long double left, long double right);
-long double fminl(long double left, long double right);
-long double fmaxl(long double left, long double right);
+/* round to an integer type (domain errors are unspecified) */
+long int      lroundl(long double value);
+long long int llroundl(long double value);
+long double   fmodl(long double numerator, long double denominator);
+long double   sqrtl(long double value);
+long double   sinl(long double value);
+long double   cosl(long double value);
+long double   tanl(long double value);
+long double   expl(long double value);
+long double   logl(long double value);
+long double   powl(long double base, long double exponent);
+long double   ldexpl(long double value, int exponent);
+long double   frexpl(long double value, int* exponent);
+long double   modfl(long double value, long double* integer);
+long double   copysignl(long double left, long double right);
+long double   fminl(long double left, long double right);
+long double   fmaxl(long double left, long double right);
 
 #ifdef __cplusplus
 }

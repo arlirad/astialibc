@@ -1342,7 +1342,6 @@ static double d_asinh(double value) {
         return value;
 
     x = ld_abs((long double) value);
-
     if (x > 1.0e150L)
         result = ld_log(x) + MATH_LN2_L;
     else
@@ -1609,6 +1608,14 @@ double round(double value) {
     return d_round(value);
 }
 
+long int lround(double value) {
+    return (long int) d_round(value);
+}
+
+long long int llround(double value) {
+    return (long long int) d_round(value);
+}
+
 double sqrt(double value) {
     return x87_sqrt(value);
 }
@@ -1811,6 +1818,15 @@ FLOAT_WRAP1(log1pf, d_log1p)
 FLOAT_WRAP1(log2f, d_log2)
 FLOAT_WRAP1(exp2f, d_exp2)
 FLOAT_WRAP1(roundf, d_round)
+
+long int lroundf(float value) {
+    return (long int) d_round((double) value);
+}
+
+long long int llroundf(float value) {
+    return (long long int) d_round((double) value);
+}
+
 FLOAT_WRAP1(truncf, d_trunc)
 FLOAT_WRAP1(cbrtf, d_cbrt)
 FLOAT_WRAP1(expm1f, d_expm1)
@@ -1916,6 +1932,14 @@ long double ceill(long double value) {
 
 long double truncl(long double value) {
     return ld_round_mode(value, 3);
+}
+
+long int lroundl(long double value) {
+    return (long int) roundl(value);
+}
+
+long long int llroundl(long double value) {
+    return (long long int) roundl(value);
 }
 
 long double roundl(long double value) {
