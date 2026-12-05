@@ -270,6 +270,15 @@ static void test_strerror_r(void) {
     errno = saved_errno;
 }
 
+static void test_strcasestr(void) {
+    const char* hay = "Hello World";
+
+    CHECK(strcasestr(hay, "WORLD") == hay + 6);
+    CHECK(strcasestr(hay, "hello") == hay);
+    CHECK(strcasestr(hay, "xyz") == NULL);
+    CHECK(strcasestr(hay, "") == hay);
+}
+
 int main(void) {
     assert(1 == 1); /* header and fail-path link at least resolve */
 
@@ -280,6 +289,7 @@ int main(void) {
     test_strerror();
     test_strerror_all_errnos();
     test_strerror_r();
+    test_strcasestr();
 
     if (fails)
         printf("string_test: %d failure(s)\n", fails);

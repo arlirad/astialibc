@@ -71,6 +71,17 @@ DIR* fdopendir(int fd) {
     return (DIR*) directory;
 }
 
+int dirfd(DIR* handle) {
+    struct astia_dir* directory = (struct astia_dir*) handle;
+    if (directory == NULL) {
+        errno = EINVAL;
+
+        return -1;
+    }
+
+    return directory->fd;
+}
+
 struct dirent* readdir(DIR* handle) {
     struct astia_dir* directory = (struct astia_dir*) handle;
     astia_dirent      result;

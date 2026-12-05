@@ -46,6 +46,7 @@ char*  strdup(const char* s);                                /* POSIX */
 char*  strndup(const char* s, size_t n);                     /* POSIX */
 int    strcasecmp(const char* a, const char* b);             /* POSIX */
 int    strncasecmp(const char* a, const char* b, size_t n);  /* POSIX */
+char*  strcasestr(const char* hay, const char* needle);      /* GNU */
 char*  strerror(int errnum);
 int    strerror_r(int errnum, char* buf, size_t buflen); /* POSIX */
 

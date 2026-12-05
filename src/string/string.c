@@ -255,6 +255,19 @@ char* strrchr(const char* s, int c) {
     return (char*) last;
 }
 
+char* strcasestr(const char* hay, const char* needle) {
+    size_t length = strlen(needle);
+    if (length == 0)
+        return (char*) hay;
+
+    for (; *hay; hay++) {
+        if (strncasecmp(hay, needle, length) == 0)
+            return (char*) hay;
+    }
+
+    return NULL;
+}
+
 char* strstr(const char* hay, const char* needle) {
     if (*needle == '\0')
         return (char*) hay;
