@@ -81,6 +81,11 @@ add_executable(libc_fnmatch_test string/fnmatch_test.c)
 target_link_libraries(libc_fnmatch_test PRIVATE astia_libc)
 add_test(NAME libc_fnmatch_test COMMAND libc_fnmatch_test)
 
+add_executable(libc_regex_test string/regex_test.c support/backend_host.c
+  support/process_host.c support/alarm_host.c)
+target_link_libraries(libc_regex_test PRIVATE astia_libc_host)
+add_test(NAME libc_regex_test COMMAND libc_regex_test)
+
 add_executable(libc_glob_test string/glob_test.c support/process_host.c support/backend_host.c support/alarm_host.c support/random_host.c)
 target_link_libraries(libc_glob_test PRIVATE astia_libc_host)
 add_test(NAME libc_glob_test COMMAND libc_glob_test)
@@ -288,6 +293,13 @@ add_test(NAME libc_pipeline_test COMMAND libc_pipeline_test)
 add_executable(libc_file_test stdio/file_test.c support/backend_host.c)
 target_link_libraries(libc_file_test PRIVATE astia_libc)
 add_test(NAME libc_file_test COMMAND libc_file_test)
+
+# tmpfile() goes through mkstemp(), so the test needs the process seam for
+# getpid() in addition to the file port.
+add_executable(libc_tmpfile_test stdio/tmpfile_test.c support/backend_host.c
+  support/process_host.c support/alarm_host.c)
+target_link_libraries(libc_tmpfile_test PRIVATE astia_libc_host)
+add_test(NAME libc_tmpfile_test COMMAND libc_tmpfile_test)
 
 # open_memstream() is the same stream machinery with a memory sink; it
 # still links the POSIX port because file.c shares one translation unit,

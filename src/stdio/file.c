@@ -1290,6 +1290,39 @@ int getchar(void) {
     return fgetc(stdin);
 }
 
+/* The unlocked variants are the same calls: streams have no lock to skip
+ * yet.  When FILE gains one, these become the bodies the locked wrappers
+ * take the lock around. */
+int getc_unlocked(FILE* f) {
+    return fgetc(f);
+}
+
+int getchar_unlocked(void) {
+    return fgetc(stdin);
+}
+
+int putc_unlocked(int c, FILE* f) {
+    return fputc(c, f);
+}
+
+int putchar_unlocked(int c) {
+    return fputc(c, stdout);
+}
+
+void flockfile(FILE* f) {
+    (void) f;
+}
+
+int ftrylockfile(FILE* f) {
+    (void) f;
+
+    return 0;
+}
+
+void funlockfile(FILE* f) {
+    (void) f;
+}
+
 int __astia_file_pushback(FILE* f, int c) {
     int backed;
 

@@ -40,8 +40,13 @@ set(ASTIA_LIBC_CORE_SOURCES
   src/process/setjmp.c
   src/process/signal.c
   src/process/signal_name.c
+  src/regex/regcomp.c
+  src/regex/regexec.c
+  src/regex/regerror.c
+  src/regex/tre-mem.c
   src/stdio/file.c
   src/stdio/printf.c
+  src/stdio/tmpfile.c
   src/stdio/scanf.c
   src/stdio/snprintf.c
   src/stdlib/assert.c

@@ -23,3 +23,4 @@ jobs:
     uses: arlirad/astia/.github/workflows/reusable-format.yml@main
     with:
       full_tree: ${{ inputs.full_tree || false }}
+      vendored_prefixes: "src/regex/"

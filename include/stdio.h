@@ -65,6 +65,8 @@ extern FILE* stdout;
 extern FILE* stderr;
 
 #define EOF (-1)
+#define L_tmpnam 32
+#define TMP_MAX 238328
 #define P_tmpdir "/tmp"
 
 #define BUFSIZ 4096
@@ -124,11 +126,19 @@ int         getc(FILE* stream);
 int         putc(int c, FILE* stream);
 int         getchar(void);
 int         ungetc(int c, FILE* stream);
+int         getc_unlocked(FILE* stream);
+int         getchar_unlocked(void);
+int         putc_unlocked(int c, FILE* stream);
+int         putchar_unlocked(int c);
+void        flockfile(FILE* stream);
+int         ftrylockfile(FILE* stream);
+void        funlockfile(FILE* stream);
 int         fgetpos(FILE* stream, fpos_t* pos);
 int         fsetpos(FILE* stream, const fpos_t* pos);
 char*       fgets(char* s, int n, FILE* stream);
 int         fputs(const char* s, FILE* stream);
 FILE*       tmpfile(void);
+char*       tmpnam(char* s);
 int         setvbuf(FILE* stream, char* buf, int mode, size_t size);
 void        setbuf(FILE* stream, char* buf);
 int         remove(const char* path);
