@@ -1,6 +1,7 @@
 #include <sys/times.h>
 
 #include <inttypes.h>
+#include <memory.h>
 #include <stdio.h>
 
 static int fails;
@@ -17,6 +18,7 @@ int main(void) {
     struct tms usage;
     clock_t    ticks = times(&usage);
 
+    CHECK(FILENAME_MAX > 0);
     CHECK(sizeof(intmax_t) == 8 && sizeof(uintmax_t) == 8);
     CHECK(imaxabs(-7) == 7 && quotient.quot == 3 && quotient.rem == 2);
     CHECK(strtoimax("-123x", &end, 10) == -123 && *end == 'x');

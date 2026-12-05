@@ -1317,6 +1317,66 @@ static double d_cosh(double value) {
     return (double) ((ld_exp(x) + 1.0L / ld_exp(x)) * 0.5L);
 }
 
+static double d_acosh(double value) {
+    long double x;
+
+    if (double_is_nan(value))
+        return value;
+
+    if (value < 1.0)
+        return double_quiet_nan();
+
+    if (value == 1.0)
+        return 0.0;
+
+    x = value;
+
+    return (double) ld_log(x + ld_sqrt(x - 1.0L) * ld_sqrt(x + 1.0L));
+}
+
+static double d_asinh(double value) {
+    long double x;
+    long double result;
+
+    if (double_is_nan(value) || value == 0.0 || double_is_inf(value))
+        return value;
+
+    x = ld_abs((long double) value);
+
+    if (x > 1.0e150L)
+        result = ld_log(x) + MATH_LN2_L;
+    else
+        result = ld_log(x + ld_sqrt(x * x + 1.0L));
+
+    return (double) (value < 0.0 ? -result : result);
+}
+
+static double d_atanh(double value) {
+    long double x;
+    long double result;
+
+    if (double_is_nan(value))
+        return value;
+
+    if (value == 1.0)
+        return __builtin_inf();
+
+    if (value == -1.0)
+        return -__builtin_inf();
+
+    x = value;
+
+    if (x > 1.0L || x < -1.0L)
+        return double_quiet_nan();
+
+    if (x == 0.0L)
+        return value;
+
+    result = 0.5L * ld_log((1.0L + x) / (1.0L - x));
+
+    return (double) result;
+}
+
 static double d_tanh(double value) {
     long double x;
     long double numerator;
@@ -1613,6 +1673,18 @@ double hypot(double left, double right) {
     return d_hypot(left, right);
 }
 
+double acosh(double value) {
+    return d_acosh(value);
+}
+
+double asinh(double value) {
+    return d_asinh(value);
+}
+
+double atanh(double value) {
+    return d_atanh(value);
+}
+
 double cbrt(double value) {
     return d_cbrt(value);
 }
@@ -1731,6 +1803,9 @@ FLOAT_WRAP1(atanf, d_atan)
 FLOAT_WRAP1(coshf, d_cosh)
 FLOAT_WRAP1(sinhf, d_sinh)
 FLOAT_WRAP1(tanhf, d_tanh)
+FLOAT_WRAP1(acoshf, d_acosh)
+FLOAT_WRAP1(asinhf, d_asinh)
+FLOAT_WRAP1(atanhf, d_atanh)
 FLOAT_WRAP1(log10f, d_log10)
 FLOAT_WRAP1(log1pf, d_log1p)
 FLOAT_WRAP1(log2f, d_log2)

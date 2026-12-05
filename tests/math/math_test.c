@@ -199,6 +199,9 @@ static void test_exact(void) {
         fdim(3.0, 5.0) != 0.0)
         printf("fmin/fmax/fdim failed\n");
 
+    if (!isnan(acosh(0.5)) || !isinf(atanh(1.0)))
+        printf("inverse hyperbolic domain checks failed\n");
+
     if (!isnan(sqrt(-1.0)) || !isnan(log(-1.0)))
         printf("domain errors should be NaN\n");
 }
@@ -229,6 +232,9 @@ static void test_transcendental(void) {
     CHECK_DOUBLE(sinh, sinh(one), 1.1752011936438014, 1e-12);
     CHECK_DOUBLE(cosh, cosh(one), 1.5430806348152437, 1e-12);
     CHECK_DOUBLE(tanh, tanh(one), 0.7615941559557649, 1e-12);
+    CHECK_DOUBLE(acosh, acosh(two), 1.3169578969248166, 1e-12);
+    CHECK_DOUBLE(asinh, asinh(one), 0.881373587019543, 1e-12);
+    CHECK_DOUBLE(atanh, atanh(half), 0.5493061443340549, 1e-12);
     CHECK_DOUBLE(hypot, hypot(three, four), 5.0, 1e-15);
     CHECK_DOUBLE(erf, erf(one), 0.8427007929497149, 1e-12);
     CHECK_DOUBLE(erfc, erfc(one), 0.15729920705028513, 1e-12);
@@ -247,6 +253,9 @@ static void test_float(void) {
         failures++;
 
     if (!close_float("sqrtf", 0, sqrtf(two), 1.4142135f, 1e-6f))
+        failures++;
+
+    if (!close_float("acoshf", 0, acoshf(two), 1.3169578f, 1e-6f))
         failures++;
 
     if (floorf(-1.5f) != -2.0f || powf(2.0f, 3.0f) != 8.0f || ldexpf(0.5f, 3) != 4.0f)
