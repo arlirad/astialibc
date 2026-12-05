@@ -65,6 +65,8 @@ extern FILE* stdout;
 extern FILE* stderr;
 
 #define EOF (-1)
+/* Same bound as PATH_MAX in <limits.h>. */
+#define FILENAME_MAX 4096
 #define L_tmpnam 32
 #define TMP_MAX 238328
 #define P_tmpdir "/tmp"
