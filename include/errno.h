@@ -231,7 +231,7 @@
 #define ENODATA 209
 #endif
 #ifndef ENOLCK
-#define ENOLCK 210
+#define ENOLCK 37
 #endif
 #ifndef ENOLINK
 #define ENOLINK 211

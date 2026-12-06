@@ -709,6 +709,14 @@ long __astia_fio_fcntl(int fd, int command, unsigned int argument) {
     return rc < 0 ? -HOST_ERRNO : rc;
 }
 
+long __astia_fio_fcntl_lock(int fd, int command, void* lock, size_t size) {
+    (void) size;
+
+    long rc = syscall(SYS_fcntl, fd, command, lock);
+
+    return rc < 0 ? -HOST_ERRNO : rc;
+}
+
 long __astia_fio_sleep(uint64_t nanoseconds, uint64_t* remaining_nanoseconds) {
     struct host_timespec requested = {(long) (nanoseconds / 1000000000ull),
                                       (long) (nanoseconds % 1000000000ull)},
