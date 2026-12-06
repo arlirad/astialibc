@@ -42,6 +42,29 @@ static int equal_ignore_case(const char* left, const char* right) {
     return *left == '\0' && *right == '\0';
 }
 
+static int loopback_default(const char* node, int family, unsigned char address[16],
+                            int* resolved_family) {
+    if (node == NULL)
+        return 0;
+
+    if (!equal_ignore_case(node, "localhost"))
+        return 0;
+
+    memset(address, 0, 16);
+
+    if (family == AF_INET6) {
+        address[15]      = 1;
+        *resolved_family = AF_INET6;
+    }
+    else {
+        address[0]       = 127;
+        address[3]       = 1;
+        *resolved_family = AF_INET;
+    }
+
+    return 1;
+}
+
 static int parse_number(const char* text, uint16_t* value) {
     uint32_t result = 0;
 
@@ -116,7 +139,7 @@ static int hosts_lookup(const char* node, int family, unsigned char address[16],
                         int* resolved_family) {
     FILE* hosts = fopen(__astia_hosts_database_path(), "r");
     if (hosts == NULL)
-        return 0;
+        return loopback_default(node, family, address, resolved_family);
 
     char line[512];
 
@@ -196,6 +219,120 @@ static int hosts_lookup(const char* node, int family, unsigned char address[16],
     }
 
     fclose(hosts);
+
+    return loopback_default(node, family, address, resolved_family);
+}
+
+/// Resolve an address through /etc/hosts, then the built-in loopback names.
+/// Returns 1 on success, 0 when no entry matches, and -1 when the name does
+/// not fit the caller's buffer.
+static int hosts_reverse_lookup(int family, const unsigned char address[16], char* name,
+                                size_t capacity) {
+    FILE* hosts = fopen(__astia_hosts_database_path(), "r");
+    if (hosts != NULL) {
+        char line[512];
+
+        enum database_line_status line_status;
+
+        for (;;) {
+            line_status = __astia_database_line_read(hosts, line, sizeof line);
+            if (line_status != DATABASE_LINE_READY) {
+                if (line_status == DATABASE_LINE_TRUNCATED)
+                    continue;
+
+                break;
+            }
+
+            char* cursor = line;
+
+            while (*cursor == ' ' || *cursor == '\t') {
+                ++cursor;
+            }
+
+            if (*cursor == '#' || *cursor == '\n' || *cursor == '\0')
+                continue;
+
+            char* address_text = cursor;
+
+            while (*cursor != '\0' && *cursor != ' ' && *cursor != '\t' &&
+                   *cursor != '\n') {
+                ++cursor;
+            }
+
+            if (*cursor != '\0')
+                *cursor++ = '\0';
+
+            unsigned char candidate[16];
+            int           candidate_family = 0;
+
+            if (family == AF_INET && inet_pton(AF_INET, address_text, candidate) == 1)
+                candidate_family = AF_INET;
+            else if (family == AF_INET6 &&
+                     inet_pton(AF_INET6, address_text, candidate) == 1)
+                candidate_family = AF_INET6;
+            else
+                continue;
+
+            const size_t compare_bytes = family == AF_INET ? 4 : 16;
+
+            if (candidate_family != family ||
+                memcmp(candidate, address, compare_bytes) != 0)
+                continue;
+
+            while (*cursor == ' ' || *cursor == '\t') {
+                ++cursor;
+            }
+
+            if (*cursor == '#' || *cursor == '\0' || *cursor == '\n')
+                continue;
+
+            char* first_name = cursor;
+
+            while (*cursor != '\0' && *cursor != ' ' && *cursor != '\t' &&
+                   *cursor != '\n' && *cursor != '#') {
+                ++cursor;
+            }
+
+            const size_t length = (size_t) (cursor - first_name);
+
+            if (length + 1 > capacity) {
+                fclose(hosts);
+
+                return -1;
+            }
+
+            memcpy(name, first_name, length);
+
+            name[length] = '\0';
+
+            fclose(hosts);
+
+            return 1;
+        }
+
+        fclose(hosts);
+    }
+
+    static const unsigned char loopback_v4[4]  = {127, 0, 0, 1};
+    static const unsigned char loopback_v6[16] = {0, 0, 0, 0, 0, 0, 0, 0,
+                                                  0, 0, 0, 0, 0, 0, 0, 1};
+
+    const unsigned char* loopback = family == AF_INET ? loopback_v4 : loopback_v6;
+
+    const size_t bytes = family == AF_INET ? 4 : 16;
+
+    if ((family == AF_INET || family == AF_INET6) &&
+        memcmp(address, loopback, bytes) == 0) {
+        static const char localhost[] = "localhost";
+        const size_t      length      = sizeof localhost;
+
+        if (length > capacity)
+            return -1;
+
+        memcpy(name, localhost, length);
+
+        return 1;
+    }
 
     return 0;
 }
@@ -491,13 +628,59 @@ int getnameinfo(const struct sockaddr* address, socklen_t address_length, char* 
          ~(NI_NOFQDN | NI_NUMERICHOST | NI_NAMEREQD | NI_NUMERICSERV | NI_DGRAM)) != 0)
         return EAI_BADFLAGS;
 
-    const int rc =
-        getnameinfo_numeric(address, host, host_length, service, service_length);
+    const int numeric = (flags & NI_NUMERICHOST) != 0;
+    char      numeric_host[NI_MAXHOST];
+
+    const int rc = getnameinfo_numeric(
+        address, numeric ? host : numeric_host,
+        numeric ? host_length : (socklen_t) sizeof numeric_host, service, service_length);
     if (rc != 0)
         return rc;
 
-    if ((flags & NI_NAMEREQD) != 0 && (flags & NI_NUMERICHOST) == 0)
+    if (numeric)
+        return 0;
+
+    unsigned char bytes[16];
+
+    if (address->sa_family == AF_INET) {
+        const struct sockaddr_in* address_in = (const struct sockaddr_in*) address;
+
+        memcpy(bytes, &address_in->sin_addr, 4);
+    }
+    else {
+        const struct sockaddr_in6* address_in6 = (const struct sockaddr_in6*) address;
+
+        memcpy(bytes, &address_in6->sin6_addr, 16);
+    }
+
+    char      name[NI_MAXHOST];
+    const int found = hosts_reverse_lookup(address->sa_family, bytes, name, sizeof name);
+
+    if (found < 0)
+        return EAI_OVERFLOW;
+
+    if (found > 0) {
+        if (host != NULL) {
+            const size_t length = strlen(name) + 1;
+            if (length > host_length)
+                return EAI_OVERFLOW;
+
+            memcpy(host, name, length);
+        }
+
+        return 0;
+    }
+
+    if ((flags & NI_NAMEREQD) != 0)
         return EAI_NONAME;
+
+    if (host != NULL) {
+        const size_t length = strlen(numeric_host) + 1;
+        if (length > host_length)
+            return EAI_OVERFLOW;
+
+        memcpy(host, numeric_host, length);
+    }
 
     return 0;
 }
