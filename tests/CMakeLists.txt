@@ -374,6 +374,11 @@ add_executable(libc_descriptor_test io/descriptor_test.c support/backend_host.c)
 target_link_libraries(libc_descriptor_test PRIVATE astia_libc)
 add_test(NAME libc_descriptor_test COMMAND libc_descriptor_test)
 
+add_executable(libc_fcntl_lock_test io/fcntl_lock_test.c support/backend_host.c
+  support/process_host.c support/alarm_host.c)
+target_link_libraries(libc_fcntl_lock_test PRIVATE astia_libc_host)
+add_test(NAME libc_fcntl_lock_test COMMAND libc_fcntl_lock_test)
+
 add_executable(libc_termcap_test io/termcap_test.c)
 target_link_libraries(libc_termcap_test PRIVATE astia_libc)
 add_test(NAME libc_termcap_test COMMAND libc_termcap_test)

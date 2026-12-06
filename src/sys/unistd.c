@@ -812,6 +812,19 @@ int setgroups(int count, const gid_t groups[]) {
     return 0;
 }
 
+struct astia_fcntl_lock {
+    short l_type;
+    short l_whence;
+    int   reserved;
+    long  l_start;
+    long  l_len;
+    int   l_pid;
+    int   reserved2;
+};
+
+_Static_assert(sizeof(struct astia_fcntl_lock) == 32,
+               "the fcntl lock ABI is a fixed 32-byte record");
+
 int fcntl(int fd, int command, ...) {
     va_list ap;
 
@@ -859,6 +872,59 @@ int fcntl(int fd, int command, ...) {
         }
 
         return (int) rc;
+    }
+    case F_GETLK:
+    case F_SETLK:
+    case F_SETLKW: {
+        struct flock* request;
+
+        va_start(ap, command);
+
+        request = va_arg(ap, struct flock*);
+
+        va_end(ap);
+
+        if (request == NULL) {
+            errno = EFAULT;
+
+            return -1;
+        }
+
+        struct astia_fcntl_lock lock = {
+            .l_type   = request->l_type,
+            .l_whence = request->l_whence,
+            .l_start  = request->l_start,
+            .l_len    = request->l_len,
+            .l_pid    = request->l_pid,
+        };
+
+        long rc;
+
+        do {
+            rc = __astia_fio_fcntl_lock(fd, command, &lock, sizeof lock);
+
+            if (rc == -EAGAIN && command == F_SETLKW) {
+                struct timespec pause = {0, 10 * 1000 * 1000};
+
+                (void) nanosleep(&pause, NULL);
+            }
+        } while (rc == -EAGAIN && command == F_SETLKW);
+
+        if (rc < 0) {
+            errno = (int) -rc;
+
+            return -1;
+        }
+
+        if (command == F_GETLK) {
+            request->l_type   = lock.l_type;
+            request->l_whence = lock.l_whence;
+            request->l_start  = lock.l_start;
+            request->l_len    = lock.l_len;
+            request->l_pid    = lock.l_pid;
+        }
+
+        return 0;
     }
     default:
         errno = ENOSYS;

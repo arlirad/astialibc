@@ -930,7 +930,8 @@ long __astia_fio_readdir(int fd, uint64_t index, astia_dirent* out) {
                     ASTIA_AIO_READDIR_FD, 0);
 }
 
-__attribute__((weak)) long __astia_fio_ioctl(int fd, uint64_t request, void* arg, size_t length) {
+__attribute__((weak)) long __astia_fio_ioctl(int fd, uint64_t request, void* arg,
+                                             size_t length) {
     if (length > UINT32_MAX)
         return -EINVAL;
 
@@ -1079,6 +1080,13 @@ long __astia_fio_dup2(int old_fd, int new_fd) {
 
 long __astia_fio_fcntl(int fd, int command, unsigned int argument) {
     return transact(OP_FCNTL, fd, 0, NULL, 0, (uint32_t) command, argument);
+}
+
+long __astia_fio_fcntl_lock(int fd, int command, void* lock, size_t size) {
+    if (size > UINT32_MAX)
+        return -EINVAL;
+
+    return transact(OP_FCNTL, fd, 0, lock, (uint32_t) size, (uint32_t) command, 0);
 }
 
 long __astia_fio_sleep(uint64_t nanoseconds, uint64_t* remaining_nanoseconds) {

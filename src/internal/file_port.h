@@ -144,6 +144,7 @@ long __astia_fio_dup(int fd);
 long __astia_fio_dup2(int old_fd, int new_fd);
 int  __astia_stdio_dup2(int old_fd, int new_fd);
 long __astia_fio_fcntl(int fd, int command, unsigned int argument);
+long __astia_fio_fcntl_lock(int fd, int command, void* lock, size_t size);
 long __astia_fio_sleep(uint64_t nanoseconds, uint64_t* remaining_nanoseconds);
 long __astia_fio_sleep_absolute(uint64_t deadline_nanoseconds);
 long __astia_fio_poll(struct pollfd* fds, size_t count, int timeout_ms);
