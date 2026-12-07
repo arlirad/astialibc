@@ -40,6 +40,7 @@ static int apply_file_actions(const posix_spawn_file_actions_t* actions) {
             if (fd != action->fd) {
                 if (dup2(fd, action->fd) < 0) {
                     int error = errno;
+
                     close(fd);
 
                     return error;
@@ -71,6 +72,7 @@ static int spawn_with_actions(pid_t* pid, const char* path,
     pid_t child = fork();
     if (child < 0) {
         int error = errno;
+
         close(error_pipe[0]);
         close(error_pipe[1]);
 
@@ -100,6 +102,7 @@ static int spawn_with_actions(pid_t* pid, const char* path,
 
     if (got > 0) {
         int status = 0;
+
         (void) waitpid(child, &status, 0);
 
         return child_error != 0 ? child_error : EIO;
@@ -146,8 +149,9 @@ int posix_spawnp(pid_t* restrict pid, const char* restrict file,
     int last_error = ENOENT;
 
     while (*search != '\0') {
-        const char* end    = strchr(search, ':');
-        size_t      length = end != NULL ? (size_t) (end - search) : strlen(search);
+        const char* end = strchr(search, ':');
+
+        size_t length = end != NULL ? (size_t) (end - search) : strlen(search);
 
         char path[1024];
 
@@ -242,6 +246,7 @@ int posix_spawn_file_actions_addopen(posix_spawn_file_actions_t* actions, int fd
     action->fd    = fd;
     action->flags = flags;
     action->mode  = mode;
+
     strcpy(action->path, path);
 
     return 0;

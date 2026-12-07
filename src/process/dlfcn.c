@@ -1,5 +1,4 @@
 #include <dlfcn.h>
-
 #include <stddef.h>
 
 /* Astia loads a single static image, so there is no dynamic linker to hand
@@ -31,8 +30,7 @@ char* dlerror(void) {
     return dl_error;
 }
 
-int dl_iterate_phdr(int (*callback)(struct dl_phdr_info*, size_t, void*),
-                    void* data) {
+int dl_iterate_phdr(int (*callback)(struct dl_phdr_info*, size_t, void*), void* data) {
     (void) callback;
     (void) data;
 

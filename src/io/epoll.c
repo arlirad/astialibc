@@ -47,10 +47,10 @@ static struct epoll_instance* find_free_instance(void) {
 
 static int initialize_instances(void) {
     static int initialized = 0;
-
     if (!initialized) {
-        for (unsigned index = 0; index < epoll_max_instances; ++index)
+        for (unsigned index = 0; index < epoll_max_instances; ++index) {
             instances[index].handle = -1;
+        }
 
         initialized = 1;
     }
@@ -91,6 +91,7 @@ int epoll_create1(int flags) {
     }
 
     memset(instance, 0, sizeof *instance);
+
     instance->handle = pipe_fds[0];
 
     pthread_mutex_unlock(&epoll_lock);
@@ -248,6 +249,7 @@ int epoll_wait(int epfd, struct epoll_event* events, int maxevents, int timeout)
     }
 
     struct pollfd poll_fds[epoll_max_entries];
+
     struct {
         uint32_t events;
         uint64_t data;
