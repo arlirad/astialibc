@@ -14,6 +14,7 @@
 struct epoll_entry {
     int      fd;
     uint32_t events;
+    uint32_t last_ready;
     uint64_t data;
     int      disabled;
 };
@@ -119,7 +120,14 @@ static struct epoll_entry* find_entry(struct epoll_instance* instance, int fd) {
 }
 
 int epoll_ctl(int epfd, int operation, int fd, struct epoll_event* event) {
-    if (fd < 0 || (operation != EPOLL_CTL_DEL && event == NULL)) {
+    if (operation != EPOLL_CTL_ADD && operation != EPOLL_CTL_MOD &&
+        operation != EPOLL_CTL_DEL) {
+        errno = EINVAL;
+
+        return -1;
+    }
+
+    if (operation != EPOLL_CTL_DEL && event == NULL) {
         errno = EINVAL;
 
         return -1;
@@ -131,10 +139,27 @@ int epoll_ctl(int epfd, int operation, int fd, struct epoll_event* event) {
     initialize_instances();
 
     struct epoll_instance* instance = find_instance(epfd);
-    if (instance == NULL) {
+
+    if (instance == NULL || fd < 0) {
         pthread_mutex_unlock(&epoll_lock);
 
         errno = EBADF;
+
+        return -1;
+    }
+
+    if (fd == epfd) {
+        pthread_mutex_unlock(&epoll_lock);
+
+        errno = EINVAL;
+
+        return -1;
+    }
+
+    /* A watch must name an existing descriptor; poll() would only turn the
+     * mistake into POLLNVAL much later, while epoll_ctl reports it here. */
+    if (fcntl(fd, F_GETFD) < 0) {
+        pthread_mutex_unlock(&epoll_lock);
 
         return -1;
     }
@@ -157,10 +182,11 @@ int epoll_ctl(int epfd, int operation, int fd, struct epoll_event* event) {
 
         entry = &instance->entries[instance->count++];
 
-        entry->fd       = fd;
-        entry->events   = event->events;
-        entry->data     = event->data.u64;
-        entry->disabled = 0;
+        entry->fd         = fd;
+        entry->events     = event->events;
+        entry->last_ready = 0;
+        entry->data       = event->data.u64;
+        entry->disabled   = 0;
 
         break;
     case EPOLL_CTL_MOD:
@@ -170,9 +196,10 @@ int epoll_ctl(int epfd, int operation, int fd, struct epoll_event* event) {
             break;
         }
 
-        entry->events   = event->events;
-        entry->data     = event->data.u64;
-        entry->disabled = 0;
+        entry->events     = event->events;
+        entry->last_ready = 0;
+        entry->data       = event->data.u64;
+        entry->disabled   = 0;
 
         break;
     case EPOLL_CTL_DEL:
@@ -248,11 +275,14 @@ int epoll_wait(int epfd, struct epoll_event* events, int maxevents, int timeout)
         return -1;
     }
 
+    if (timeout < 0)
+        timeout = -1;
+
     struct pollfd poll_fds[epoll_max_entries];
 
     struct {
-        uint32_t events;
         uint64_t data;
+        uint32_t events;
         int      index;
     } map[epoll_max_entries];
 
@@ -290,27 +320,52 @@ int epoll_wait(int epfd, struct epoll_event* events, int maxevents, int timeout)
     pthread_mutex_unlock(&epoll_lock);
 
     int ready = poll(poll_fds, count, timeout);
-    if (ready <= 0)
-        return ready;
+    if (ready < 0)
+        return -1;
 
     int delivered = 0;
 
     pthread_mutex_lock(&epoll_lock);
 
-    for (unsigned index = 0; index < count && delivered < maxevents; ++index) {
+    for (unsigned index = 0; index < count; ++index) {
+        struct epoll_entry* entry = &instance->entries[map[index].index];
+
+        /* A concurrent DEL may have reused the slot; only the same fd still
+         * belongs to this snapshot entry. */
+        int same = entry->fd == poll_fds[index].fd;
+        int edge = same && (entry->events & EPOLLET) != 0;
+
+        if (edge && poll_fds[index].revents == 0) {
+            /* The descriptor went quiet, so the next readiness is an edge
+             * again even if it reports the same bits as the last delivery. */
+            entry->last_ready = 0;
+
+            continue;
+        }
+
         if (poll_fds[index].revents == 0)
             continue;
 
-        events[delivered].events   = epoll_events(poll_fds[index].revents);
+        if (delivered >= maxevents)
+            continue;
+
+        uint32_t revents = epoll_events(poll_fds[index].revents);
+
+        if (edge) {
+            if ((revents & ~entry->last_ready) == 0)
+                continue;
+
+            entry->last_ready = revents;
+        }
+
+        events[delivered].events   = revents;
         events[delivered].data.u64 = map[index].data;
 
         ++delivered;
 
-        if ((map[index].events & EPOLLONESHOT) != 0) {
-            struct epoll_entry* entry = &instance->entries[map[index].index];
-
-            if (entry->fd == poll_fds[index].fd)
-                entry->disabled = 1;
+        if ((map[index].events & EPOLLONESHOT) != 0 && same) {
+            entry->disabled   = 1;
+            entry->last_ready = 0;
         }
     }
 
