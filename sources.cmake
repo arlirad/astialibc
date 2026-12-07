@@ -33,6 +33,7 @@ set(ASTIA_LIBC_CORE_SOURCES
   src/net/netdb.c
   src/net/resolv_codec.c
   src/process/atfork.c
+  src/process/dlfcn.c
   src/process/prctl.c
   src/process/priority.c
   src/process/process.c

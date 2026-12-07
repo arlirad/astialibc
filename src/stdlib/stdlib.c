@@ -976,6 +976,10 @@ long atol(const char* nptr) {
     return strtol(nptr, NULL, 10);
 }
 
+long long atoll(const char* nptr) {
+    return strtoll(nptr, NULL, 10);
+}
+
 int abs(int j) {
     return j < 0 ? -j : j;
 }

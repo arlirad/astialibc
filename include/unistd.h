@@ -174,6 +174,8 @@ void         _exit(int status) __attribute__((noreturn));
 #define _SC_ASYNCHRONOUS_IO 20
 #define _SC_PRIORITIZED_IO 21
 #define _SC_AIO_MAX 22
+#define _SC_GETGR_R_SIZE_MAX 69
+#define _SC_GETPW_R_SIZE_MAX 70
 
 #define _POSIX_CPUTIME (-1L)
 #define _POSIX_ASYNCHRONOUS_IO 200809L
