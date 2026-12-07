@@ -59,9 +59,49 @@ static int apply_file_actions(const posix_spawn_file_actions_t* actions) {
     return 0;
 }
 
+static int apply_attributes(const posix_spawnattr_t* attr) {
+    if (attr == NULL)
+        return 0;
+
+    if ((attr->flags & POSIX_SPAWN_RESETIDS) != 0 &&
+        (setgid(getgid()) != 0 || setuid(getuid()) != 0))
+        return errno;
+
+    if ((attr->flags & POSIX_SPAWN_SETPGROUP) != 0 && setpgid(0, attr->pgroup) != 0)
+        return errno;
+
+    if ((attr->flags & POSIX_SPAWN_SETSID) != 0 && setsid() < 0)
+        return errno;
+
+    if ((attr->flags & POSIX_SPAWN_SETSIGMASK) != 0 &&
+        sigprocmask(SIG_SETMASK, &attr->sigmask, NULL) != 0)
+        return errno;
+
+    if ((attr->flags & POSIX_SPAWN_SETSIGDEF) != 0) {
+        for (int signal_number = 1; signal_number < NSIG; ++signal_number) {
+            struct sigaction action;
+
+            if ((attr->sigdefault & (1u << signal_number)) == 0)
+                continue;
+
+            memset(&action, 0, sizeof action);
+
+            action.sa_handler = SIG_DFL;
+
+            (void) sigemptyset(&action.sa_mask);
+
+            if (sigaction(signal_number, &action, NULL) != 0)
+                return errno;
+        }
+    }
+
+    return 0;
+}
+
 static int spawn_with_actions(pid_t* pid, const char* path,
                               const posix_spawn_file_actions_t* actions,
-                              char* const argv[], char* const envp[]) {
+                              const posix_spawnattr_t* attr, char* const argv[],
+                              char* const envp[]) {
     int error_pipe[2];
 
     if (pipe(error_pipe) != 0)
@@ -82,7 +122,10 @@ static int spawn_with_actions(pid_t* pid, const char* path,
     if (child == 0) {
         close(error_pipe[0]);
 
-        int error = apply_file_actions(actions);
+        int error = apply_attributes(attr);
+        if (error == 0)
+            error = apply_file_actions(actions);
+
         if (error == 0)
             execve(path, argv, envp != NULL ? envp : environ);
 
@@ -116,12 +159,14 @@ static int spawn_with_actions(pid_t* pid, const char* path,
 
 int posix_spawn(pid_t* restrict pid, const char* restrict path,
                 const posix_spawn_file_actions_t* restrict file_actions,
-                char* const restrict argv[], char* const restrict envp[]) {
+                const posix_spawnattr_t* restrict attr, char* const restrict argv[],
+                char* const restrict envp[]) {
     if (path == NULL || argv == NULL)
         return EINVAL;
 
-    if (file_actions != NULL && file_actions->count != 0)
-        return spawn_with_actions(pid, path, file_actions, argv, envp);
+    if ((file_actions != NULL && file_actions->count != 0) ||
+        (attr != NULL && attr->flags != 0))
+        return spawn_with_actions(pid, path, file_actions, attr, argv, envp);
 
     pid_t child = spawnve(path, argv, envp);
     if (child < 0)
@@ -135,12 +180,13 @@ int posix_spawn(pid_t* restrict pid, const char* restrict path,
 
 int posix_spawnp(pid_t* restrict pid, const char* restrict file,
                  const posix_spawn_file_actions_t* restrict file_actions,
-                 char* const restrict argv[], char* const restrict envp[]) {
+                 const posix_spawnattr_t* restrict attr, char* const restrict argv[],
+                 char* const restrict envp[]) {
     if (file == NULL)
         return EINVAL;
 
     if (strchr(file, '/') != NULL)
-        return posix_spawn(pid, file, file_actions, argv, envp);
+        return posix_spawn(pid, file, file_actions, attr, argv, envp);
 
     const char* search = getenv("PATH");
     if (search == NULL)
@@ -163,7 +209,7 @@ int posix_spawnp(pid_t* restrict pid, const char* restrict file,
 
             strcpy(path + length, file);
 
-            int result = posix_spawn(pid, path, file_actions, argv, envp);
+            int result = posix_spawn(pid, path, file_actions, attr, argv, envp);
             if (result == 0)
                 return 0;
 
