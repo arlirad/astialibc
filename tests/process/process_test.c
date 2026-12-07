@@ -10,6 +10,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <sched.h>
+#include <spawn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -124,6 +125,16 @@ int main(int argc, char** argv) {
     errno = 0;
 
     CHECK(spawnve("/nonexistent/astia-image", argv, NULL) == -1 && errno == ENOENT);
+
+    /* posix_spawn takes the attribute argument between the actions and the
+       vectors; a missing image reports the error number directly. */
+    posix_spawn_file_actions_t actions;
+    posix_spawnattr_t          attr;
+
+    CHECK(posix_spawn_file_actions_init(&actions) == 0);
+    CHECK(posix_spawnattr_init(&attr) == 0);
+    CHECK(posix_spawn(NULL, "/nonexistent/astia-image", &actions, &attr, argv, NULL) ==
+          ENOENT);
 
     /* spawnve: re-exec ourselves with a marker — the child stops at the
        top of main with status 5, reaped here through our wrappers all
