@@ -144,7 +144,7 @@ add_executable(libc_dlfcn_stub_test process/dlfcn_stub_test.c)
 target_link_libraries(libc_dlfcn_stub_test PRIVATE astia_libc)
 add_test(NAME libc_dlfcn_stub_test COMMAND libc_dlfcn_stub_test)
 
-add_executable(libc_epoll_test io/epoll_test.c support/backend_host.c)
+add_executable(libc_epoll_test io/epoll_test.c support/backend_host.c support/epoll_backend_host.c)
 target_include_directories(libc_epoll_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 target_link_libraries(libc_epoll_test PRIVATE astia_libc Threads::Threads)
 add_test(NAME libc_epoll_test COMMAND libc_epoll_test)

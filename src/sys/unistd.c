@@ -314,7 +314,7 @@ char* ttyname(int fd) {
 }
 
 int close(int fd) {
-    __astia_epoll_on_close(fd);
+    __astia_epoll_close_call(fd);
 
     long rc = __astia_fio_close(fd);
     if (rc < 0) {
