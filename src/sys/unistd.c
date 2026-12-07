@@ -1,5 +1,6 @@
 #include <astia/api/syscalls.h>
 
+#include "internal/epoll_port.h"
 #include "internal/exec_shell.h"
 #include "internal/file_port.h"
 #include "internal/path.h"
@@ -313,6 +314,8 @@ char* ttyname(int fd) {
 }
 
 int close(int fd) {
+    __astia_epoll_close_call(fd);
+
     long rc = __astia_fio_close(fd);
     if (rc < 0) {
         errno = (int) -rc;

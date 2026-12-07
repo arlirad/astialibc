@@ -24,3 +24,9 @@ __attribute__((weak)) long __astia_epoll_pwait_call(int                       ep
                                                     const void* sigmask) {
     return astia_epoll_pwait(epfd, events, maxevents, timeout, sigmask);
 }
+
+/* Kernel epoll instances die with their descriptor; the host backend needs
+ * the notification to recycle its table entry. */
+__attribute__((weak)) void __astia_epoll_close_call(int fd) {
+    (void) fd;
+}

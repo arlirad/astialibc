@@ -430,3 +430,14 @@ long __astia_epoll_pwait_call(int epfd, struct astia_epoll_event* events, int ma
 
     return __astia_epoll_wait_call(epfd, events, maxevents, timeout);
 }
+
+void __astia_epoll_close_call(int fd) {
+    pthread_mutex_lock(&epoll_lock);
+    initialize_instances();
+
+    struct epoll_instance* instance = find_instance(fd);
+    if (instance != NULL)
+        instance->handle = -1;
+
+    pthread_mutex_unlock(&epoll_lock);
+}

@@ -13,6 +13,7 @@ long __astia_epoll_wait_call(int epfd, struct astia_epoll_event* events, int max
                              int timeout);
 long __astia_epoll_pwait_call(int epfd, struct astia_epoll_event* events, int maxevents,
                               int timeout, const void* sigmask);
+void __astia_epoll_close_call(int fd);
 
 #ifdef __cplusplus
 }
