@@ -1,3 +1,4 @@
+#include "internal/epoll_port.h"
 #include <sys/epoll.h>
 
 #include <errno.h>
@@ -7,10 +8,8 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "internal/epoll_port.h"
-
 #define epoll_max_instances 32
-#define epoll_max_entries   256
+#define epoll_max_entries 256
 
 struct epoll_entry {
     int      fd;
@@ -20,9 +19,9 @@ struct epoll_entry {
 };
 
 struct epoll_instance {
-    int                 handle;
-    unsigned            count;
-    struct epoll_entry  entries[epoll_max_entries];
+    int                handle;
+    unsigned           count;
+    struct epoll_entry entries[epoll_max_entries];
 };
 
 static struct epoll_instance instances[epoll_max_instances];
@@ -300,7 +299,7 @@ int epoll_wait(int epfd, struct epoll_event* events, int maxevents, int timeout)
         if (poll_fds[index].revents == 0)
             continue;
 
-        events[delivered].events = epoll_events(poll_fds[index].revents);
+        events[delivered].events   = epoll_events(poll_fds[index].revents);
         events[delivered].data.u64 = map[index].data;
 
         ++delivered;

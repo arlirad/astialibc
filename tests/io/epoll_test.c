@@ -18,8 +18,7 @@ static void test_epoll_basic(void) {
     event.data.u64 = 0x1234567890abcdefull;
 
     assert(epoll_ctl(epfd, EPOLL_CTL_ADD, pipe_fds[0], &event) == 0);
-    assert(epoll_ctl(epfd, EPOLL_CTL_ADD, pipe_fds[0], &event) == -1 &&
-           errno == EEXIST);
+    assert(epoll_ctl(epfd, EPOLL_CTL_ADD, pipe_fds[0], &event) == -1 && errno == EEXIST);
 
     struct epoll_event ready;
     assert(epoll_wait(epfd, &ready, 1, 0) == 0);
@@ -36,8 +35,7 @@ static void test_epoll_basic(void) {
 
     assert(epoll_ctl(epfd, EPOLL_CTL_MOD, pipe_fds[0], &event) == 0);
     assert(epoll_ctl(epfd, EPOLL_CTL_DEL, pipe_fds[0], NULL) == 0);
-    assert(epoll_ctl(epfd, EPOLL_CTL_DEL, pipe_fds[0], NULL) == -1 &&
-           errno == ENOENT);
+    assert(epoll_ctl(epfd, EPOLL_CTL_DEL, pipe_fds[0], NULL) == -1 && errno == ENOENT);
 
     assert(close(epfd) == 0);
     assert(close(pipe_fds[0]) == 0);
@@ -53,8 +51,8 @@ static void test_epoll_oneshot(void) {
 
     struct epoll_event event;
     memset(&event, 0, sizeof event);
-    event.events   = EPOLLIN | EPOLLONESHOT;
-    event.data.fd  = pipe_fds[0];
+    event.events  = EPOLLIN | EPOLLONESHOT;
+    event.data.fd = pipe_fds[0];
 
     assert(epoll_ctl(epfd, EPOLL_CTL_ADD, pipe_fds[0], &event) == 0);
     assert(write(pipe_fds[1], "x", 1) == 1);
