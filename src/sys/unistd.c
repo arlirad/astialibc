@@ -781,6 +781,9 @@ long sysconf(int name) {
     case _SC_PRIORITIZED_IO:
     case _SC_AIO_MAX:
         return -1;
+    case _SC_GETGR_R_SIZE_MAX:
+    case _SC_GETPW_R_SIZE_MAX:
+        return 1024;
     case _SC_CPUTIME:
     case _SC_THREAD_PROCESS_SHARED:
     case _SC_REALTIME_SIGNALS:
