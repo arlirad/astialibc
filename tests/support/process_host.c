@@ -153,27 +153,63 @@ long __astia_process_waitpid(int pid, int* status, int options) {
     return host_trap(SYS_wait4, pid, (long) status, options, 0);
 }
 
-/* The one seam function that goes through a host *library* call: the
- * raw clone+execve sequence is exactly what posix_spawn encapsulates.
- * Declared by hand because glibc's <spawn.h> spells posix_spawnattr_t
- * with `struct sched_param` — its <sched.h> — and on this include path
- * <sched.h> is ours and has no such type.  The ABI is all pointers, and
- * our libc exports no posix_spawn, so the name binds to glibc's: no
- * recursion possible.  Null vectors are legal for the astia side
- * (empty); posix_spawn demands real ones.  errno-style in, ABI's
- * negated code out. */
-extern int posix_spawn(int* pid, const char* path, const void* file_actions,
-                       const void* attr, char* const argv[], char* const envp[]);
+/* spawnve needs to report an exec failure back to the parent.  This libc
+ * now exports posix_spawn itself, so the host seam cannot borrow glibc's
+ * implementation by name: run the fork/exec pair here instead, with a
+ * close-on-exec pipe carrying the child's errno. */
+#define HOST_O_CLOEXEC 02000000
 
 long __astia_process_spawnve(const char* path, char* const argv[], char* const envp[]) {
     char* fallback_argv[] = {(char*) path, NULL};
     char* empty_env[]     = {NULL};
 
-    int child = 0;
-    int rc    = posix_spawn(&child, path, NULL, NULL, argv == NULL ? fallback_argv : argv,
-                         envp == NULL ? empty_env : envp);
+    int  fds[2];
+    long rc;
 
-    return rc == 0 ? (long) child : -(long) rc;
+    rc = host_trap(SYS_pipe2, (long) fds, HOST_O_CLOEXEC, 0, 0);
+    if (rc < 0)
+        return rc;
+
+    rc = host_trap(SYS_fork, 0, 0, 0, 0);
+    if (rc < 0) {
+        host_trap(SYS_close, fds[0], 0, 0, 0);
+        host_trap(SYS_close, fds[1], 0, 0, 0);
+
+        return rc;
+    }
+
+    if (rc == 0) {
+        long status;
+
+        host_trap(SYS_close, fds[0], 0, 0, 0);
+
+        status = host_trap(SYS_execve, (long) path,
+                           (long) (argv == NULL ? fallback_argv : argv),
+                           (long) (envp == NULL ? empty_env : envp), 0);
+
+        int error = (int) -status;
+
+        syscall(SYS_write, fds[1], &error, sizeof error);
+        syscall(SYS_exit, 127);
+    }
+
+    host_trap(SYS_close, fds[1], 0, 0, 0);
+
+    int  child_error = 0;
+    long got =
+        host_trap(SYS_read, fds[0], (long) &child_error, (long) sizeof child_error, 0);
+
+    host_trap(SYS_close, fds[0], 0, 0, 0);
+
+    if (got > 0) {
+        int status;
+
+        host_trap(SYS_wait4, rc, (long) &status, 0, 0);
+
+        return child_error != 0 ? -child_error : -EIO;
+    }
+
+    return rc;
 }
 
 long __astia_process_execve(const char* path, char* const argv[], char* const envp[]) {

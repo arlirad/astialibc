@@ -60,6 +60,7 @@ ASTIA_NORETURN void _Exit(int status);
 /* string conversions */
 int                atoi(const char* nptr);
 long               atol(const char* nptr);
+long long          atoll(const char* nptr);
 long               strtol(const char* nptr, char** endptr, int base);
 unsigned long      strtoul(const char* nptr, char** endptr, int base);
 long long          strtoll(const char* nptr, char** endptr, int base);
