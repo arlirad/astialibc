@@ -265,6 +265,38 @@ unsigned int getegid(void) {
     return (unsigned int) process_result(__astia_process_getegid());
 }
 
+int getresuid(unsigned int* real_uid, unsigned int* effective_uid,
+              unsigned int* saved_uid) {
+    if (real_uid == NULL || effective_uid == NULL || saved_uid == NULL) {
+        errno = EFAULT;
+
+        return -1;
+    }
+
+    /* The kernel keeps the saved id, but there is no query for it yet.  The
+     * real id is the safe stand-in for privilege checks. */
+    *real_uid      = getuid();
+    *effective_uid = geteuid();
+    *saved_uid     = getuid();
+
+    return 0;
+}
+
+int getresgid(unsigned int* real_gid, unsigned int* effective_gid,
+              unsigned int* saved_gid) {
+    if (real_gid == NULL || effective_gid == NULL || saved_gid == NULL) {
+        errno = EFAULT;
+
+        return -1;
+    }
+
+    *real_gid      = getgid();
+    *effective_gid = getegid();
+    *saved_gid     = getgid();
+
+    return 0;
+}
+
 int setegid(unsigned int gid) {
     return process_result(astia_setegid(gid));
 }

@@ -55,6 +55,10 @@ int          vfork(void);
 int          setuid(unsigned int uid);
 unsigned int getuid(void);
 unsigned int geteuid(void);
+int          getresuid(unsigned int* real_uid, unsigned int* effective_uid,
+                       unsigned int* saved_uid);
+int          getresgid(unsigned int* real_gid, unsigned int* effective_gid,
+                       unsigned int* saved_gid);
 int          seteuid(unsigned int uid);
 int          setgid(unsigned int gid);
 unsigned int getgid(void);

@@ -245,6 +245,24 @@ int wctob(wint_t c) {
     return c < 0x80 ? (int) c : EOF;
 }
 
+int wcswidth(const wchar_t* text, size_t count) {
+    int width = 0;
+
+    if (text == NULL)
+        return -1;
+
+    for (size_t index = 0; index < count && text[index] != L'\0'; ++index) {
+        const int cell = wcwidth(text[index]);
+
+        if (cell < 0 || width > 2147483647 - cell)
+            return -1;
+
+        width += cell;
+    }
+
+    return width;
+}
+
 int wcwidth(wchar_t wc) {
     const unsigned long value = (unsigned long) wc;
     if (value == 0)
