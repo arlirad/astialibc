@@ -103,7 +103,9 @@ int chmod(const char* path, mode_t mode) {
         return -1;
     }
 
-    long rc = __astia_fio_chmod(path, (int) mode);
+    /* Callers routinely pass a full st_mode, file type bits included; only
+     * the permission bits name the new mode. */
+    long rc = __astia_fio_chmod(path, (int) (mode & 07777));
 
     return rc < 0 ? fail(rc) : 0;
 }
@@ -115,7 +117,7 @@ int fchmod(int fd, mode_t mode) {
         return -1;
     }
 
-    long rc = __astia_fio_fchmod(fd, (int) mode);
+    long rc = __astia_fio_fchmod(fd, (int) (mode & 07777));
 
     return rc < 0 ? fail(rc) : 0;
 }
