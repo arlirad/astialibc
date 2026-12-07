@@ -19,7 +19,7 @@ endif()
 
 execute_process(
   COMMAND "${ASTIA_C_COMPILER}" -std=c11 -Wall -Wextra -Werror -pedantic
-          -I${ASTIA_STAGE}/include -fsyntax-only "${ASTIA_HEADER_SOURCE}"
+          -I${ASTIA_STAGE}/lib/include -fsyntax-only "${ASTIA_HEADER_SOURCE}"
   RESULT_VARIABLE ASTIA_COMPILE_RESULT
   OUTPUT_VARIABLE ASTIA_COMPILE_OUTPUT
   ERROR_VARIABLE ASTIA_COMPILE_ERROR)
@@ -34,7 +34,7 @@ foreach(ASTIA_HEADER IN LISTS ASTIA_LIBC_HEADERS)
   file(WRITE "${ASTIA_PROBE}" "#include <${ASTIA_HEADER}>\nint astia_header_probe;\n")
   execute_process(
     COMMAND "${ASTIA_C_COMPILER}" -std=c11 -Wall -Wextra -Werror -pedantic
-            -I${ASTIA_STAGE}/include -fsyntax-only "${ASTIA_PROBE}"
+            -I${ASTIA_STAGE}/lib/include -fsyntax-only "${ASTIA_PROBE}"
     RESULT_VARIABLE ASTIA_PROBE_RESULT
     OUTPUT_VARIABLE ASTIA_PROBE_OUTPUT
     ERROR_VARIABLE ASTIA_PROBE_ERROR)
@@ -43,7 +43,7 @@ foreach(ASTIA_HEADER IN LISTS ASTIA_LIBC_HEADERS)
   endif()
 endforeach()
 
-if(EXISTS "${ASTIA_STAGE}/include/astia/boot.hpp" OR
-   EXISTS "${ASTIA_STAGE}/include/astia/dev/device.hpp")
+if(EXISTS "${ASTIA_STAGE}/lib/include/astia/boot.hpp" OR
+   EXISTS "${ASTIA_STAGE}/lib/include/astia/dev/device.hpp")
   message(FATAL_ERROR "staged libc install leaked non-contract kernel headers")
 endif()

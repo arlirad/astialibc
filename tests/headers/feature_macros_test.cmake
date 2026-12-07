@@ -18,14 +18,14 @@ if(NOT ASTIA_INSTALL_RESULT EQUAL 0)
 endif()
 
 foreach(ASTIA_FEATURE_HEADER features.h astia/features.h gnu/stubs.h)
-  if(EXISTS "${ASTIA_STAGE}/include/${ASTIA_FEATURE_HEADER}")
+  if(EXISTS "${ASTIA_STAGE}/lib/include/${ASTIA_FEATURE_HEADER}")
     message(FATAL_ERROR "staged libc install leaked feature-test header ${ASTIA_FEATURE_HEADER}")
   endif()
 endforeach()
 
 set(ASTIA_FEATURE_HEADERS)
 file(GLOB_RECURSE ASTIA_FEATURE_HEADERS RELATIVE
-  "${ASTIA_STAGE}/include" "${ASTIA_STAGE}/include/*.h")
+  "${ASTIA_STAGE}/lib/include" "${ASTIA_STAGE}/lib/include/*.h")
 
 set(ASTIA_FEATURE_MODES default posix xopen gnu default_source
     posix_xopen all_requests)
@@ -53,7 +53,7 @@ foreach(ASTIA_MODE IN LISTS ASTIA_FEATURE_MODES)
   execute_process(
     COMMAND "${ASTIA_C_COMPILER}" -std=c11 -Wall -Wextra -Werror -pedantic
             ${ASTIA_MODE_FLAGS}
-            -I${ASTIA_STAGE}/include -fsyntax-only "${ASTIA_FEATURE_SOURCE}"
+            -I${ASTIA_STAGE}/lib/include -fsyntax-only "${ASTIA_FEATURE_SOURCE}"
     RESULT_VARIABLE ASTIA_PROBE_RESULT
     OUTPUT_VARIABLE ASTIA_PROBE_OUTPUT
     ERROR_VARIABLE ASTIA_PROBE_ERROR)
@@ -67,7 +67,7 @@ foreach(ASTIA_MODE IN LISTS ASTIA_FEATURE_MODES)
     execute_process(
       COMMAND "${ASTIA_C_COMPILER}" -std=c11 -Wall -Wextra -Werror -pedantic
               ${ASTIA_MODE_FLAGS}
-              -I${ASTIA_STAGE}/include -fsyntax-only "${ASTIA_PROBE}"
+              -I${ASTIA_STAGE}/lib/include -fsyntax-only "${ASTIA_PROBE}"
       RESULT_VARIABLE ASTIA_HEADER_RESULT
       OUTPUT_VARIABLE ASTIA_HEADER_OUTPUT
       ERROR_VARIABLE ASTIA_HEADER_ERROR)
