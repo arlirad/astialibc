@@ -19,6 +19,13 @@ void longjmp(jmp_buf environment, int value) __attribute__((noreturn));
 #define _setjmp(environment) setjmp(environment)
 #define _longjmp(environment, value) longjmp(environment, value)
 
+/* POSIX saved-mask variants.  Astia's setjmp does not save the signal mask,
+ * so the sig* forms are the same operation; the savemask argument is
+ * accepted and ignored. */
+typedef jmp_buf sigjmp_buf;
+#define sigsetjmp(environment, savemask) ((void) (savemask), setjmp(environment))
+#define siglongjmp(environment, value) longjmp(environment, value)
+
 #ifdef __cplusplus
 }
 #endif
