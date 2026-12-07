@@ -77,7 +77,7 @@ int main(void) {
         CHECK((st.st_mode & 0777) == 0644);
         CHECK(fchmod(fd, S_IFREG | 0620) == 0);
         CHECK(fstat(fd, &fst) == 0 && (fst.st_mode & 0777) == 0620);
-        CHECK(chmod(file, 0600) == 0);
+        CHECK(chmod(file, S_IFREG | 0600) == 0);
         CHECK(stat(file, &st) == 0 && (st.st_mode & 0777) == 0600);
         CHECK(chown(file, host_uid(), host_gid()) == 0);
         CHECK(stat(file, &st) == 0 && st.st_uid == host_uid() && st.st_gid == host_gid());
