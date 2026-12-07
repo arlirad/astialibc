@@ -43,6 +43,7 @@ int    btowc(int c);
 int    wctob(wint_t c);
 wint_t putwc(wchar_t c, FILE* stream);
 int    wcwidth(wchar_t wc);
+int    wcswidth(const wchar_t* text, size_t count);
 size_t mbrlen(const char* src, size_t n, mbstate_t* state);
 size_t mbrtowc(wchar_t* dst, const char* src, size_t n, mbstate_t* state);
 size_t wcrtomb(char* dst, wchar_t wc, mbstate_t* state);

@@ -46,14 +46,14 @@ typedef struct {
     sigset_t sigdefault;
 } posix_spawnattr_t;
 
-int posix_spawn(pid_t* restrict pid, const char* restrict path,
-                const posix_spawn_file_actions_t* restrict file_actions,
-                const posix_spawnattr_t* restrict attr, char* const restrict argv[],
-                char* const restrict envp[]);
-int posix_spawnp(pid_t* restrict pid, const char* restrict file,
-                 const posix_spawn_file_actions_t* restrict file_actions,
-                 const posix_spawnattr_t* restrict attr, char* const restrict argv[],
-                 char* const restrict envp[]);
+int posix_spawn(pid_t* __restrict pid, const char* __restrict path,
+                const posix_spawn_file_actions_t* __restrict file_actions,
+                const posix_spawnattr_t* __restrict attr, char* const __restrict argv[],
+                char* const __restrict envp[]);
+int posix_spawnp(pid_t* __restrict pid, const char* __restrict file,
+                 const posix_spawn_file_actions_t* __restrict file_actions,
+                 const posix_spawnattr_t* __restrict attr, char* const __restrict argv[],
+                 char* const __restrict envp[]);
 
 int posix_spawn_file_actions_init(posix_spawn_file_actions_t* actions);
 int posix_spawn_file_actions_destroy(posix_spawn_file_actions_t* actions);
@@ -65,19 +65,20 @@ int posix_spawn_file_actions_addopen(posix_spawn_file_actions_t* actions, int fd
 
 int posix_spawnattr_init(posix_spawnattr_t* attr);
 int posix_spawnattr_destroy(posix_spawnattr_t* attr);
-int posix_spawnattr_getflags(const posix_spawnattr_t* restrict attr,
-                             short* restrict flags);
+int posix_spawnattr_getflags(const posix_spawnattr_t* __restrict attr,
+                             short* __restrict flags);
 int posix_spawnattr_setflags(posix_spawnattr_t* attr, short flags);
-int posix_spawnattr_getpgroup(const posix_spawnattr_t* restrict attr,
-                              pid_t* restrict pgroup);
+int posix_spawnattr_getpgroup(const posix_spawnattr_t* __restrict attr,
+                              pid_t* __restrict pgroup);
 int posix_spawnattr_setpgroup(posix_spawnattr_t* attr, pid_t pgroup);
-int posix_spawnattr_getsigmask(const posix_spawnattr_t* restrict attr,
-                               sigset_t* restrict sigmask);
-int posix_spawnattr_setsigmask(posix_spawnattr_t* attr, const sigset_t* restrict sigmask);
-int posix_spawnattr_getsigdefault(const posix_spawnattr_t* restrict attr,
-                                  sigset_t* restrict sigdefault);
+int posix_spawnattr_getsigmask(const posix_spawnattr_t* __restrict attr,
+                               sigset_t* __restrict sigmask);
+int posix_spawnattr_setsigmask(posix_spawnattr_t* attr,
+                               const sigset_t* __restrict sigmask);
+int posix_spawnattr_getsigdefault(const posix_spawnattr_t* __restrict attr,
+                                  sigset_t* __restrict sigdefault);
 int posix_spawnattr_setsigdefault(posix_spawnattr_t* attr,
-                                  const sigset_t* restrict sigdefault);
+                                  const sigset_t* __restrict sigdefault);
 
 #ifdef __cplusplus
 }
