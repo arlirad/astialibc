@@ -11,6 +11,12 @@ project(astia_libc
 
 include_directories(${ASTIA_VERSION_INCLUDE_DIR})
 
+# Astia installs public headers under /lib/include, next to the libraries,
+# so the sysroot and package tree have one header root.
+if(NOT DEFINED CMAKE_INSTALL_INCLUDEDIR)
+  set(CMAKE_INSTALL_INCLUDEDIR "lib/include" CACHE PATH "Header installation directory")
+endif()
+
 include(GNUInstallDirs)
 
 set(CMAKE_C_STANDARD 11)
