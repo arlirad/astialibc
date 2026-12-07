@@ -18,6 +18,7 @@ set(ASTIA_LIBC_CORE_SOURCES
   src/fs/realpath.c
   src/fs/stat.c
   src/fs/statvfs.c
+  src/io/epoll.c
   src/io/ioctl.c
   src/io/poll.c
   src/io/pty.c
@@ -40,6 +41,7 @@ set(ASTIA_LIBC_CORE_SOURCES
   src/process/setjmp.c
   src/process/signal.c
   src/process/signal_name.c
+  src/process/spawn.c
   src/regex/regcomp.c
   src/regex/regexec.c
   src/regex/regerror.c

@@ -136,6 +136,11 @@ add_executable(libc_assert_test stdlib/assert_test.c support/backend_host.c
 target_link_libraries(libc_assert_test PRIVATE astia_libc_host)
 add_test(NAME libc_assert_test COMMAND libc_assert_test)
 
+add_executable(libc_epoll_test io/epoll_test.c support/backend_host.c)
+target_include_directories(libc_epoll_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+target_link_libraries(libc_epoll_test PRIVATE astia_libc Threads::Threads)
+add_test(NAME libc_epoll_test COMMAND libc_epoll_test)
+
 add_executable(libc_poll_select_test io/poll_select_test.c support/backend_host.c
   support/socket_backend_host.c support/time_host.c)
 target_link_libraries(libc_poll_select_test PRIVATE astia_libc Threads::Threads)
