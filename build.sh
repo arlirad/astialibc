@@ -32,6 +32,7 @@ esac
 
 cmake -S "$root" -B "$build/libc" \
     -DCMAKE_TOOLCHAIN_FILE="$root/cmake/$toolchain" \
+    -DASTIA_LIBC_SHARED_BUILTINS="${ASTIA_LIBC_SHARED_BUILTINS:-}" \
     -DASTIA_BUILD_TESTS=OFF \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="$sysroot"
