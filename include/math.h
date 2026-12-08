@@ -9,6 +9,7 @@
 #define isfinite(value) __builtin_isfinite(value)
 #define isnan(value) __builtin_isnan(value)
 #define signbit(value) __builtin_signbit(value)
+#define isnormal(value) __builtin_isnormal(value)
 #define FP_NAN 0
 #define FP_INFINITE 1
 #define FP_NORMAL 2
