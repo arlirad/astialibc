@@ -60,6 +60,8 @@ double round(double value);
 long int      lround(double value);
 long long int llround(double value);
 double        trunc(double value);
+double        rint(double value);
+double        nearbyint(double value);
 double        cbrt(double value);
 double        expm1(double value);
 double        erf(double value);

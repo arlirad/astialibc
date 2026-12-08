@@ -1620,6 +1620,31 @@ double sqrt(double value) {
     return x87_sqrt(value);
 }
 
+double rint(double value) {
+    double truncated = d_trunc(value);
+    double fraction  = value - truncated;
+
+    if (fraction > 0.5)
+        return truncated + 1.0;
+
+    if (fraction < -0.5)
+        return truncated - 1.0;
+
+    if (fraction == 0.5 || fraction == -0.5) {
+        /* Ties round to the even neighbour. */
+        double half = truncated / 2.0;
+
+        if (d_trunc(half) != half)
+            return truncated + (fraction > 0.0 ? 1.0 : -1.0);
+    }
+
+    return truncated;
+}
+
+double nearbyint(double value) {
+    return rint(value);
+}
+
 double fmod(double numerator, double denominator) {
     return d_fmod(numerator, denominator);
 }
