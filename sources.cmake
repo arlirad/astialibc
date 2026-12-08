@@ -85,6 +85,7 @@ set(ASTIA_LIBC_CORE_SOURCES
 # implementations.
 if (CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
     list(REMOVE_ITEM ASTIA_LIBC_CORE_SOURCES src/math/math.c)
+    list(APPEND ASTIA_LIBC_CORE_SOURCES src/math/math_aarch64.c)
 endif ()
 
 # The archive keeps the Astia-side AIO port; the host tests link their own

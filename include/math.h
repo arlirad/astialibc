@@ -60,6 +60,8 @@ double round(double value);
 long int      lround(double value);
 long long int llround(double value);
 double        trunc(double value);
+double        rint(double value);
+double        nearbyint(double value);
 double        cbrt(double value);
 double        expm1(double value);
 double        erf(double value);
@@ -78,6 +80,7 @@ double        nextafter(double left, double right);
 double        modf(double value, double* integer);
 int           ilogb(double value);
 double        scalbn(double value, int exponent);
+double        scalbln(double value, long int exponent);
 double        nan(const char* tag);
 
 float fabsf(float value);

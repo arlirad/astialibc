@@ -796,6 +796,33 @@ long sysconf(int name) {
     }
 }
 
+size_t confstr(int name, char* buffer, size_t length) {
+    const char* value;
+
+    switch (name) {
+    case _CS_PATH:
+        value = "/bin:/usr/bin";
+
+        break;
+    default:
+        errno = EINVAL;
+
+        return 0;
+    }
+
+    size_t needed = strlen(value) + 1;
+
+    if (buffer != 0 && length != 0) {
+        size_t copy = needed <= length ? needed - 1 : length - 1;
+
+        memcpy(buffer, value, copy);
+
+        buffer[copy] = '\0';
+    }
+
+    return needed;
+}
+
 int getgroups(int count, gid_t groups[]) {
     long rc = __astia_process_getgroups(count, (unsigned int*) groups);
     if (rc < 0) {
