@@ -68,37 +68,43 @@ target_compile_options(astia_libc_shared_objects PRIVATE
 set_target_properties(astia_libc_shared_objects PROPERTIES
   POSITION_INDEPENDENT_CODE ON)
 
-# The bare-metal driver for x86_64-unknown-elf drops -shared (and -pie), so
-# CMake's SHARED rule would silently run llvm-ar.  Link the DSO explicitly
-# with the linker-level flag, which both GNU ld and lld accept.
-set(ASTIA_LIBC_SHARED_OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libc.so)
-add_custom_command(
-  OUTPUT ${ASTIA_LIBC_SHARED_OUTPUT}
-  COMMAND ${CMAKE_C_COMPILER} -nostdlib -Wl,-shared -Wl,-soname,libc.so
-          -Wl,-z,now -o ${ASTIA_LIBC_SHARED_OUTPUT}
-          -Wl,--whole-archive $<TARGET_FILE:astia_libc_shared_objects>
-          -Wl,--no-whole-archive ${ASTIA_LIBC_SHARED_BUILTINS}
-  DEPENDS $<TARGET_FILE:astia_libc_shared_objects>
-  COMMAND_EXPAND_LISTS
-  COMMENT "Linking libc.so")
-add_custom_target(astia_libc_shared ALL DEPENDS ${ASTIA_LIBC_SHARED_OUTPUT})
-
-# libm.so and libpthread.so are link targets, not second implementations: the
-# code stays in libc.so, so a process cannot end up with two pthread states.
-# Every normal orbit links libc anyway, and these DSOs just let the GCC driver's
-# -lm / -lpthread probes and link lines succeed.
-foreach(_alias m pthread)
-  set(_alias_output ${CMAKE_CURRENT_BINARY_DIR}/lib${_alias}.so)
+# AArch64 bring-up: the DSO link commands below carry the host linker and
+# x86_64 assumptions; the first cross userspace image is static.  Dynamic
+# linking on AArch64 returns with the ported interpreter.
+if (NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
+  # The bare-metal driver for x86_64-unknown-elf drops -shared (and -pie), so
+  # CMake's SHARED rule would silently run llvm-ar.  Link the DSO explicitly
+  # with the linker-level flag, which both GNU ld and lld accept.
+  set(ASTIA_LIBC_SHARED_OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/libc.so)
   add_custom_command(
-    OUTPUT ${_alias_output}
-    COMMAND ${CMAKE_C_COMPILER} -nostdlib -fPIC -Wl,-shared
-            -Wl,-soname,lib${_alias}.so -Wl,-z,now
-            -o ${_alias_output} ${CMAKE_CURRENT_SOURCE_DIR}/src/compat/lib${_alias}_alias.c
-    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/compat/lib${_alias}_alias.c
-    COMMENT "Linking lib${_alias}.so")
-  add_custom_target(astia_lib${_alias}_shared ALL DEPENDS ${_alias_output})
-  install(FILES ${_alias_output} DESTINATION ${CMAKE_INSTALL_LIBDIR})
-endforeach()
+    OUTPUT ${ASTIA_LIBC_SHARED_OUTPUT}
+    COMMAND ${CMAKE_C_COMPILER} -nostdlib -Wl,-shared -Wl,-soname,libc.so
+            -Wl,-z,now -o ${ASTIA_LIBC_SHARED_OUTPUT}
+            -Wl,--whole-archive $<TARGET_FILE:astia_libc_shared_objects>
+            -Wl,--no-whole-archive ${ASTIA_LIBC_SHARED_BUILTINS}
+    DEPENDS $<TARGET_FILE:astia_libc_shared_objects>
+    COMMAND_EXPAND_LISTS
+    COMMENT "Linking libc.so")
+  add_custom_target(astia_libc_shared ALL DEPENDS ${ASTIA_LIBC_SHARED_OUTPUT})
+
+  # libm.so and libpthread.so are link targets, not second implementations: the
+  # code stays in libc.so, so a process cannot end up with two pthread states.
+  # Every normal orbit links libc anyway, and these DSOs just let the GCC driver's
+  # -lm / -lpthread probes and link lines succeed.
+  foreach(_alias m pthread)
+    set(_alias_output ${CMAKE_CURRENT_BINARY_DIR}/lib${_alias}.so)
+    add_custom_command(
+      OUTPUT ${_alias_output}
+      COMMAND ${CMAKE_C_COMPILER} -nostdlib -fPIC -Wl,-shared
+              -Wl,-soname,lib${_alias}.so -Wl,-z,now
+              -o ${_alias_output} ${CMAKE_CURRENT_SOURCE_DIR}/src/compat/lib${_alias}_alias.c
+      DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/compat/lib${_alias}_alias.c
+      COMMENT "Linking lib${_alias}.so")
+    add_custom_target(astia_lib${_alias}_shared ALL DEPENDS ${_alias_output})
+    install(FILES ${_alias_output} DESTINATION ${CMAKE_INSTALL_LIBDIR})
+  endforeach()
+
+endif ()
 
 # GCC's link spec turns -g into -lg (the debugging libc alias).  An empty
 # archive is enough because -lc supplies every symbol.
@@ -193,7 +199,9 @@ set_source_files_properties(src/string/wchar.c PROPERTIES
 )
 
 install(TARGETS astia_libc ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
-install(FILES ${ASTIA_LIBC_SHARED_OUTPUT} DESTINATION ${CMAKE_INSTALL_LIBDIR})
+if (NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
+  install(FILES ${ASTIA_LIBC_SHARED_OUTPUT} DESTINATION ${CMAKE_INSTALL_LIBDIR})
+endif ()
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
 # astia/version.h describes the kernel/operating system, not this library.
