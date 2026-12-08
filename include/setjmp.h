@@ -4,6 +4,19 @@
 extern "C" {
 #endif
 
+#if defined(__aarch64__)
+/* x19-x28, x29, x30, sp and the longjmp value. */
+typedef unsigned long jmp_buf[16];
+
+#define __ASTIA_JMP_BUF_VALUE_SLOT 15
+
+int __astia_setjmp_aarch64(jmp_buf environment);
+
+#define setjmp(environment)                                                            \
+    (__astia_setjmp_aarch64(environment)                                               \
+         ? (int) ((volatile unsigned long*) (environment))[__ASTIA_JMP_BUF_VALUE_SLOT] \
+         : 0)
+#else
 typedef unsigned long jmp_buf[8];
 
 #define __ASTIA_JMP_BUF_VALUE_SLOT 7
@@ -12,6 +25,7 @@ typedef unsigned long jmp_buf[8];
     (__builtin_setjmp((void**) (void*) (environment))                                  \
          ? (int) ((volatile unsigned long*) (environment))[__ASTIA_JMP_BUF_VALUE_SLOT] \
          : 0)
+#endif
 void longjmp(jmp_buf environment, int value) __attribute__((noreturn));
 
 /* POSIX variants that never save the signal mask.  Astia's setjmp does not

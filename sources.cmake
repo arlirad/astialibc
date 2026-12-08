@@ -80,6 +80,13 @@ set(ASTIA_LIBC_CORE_SOURCES
   src/time/times.c
 )
 
+# AArch64 bring-up: the long-double math port is x87 assembly.  It is excluded
+# from the first cross build; programs that need it wait for the AArch64
+# implementations.
+if (CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
+    list(REMOVE_ITEM ASTIA_LIBC_CORE_SOURCES src/math/math.c)
+endif ()
+
 # The archive keeps the Astia-side AIO port; the host tests link their own
 # backend in front of the archive instead.
 set(ASTIA_LIBC_ARCHIVE_EXTRA_SOURCES
