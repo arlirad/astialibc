@@ -80,6 +80,7 @@ double        nextafter(double left, double right);
 double        modf(double value, double* integer);
 int           ilogb(double value);
 double        scalbn(double value, int exponent);
+double        scalbln(double value, long int exponent);
 double        nan(const char* tag);
 
 float fabsf(float value);

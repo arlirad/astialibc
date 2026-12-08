@@ -1645,6 +1645,10 @@ double nearbyint(double value) {
     return rint(value);
 }
 
+double scalbln(double value, long int exponent) {
+    return d_ldexp(value, (int) exponent);
+}
+
 double fmod(double numerator, double denominator) {
     return d_fmod(numerator, denominator);
 }
