@@ -13,8 +13,8 @@ _start:
     add     x2, x1, x0, lsl #3  // &argv[argc] (the NULL terminator)
     add     x2, x2, #8          // envp
 
-    adrp    x3, environ
-    add     x3, x3, :lo12:environ
+    adrp    x3, :got:environ
+    ldr     x3, [x3, :got_lo12:environ]
     str     x2, [x3]            // POSIX libc global environment pointer
 
     // The kernel hands over a 16-byte aligned startup frame.
