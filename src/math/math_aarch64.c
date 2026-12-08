@@ -11,33 +11,43 @@
 double fabs(double value) {
     return __builtin_fabs(value);
 }
+
 double floor(double value) {
     return __builtin_floor(value);
 }
+
 double ceil(double value) {
     return __builtin_ceil(value);
 }
+
 double trunc(double value) {
     return __builtin_trunc(value);
 }
+
 double round(double value) {
     return __builtin_round(value);
 }
+
 double rint(double value) {
     return __builtin_rint(value);
 }
+
 double nearbyint(double value) {
     return __builtin_nearbyint(value);
 }
+
 double sqrt(double value) {
     return __builtin_sqrt(value);
 }
+
 double copysign(double magnitude, double sign) {
     return __builtin_copysign(magnitude, sign);
 }
+
 double fmin(double left, double right) {
     return __builtin_fmin(left, right);
 }
+
 double fmax(double left, double right) {
     return __builtin_fmax(left, right);
 }
@@ -45,12 +55,15 @@ double fmax(double left, double right) {
 long int lround(double value) {
     return (long int) __builtin_round(value);
 }
+
 long long int llround(double value) {
     return (long long int) __builtin_round(value);
 }
+
 long int lrint(double value) {
     return (long int) __builtin_rint(value);
 }
+
 long long int llrint(double value) {
     return (long long int) __builtin_rint(value);
 }
@@ -74,11 +87,13 @@ double remainder(double numerator, double denominator) {
 double ldexp(double value, int exponent) {
     while (exponent > 0) {
         value *= 2.0;
+
         --exponent;
     }
 
     while (exponent < 0) {
         value *= 0.5;
+
         ++exponent;
     }
 
@@ -88,6 +103,7 @@ double ldexp(double value, int exponent) {
 double scalbn(double value, int exponent) {
     return ldexp(value, exponent);
 }
+
 double scalbln(double value, long int exponent) {
     return ldexp(value, (int) exponent);
 }
@@ -104,11 +120,13 @@ double frexp(double value, int* exponent) {
 
     while (__builtin_fabs(value) >= 1.0) {
         value *= 0.5;
+
         ++e;
     }
 
     while (__builtin_fabs(value) < 0.5) {
         value *= 2.0;
+
         --e;
     }
 
