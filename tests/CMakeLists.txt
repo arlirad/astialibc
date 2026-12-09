@@ -576,6 +576,21 @@ target_link_libraries(libc_pthread_mutex_test PRIVATE Threads::Threads)
 add_test(NAME libc_pthread_mutex_test COMMAND libc_pthread_mutex_test)
 set_tests_properties(libc_pthread_mutex_test PROPERTIES TIMEOUT 60)
 
+# The default stack size is what every program that does not tune the
+# attribute gets, so it has to fit real workloads, not just a trivial thread.
+add_executable(libc_pthread_stack_test process/pthread_stack_test.c
+  support/pthread_host.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/../src/process/pthread.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/../src/sys/errno.c)
+target_include_directories(libc_pthread_stack_test PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/../include
+  ${CMAKE_CURRENT_SOURCE_DIR}/../src
+  ${CMAKE_CURRENT_SOURCE_DIR}/../include)
+target_compile_options(libc_pthread_stack_test PRIVATE -fno-stack-protector)
+target_link_libraries(libc_pthread_stack_test PRIVATE Threads::Threads)
+add_test(NAME libc_pthread_stack_test COMMAND libc_pthread_stack_test)
+set_tests_properties(libc_pthread_stack_test PROPERTIES TIMEOUT 60)
+
 # pthread_once is the one pthread entry with no host stand-in: the shipping
 # translation unit is compiled straight into the test, so the once protocol
 # runs over a real futex and host pthreads are only the thread source.
