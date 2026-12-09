@@ -27,6 +27,15 @@ add_compile_options(-Wall -Wextra -pedantic)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/sources.cmake)
 
+# Architecture-owned translation units (math, setjmp, ...).
+add_subdirectory(src/arch)
+list(APPEND ASTIA_LIBC_CORE_SOURCES ${ASTIA_LIBC_ARCH_SOURCES})
+
+if (ASTIA_LIBC_ARCH_NO_BUILTIN_SOURCES)
+  set_source_files_properties(${ASTIA_LIBC_ARCH_NO_BUILTIN_SOURCES}
+    PROPERTIES COMPILE_OPTIONS "-fno-builtin")
+endif ()
+
 add_library(astia_libc_objects OBJECT ${ASTIA_LIBC_CORE_SOURCES})
 
 # Host test builds link their own file backend in front of the archive.  The
@@ -68,13 +77,9 @@ target_compile_options(astia_libc_shared_objects PRIVATE
 set_target_properties(astia_libc_shared_objects PROPERTIES
   POSITION_INDEPENDENT_CODE ON)
 
-# The DSO links run the compiler explicitly.  AArch64 needs the target and
-# lld; x86_64 keeps its existing bare-metal driver behavior.
-if (CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
-  set(_astia_dso_link_target -target ${CMAKE_C_COMPILER_TARGET} -fuse-ld=lld)
-else ()
-  set(_astia_dso_link_target)
-endif ()
+# The DSO links run the compiler explicitly with the architecture's
+# arguments (AArch64 needs the target and lld; x86_64 needs neither).
+set(_astia_dso_link_target ${ASTIA_LIBC_ARCH_LINK_TARGET})
 
 # The bare-metal driver for x86_64-unknown-elf drops -shared (and -pie), so
 # CMake's SHARED rule would silently run llvm-ar.  Link the DSO explicitly
@@ -193,9 +198,6 @@ set_source_files_properties(src/stdio/printf.c PROPERTIES
   COMPILE_OPTIONS "-fno-builtin"
 )
 set_source_files_properties(src/time/time.c PROPERTIES
-  COMPILE_OPTIONS "-fno-builtin"
-)
-set_source_files_properties(src/math/math.c PROPERTIES
   COMPILE_OPTIONS "-fno-builtin"
 )
 set_source_files_properties(src/string/wchar.c PROPERTIES
