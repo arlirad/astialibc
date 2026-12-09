@@ -12,6 +12,7 @@ static int fails;
 static void check(int ok, const char* what) {
     if (!ok) {
         printf("FAIL %s\n", what);
+
         fails = 1;
     }
 }

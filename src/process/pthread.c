@@ -34,7 +34,8 @@ enum {
     pthread_key_index_bits = 8,
     pthread_key_index_mask = (1u << pthread_key_index_bits) - 1,
     pthread_key_generation_max =
-        (1u << (sizeof(pthread_key_t) * 8 - pthread_key_index_bits)) - 1,
+            (1u << (sizeof(pthread_key_t) * 8 - pthread_key_index_bits)) -
+        1,
 };
 
 struct pthread_key_slot {
@@ -158,7 +159,7 @@ static void pthread_thread_exit(void* result) {
 }
 
 static void pthread_start_trampoline(void* function_value, void* argument) {
-    void* (*function)(void*) = (void* (*) (void*) ) function_value;
+    void* (*function)(void*) = (void* (*)(void*) ) function_value;
 
     pthread_thread_exit(function(argument));
 }
