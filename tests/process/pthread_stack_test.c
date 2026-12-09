@@ -5,7 +5,6 @@
  * object is the documented source of the default, so check it directly.
  */
 #include <pthread.h>
-
 #include <stdio.h>
 
 static int fails;
