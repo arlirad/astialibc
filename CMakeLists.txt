@@ -204,8 +204,7 @@ set_source_files_properties(src/string/wchar.c PROPERTIES
 
 install(TARGETS astia_libc ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(FILES ${ASTIA_LIBC_SHARED_OUTPUT} DESTINATION ${CMAKE_INSTALL_LIBDIR})
-install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
-        PATTERN "features.h" EXCLUDE)
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
 # astia/version.h describes the kernel/operating system, not this library.
 # It is owned by the kernel headers: the integration tree installs the

@@ -90,13 +90,6 @@ int           ilogb(double value);
 double        scalbn(double value, int exponent);
 double        scalbln(double value, long int exponent);
 
-/* Bessel functions. */
-double j0(double value);
-double j1(double value);
-double jn(int order, double value);
-double y0(double value);
-double y1(double value);
-double yn(int order, double value);
 double nan(const char* tag);
 
 float fabsf(float value);
