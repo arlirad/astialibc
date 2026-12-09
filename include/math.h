@@ -1,7 +1,5 @@
 #pragma once
 
-#include <features.h>
-
 /* Both supported targets evaluate float and double in their own type. */
 typedef double double_t;
 typedef float  float_t;

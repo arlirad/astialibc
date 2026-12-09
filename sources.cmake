@@ -114,7 +114,6 @@ if (CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
         third_party/musl-math/cos.c
         third_party/musl-math/cosh.c
         third_party/musl-math/exp.c
-        third_party/musl-math/exp10.c
         third_party/musl-math/exp2.c
         third_party/musl-math/exp_data.c
         third_party/musl-math/expm1.c
