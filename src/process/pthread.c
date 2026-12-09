@@ -17,7 +17,7 @@ typedef struct astia_thread_stack_info {
 } astia_thread_stack_info;
 
 enum {
-    default_stack_size  = 64 * 1024,
+    default_stack_size  = 8 * 1024 * 1024,
     minimum_stack_size  = PTHREAD_STACK_MIN,
     page_size           = 4096,
     page_alignment_mask = page_size - 1,
