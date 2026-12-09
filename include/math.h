@@ -1,5 +1,12 @@
 #pragma once
 
+/* Both supported targets evaluate float and double in their own type. */
+typedef double double_t;
+typedef float  float_t;
+
+#define FP_ILOGB0 (-2147483647 - 1)
+#define FP_ILOGBNAN 2147483647
+
 #define HUGE_VAL (__builtin_inf())
 #define INFINITY (__builtin_inf())
 #define HUGE_VALF (__builtin_inff())
@@ -76,12 +83,21 @@ double        hypot(double left, double right);
 double        fdim(double left, double right);
 double        fma(double x, double y, double z);
 double        remainder(double left, double right);
+double        remquo(double left, double right, int* quotient);
 double        nextafter(double left, double right);
 double        modf(double value, double* integer);
 int           ilogb(double value);
 double        scalbn(double value, int exponent);
 double        scalbln(double value, long int exponent);
-double        nan(const char* tag);
+
+/* Bessel functions. */
+double j0(double value);
+double j1(double value);
+double jn(int order, double value);
+double y0(double value);
+double y1(double value);
+double yn(int order, double value);
+double nan(const char* tag);
 
 float fabsf(float value);
 float floorf(float value);
