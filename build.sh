@@ -14,13 +14,13 @@ arch=${ASTIA_ARCH:-x86_64}
 case "$arch" in
     x86_64)
         toolchain=astia-x86_64-clang.cmake
-        crt0=crt0.S
+        crt0=src/arch/x86_64/crt0.S
         target=${ASTIA_TARGET:-x86_64-unknown-elf}
         arch_flags=-mno-red-zone
         ;;
     aarch64)
         toolchain=astia-aarch64-clang.cmake
-        crt0=crt0_aarch64.S
+        crt0=src/arch/aarch64/crt0.S
         target=${ASTIA_TARGET:-aarch64-unknown-elf}
         arch_flags=-mno-outline-atomics
         ;;

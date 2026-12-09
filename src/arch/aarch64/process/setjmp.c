@@ -1,7 +1,5 @@
 #include <setjmp.h>
 
-#if defined(__aarch64__)
-
 /* AAPCS64 callee-saved state: x19-x28, x29, x30 and sp.  The compiler has no
  * __builtin_setjmp for AArch64, so the port owns the primitive. */
 __attribute__((naked)) int __astia_setjmp_aarch64(jmp_buf environment) {
@@ -37,14 +35,3 @@ void longjmp(jmp_buf environment, int value) {
 
     astia_longjmp_aarch64(environment, value != 0 ? value : 1);
 }
-
-#else
-
-void longjmp(jmp_buf environment, int value) {
-    ((volatile unsigned long*) environment)[__ASTIA_JMP_BUF_VALUE_SLOT] =
-        (unsigned long) (value != 0 ? value : 1);
-
-    __builtin_longjmp((void**) (void*) environment, 1);
-}
-
-#endif
