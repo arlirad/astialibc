@@ -1,0 +1,12 @@
+Double-precision math functions imported from musl 1.2.5
+(https://musl.libc.org), the Arm-optimized exp/log/pow sources and the
+remaining fdlibm-derived files.
+
+musl is licensed under the MIT license; the copyright notices are kept in
+each source file.  The local changes are limited to libm.h (feature macros
+that musl's <features.h> would supply), the endian/visibility headers and
+the sources.cmake list.  The directory sits under third_party/, which the
+C/C++ style check skips as vendored code.
+
+float and long double variants are not imported: the Astia AArch64 port
+only needs the double API so far.
