@@ -99,7 +99,7 @@ double jn(int order, double value);
 double y0(double value);
 double y1(double value);
 double yn(int order, double value);
-double        nan(const char* tag);
+double nan(const char* tag);
 
 float fabsf(float value);
 float floorf(float value);

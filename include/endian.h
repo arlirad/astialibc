@@ -19,8 +19,7 @@ static inline uint16_t __bswap16(uint16_t value) {
 }
 
 static inline uint32_t __bswap32(uint32_t value) {
-    return value >> 24 | (value >> 8 & 0xff00u) | (value << 8 & 0xff0000u) |
-           value << 24;
+    return value >> 24 | (value >> 8 & 0xff00u) | (value << 8 & 0xff0000u) | value << 24;
 }
 
 static inline uint64_t __bswap64(uint64_t value) {

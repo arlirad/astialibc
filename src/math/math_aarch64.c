@@ -7,8 +7,14 @@
  */
 #include <math.h>
 
-double nearbyint(double value) { return __builtin_nearbyint(value); }
+double nearbyint(double value) {
+    return __builtin_nearbyint(value);
+}
 
-double fma(double x, double y, double z) { return __builtin_fma(x, y, z); }
+double fma(double x, double y, double z) {
+    return __builtin_fma(x, y, z);
+}
 
-long int lrint(double value) { return (long int) __builtin_rint(value); }
+long int lrint(double value) {
+    return (long int) __builtin_rint(value);
+}
