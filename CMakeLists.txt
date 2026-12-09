@@ -31,6 +31,8 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/sources.cmake)
 add_subdirectory(src/arch)
 list(APPEND ASTIA_LIBC_CORE_SOURCES ${ASTIA_LIBC_ARCH_SOURCES})
 
+include_directories(${ASTIA_LIBC_ARCH_INCLUDE_DIR})
+
 if (ASTIA_LIBC_ARCH_NO_BUILTIN_SOURCES)
   set_source_files_properties(${ASTIA_LIBC_ARCH_NO_BUILTIN_SOURCES}
     PROPERTIES COMPILE_OPTIONS "-fno-builtin")
@@ -207,6 +209,8 @@ set_source_files_properties(src/string/wchar.c PROPERTIES
 install(TARGETS astia_libc ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(FILES ${ASTIA_LIBC_SHARED_OUTPUT} DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+# The selected architecture's headers overlay the shared ones.
+install(DIRECTORY ${ASTIA_LIBC_ARCH_INCLUDE_DIR}/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
 # astia/version.h describes the kernel/operating system, not this library.
 # It is owned by the kernel headers: the integration tree installs the
