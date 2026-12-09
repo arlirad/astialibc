@@ -10,11 +10,12 @@
 /*
  * astia libc — allocator v1
  *
- * A first-fit free list with boundary tags over one static arena, extended
- * on demand with anonymous mappings.  Small allocations come from the BSS
- * arena; when no free block fits, a fresh mmap chunk joins the same
- * first-fit list, so compiler-sized workloads are not capped by the static
- * block.  Nothing here uses brk.
+ * A first-fit free list with boundary tags over a small static bootstrap
+ * block extended with anonymous mappings.  The bootstrap keeps the allocator
+ * usable when mmap is not (early boot, host tests); as soon as a request does
+ * not fit, a fresh mmap chunk joins the same first-fit list, so the BSS cost
+ * stays at one page-scale block instead of the whole heap.  Nothing here uses
+ * brk.
  *
  * Layout: every block is [header | payload].  Headers carry the block
  * size and are linked to their *address* neighbours (prev/next), which
@@ -32,7 +33,7 @@
  * lock holder re-enters the recursive path and must not touch the arena.
  */
 
-#define ARENA_SIZE (1u << 22) /* 4 MiB of BSS: costs no file space */
+#define BOOTSTRAP_SIZE (256u * 1024)
 #define ALIGN_MIN 16u
 #define ALIGN_UP(x) (((x) + (size_t) (ALIGN_MIN - 1)) & ~(size_t) (ALIGN_MIN - 1))
 
@@ -57,12 +58,11 @@ struct aligned_meta {
 _Static_assert(HDR % ALIGN_MIN == 0, "header must keep payloads aligned");
 _Static_assert(HDR >= sizeof(struct aligned_meta),
                "allocation metadata probe must fit in the block header");
-_Static_assert(ARENA_SIZE > HDR + ALIGN_MIN, "arena must hold one block");
 
-static _Alignas(ALIGN_MIN) unsigned char arena[ARENA_SIZE];
+static _Alignas(ALIGN_MIN) unsigned char bootstrap[BOOTSTRAP_SIZE];
 
 static struct blk* free_list; /* first fit, newest at the head */
-static int         arena_ready;
+static int         bootstrap_ready;
 
 static uintptr_t                  arena_lock_owner;
 static _Thread_local unsigned int arena_lock_depth;
@@ -132,19 +132,6 @@ static int aligned_unwrap(void* ptr, void** base, size_t* alignment) {
         *alignment = meta.alignment;
 
     return 1;
-}
-
-static void arena_init(void) {
-    struct blk* b = (struct blk*) (void*) arena;
-
-    b->size     = ARENA_SIZE - HDR;
-    b->free     = 1;
-    b->prev     = NULL;
-    b->next     = NULL;
-    b->fd       = NULL;
-    b->bk       = NULL;
-    free_list   = b;
-    arena_ready = 1;
 }
 
 static void list_unlink(struct blk* b) {
@@ -237,6 +224,21 @@ static void release(struct blk* b) {
     list_insert(b); /* b survives on its own */
 }
 
+/* Publish the static bootstrap block on the first allocation. */
+static void bootstrap_init(void) {
+    struct blk* b = (struct blk*) (void*) bootstrap;
+
+    b->size = BOOTSTRAP_SIZE - HDR;
+    b->free = 1;
+    b->prev = NULL;
+    b->next = NULL;
+    b->fd   = NULL;
+    b->bk   = NULL;
+
+    free_list       = b;
+    bootstrap_ready = 1;
+}
+
 /* Extend the arena with a fresh anonymous mapping.  The mapping carries a
  * sentinel block at each end so release() cannot coalesce across chunk
  * boundaries.  Chunks are never returned: freed blocks are reused from the
@@ -260,8 +262,10 @@ static struct blk* arena_extend(size_t need) {
 
     if (span < (1u << 20))
         span = 1u << 20;
+
     if (span > (size_t) -1 - (page - 1))
         return NULL;
+
     span = (span + page - 1) & ~(page - 1);
 
     memory = mmap(NULL, span, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
@@ -306,15 +310,15 @@ static void* arena_alloc(size_t size) {
 
     size_t need;
 
-    if (!arena_ready)
-        arena_init();
-
     if (size > (size_t) -1 - HDR - ALIGN_MIN)
         return NULL;
 
     need = ALIGN_UP(size);
     if (need == 0)
         need = ALIGN_MIN; /* malloc(0): a distinct minimum block */
+
+    if (!bootstrap_ready)
+        bootstrap_init();
 
     for (b = free_list; b != NULL; b = b->fd) {
         if (b->size >= need)

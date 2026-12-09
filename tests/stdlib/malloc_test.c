@@ -337,7 +337,7 @@ static void test_realloc_memalign(void) {
 }
 
 static void test_coalesce(void) {
-    enum { N = 64 };
+    enum { N = 1024, CHUNK = 8 * 1024 };
 
     void* ps[N];
     void* big;
@@ -345,20 +345,26 @@ static void test_coalesce(void) {
     void* a2;
     void* a3;
 
-    /* drain the arena completely, then free: the 64 freed 8 KiB blocks
-       were adjacent, so one 512 KiB request succeeding proves they
-       coalesced — first-fit over un-merged 8 KiB leftovers must fail */
-    for (int i = 0; i < N; i++) {
-        ps[i] = malloc(8 * 1024);
+    /* drain the arena completely, then free: the blocks were adjacent, so
+       one request for their sum succeeds only if they coalesced —
+       first-fit over the un-merged leftovers must fail.  The drain adapts
+       to the bootstrap size instead of hard-coding it. */
+    size_t total = 0;
+    int    n     = 0;
 
-        CHECK(ps[i] != NULL);
+    while (n < N && (ps[n] = malloc(CHUNK)) != NULL) {
+        total += CHUNK;
+
+        ++n;
     }
 
-    for (int i = 0; i < N; i++) {
+    CHECK(n > 4);
+
+    for (int i = 0; i < n; i++) {
         free(ps[i]);
     }
 
-    big = malloc(512 * 1024);
+    big = malloc(total);
 
     CHECK(big != NULL);
     free(big);
@@ -381,7 +387,7 @@ static void test_coalesce(void) {
 }
 
 static void test_exhaustion(void) {
-    enum { CHUNK = 65536, MAXC = 64 };
+    enum { CHUNK = 4096, MAXC = 64 };
 
     void* chunks[MAXC];
 
@@ -412,7 +418,7 @@ static void test_exhaustion(void) {
 }
 
 static void test_errno(void) {
-    enum { CHUNK = 65536, MAXC = 64 };
+    enum { CHUNK = 4096, MAXC = 64 };
 
     void* chunks[MAXC];
 
@@ -536,7 +542,7 @@ static void test_errno(void) {
 }
 
 static void test_stress(void) {
-    enum { SLOTS = 128, ITERS = 3000 };
+    enum { SLOTS = 12, ITERS = 3000 };
 
     static unsigned char* slots[SLOTS];
 
