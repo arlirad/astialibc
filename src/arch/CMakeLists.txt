@@ -14,6 +14,7 @@ endif ()
 
 foreach(_astia_arch_variable
         ASTIA_LIBC_ARCH_SOURCES
+        ASTIA_LIBC_ARCH_INCLUDE_DIR
         ASTIA_LIBC_ARCH_CRT0
         ASTIA_LIBC_ARCH_LINK_TARGET
         ASTIA_LIBC_ARCH_NO_BUILTIN_SOURCES)

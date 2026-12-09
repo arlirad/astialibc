@@ -2,6 +2,7 @@
 #include <astia/api/syscalls.h>
 
 #include "internal/process_port.h"
+#include "internal/signal_arch.h"
 
 #include <errno.h>
 #include <signal.h>
@@ -54,23 +55,6 @@ static void astia_signal_dispatch(int signal_number, siginfo_t* info, void* cont
         ((sighandler_t) handler)(signal_number);
 
     --__astia_signal_handler_depth;
-}
-
-__attribute__((noreturn, naked, visibility("hidden"))) void
-astia_signal_trampoline(void) {
-#if defined(__aarch64__)
-    /* The kernel enters the restorer with SP = context - 8 (the slot holding
-       this address), so the sigreturn context is the word above SP. */
-    __asm__("add x0, sp, #8\n"
-            "mov x8, #29\n"
-            "svc #0\n"
-            "brk #0");
-#else
-    __asm__ volatile("leaq (%rsp), %rdi\n"
-                     "movl $29, %eax\n"
-                     "syscall\n"
-                     "ud2\n");
-#endif
 }
 
 int sigemptyset(sigset_t* set) {

@@ -489,7 +489,8 @@ add_test(NAME libc_signal_api_test COMMAND libc_signal_api_test)
 
 add_executable(libc_raise_test process/raise_test.c
   ${CMAKE_CURRENT_SOURCE_DIR}/../src/process/signal.c
-  ${CMAKE_CURRENT_SOURCE_DIR}/../src/sys/errno.c)
+  ${CMAKE_CURRENT_SOURCE_DIR}/../src/sys/errno.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/support/signal_trampoline_host.c)
 target_include_directories(libc_raise_test PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../include
   ${CMAKE_CURRENT_SOURCE_DIR}/../src
@@ -502,7 +503,8 @@ add_test(NAME libc_raise_test COMMAND libc_raise_test)
 # process seam and checks the decision the backend makes.
 add_executable(libc_pipe_signal_test io/pipe_signal_test.c
   ${CMAKE_CURRENT_SOURCE_DIR}/../src/process/signal.c
-  ${CMAKE_CURRENT_SOURCE_DIR}/../src/sys/errno.c)
+  ${CMAKE_CURRENT_SOURCE_DIR}/../src/sys/errno.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/support/signal_trampoline_host.c)
 target_include_directories(libc_pipe_signal_test PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../include
   ${CMAKE_CURRENT_SOURCE_DIR}/../src
@@ -517,7 +519,8 @@ add_test(NAME libc_pipe_signal_test COMMAND libc_pipe_signal_test)
 # The shipping translation unit runs directly, so TSan can check it too.
 add_executable(libc_signal_cache_test process/signal_cache_test.c
   ${CMAKE_CURRENT_SOURCE_DIR}/../src/process/signal.c
-  ${CMAKE_CURRENT_SOURCE_DIR}/../src/sys/errno.c)
+  ${CMAKE_CURRENT_SOURCE_DIR}/../src/sys/errno.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/support/signal_trampoline_host.c)
 target_include_directories(libc_signal_cache_test PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../include
   ${CMAKE_CURRENT_SOURCE_DIR}/../src
@@ -539,7 +542,8 @@ set_tests_properties(libc_signal_cache_test PROPERTIES TIMEOUT 120)
 # shipping dispatcher with both plain and SA_SIGINFO conventions.
 add_executable(libc_signal_handler_pointer_test process/signal_handler_pointer_test.c
   ${CMAKE_CURRENT_SOURCE_DIR}/../src/process/signal.c
-  ${CMAKE_CURRENT_SOURCE_DIR}/../src/sys/errno.c)
+  ${CMAKE_CURRENT_SOURCE_DIR}/../src/sys/errno.c
+  ${CMAKE_CURRENT_SOURCE_DIR}/support/signal_trampoline_host.c)
 target_include_directories(libc_signal_handler_pointer_test PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/../include
   ${CMAKE_CURRENT_SOURCE_DIR}/../src
