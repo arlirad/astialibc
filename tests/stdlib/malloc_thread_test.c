@@ -18,11 +18,11 @@
 
 enum {
     worker_count      = 8,
-    worker_slots      = 4,
+    worker_slots      = 2,
     worker_iterations = 4000,
-    block_size_max    = 4096,
-    fork_blocks       = 16,
-    fork_extra_blocks = 32,
+    block_size_max    = 512,
+    fork_blocks       = 8,
+    fork_extra_blocks = 16,
 };
 
 struct allocation {
