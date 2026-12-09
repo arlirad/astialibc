@@ -87,7 +87,9 @@ if (CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
     list(REMOVE_ITEM ASTIA_LIBC_CORE_SOURCES src/math/math.c)
     list(APPEND ASTIA_LIBC_CORE_SOURCES
         src/math/math_aarch64.c
+        third_party/musl-math/ceil.c
         third_party/musl-math/__cos.c
+        third_party/musl-math/erf.c
         third_party/musl-math/__expo2.c
         third_party/musl-math/__fpclassify.c
         third_party/musl-math/__math_divzero.c
@@ -143,6 +145,7 @@ if (CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
         third_party/musl-math/logb.c
         third_party/musl-math/nan.c
         third_party/musl-math/nextafter.c
+        third_party/musl-math/modf.c
         third_party/musl-math/nexttoward.c
         third_party/musl-math/pow.c
         third_party/musl-math/pow_data.c
