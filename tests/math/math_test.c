@@ -258,6 +258,9 @@ static void test_float(void) {
     if (!close_float("acoshf", 0, acoshf(two), 1.3169578f, 1e-6f))
         failures++;
 
+    if (!close_float("log2f", 0, log2f(8.0f), 3.0f, 1e-6f))
+        failures++;
+
     if (floorf(-1.5f) != -2.0f || powf(2.0f, 3.0f) != 8.0f || ldexpf(0.5f, 3) != 4.0f)
         printf("float exact functions failed\n");
 }
@@ -273,6 +276,9 @@ static void test_long_double(void) {
         failures++;
 
     if (!close_long_double("sqrtl", 0, sqrtl(two), 1.4142135623730950488L, 1e-15L))
+        failures++;
+
+    if (!close_long_double("log2l", 0, log2l(8.0L), 3.0L, 1e-15L))
         failures++;
 
     if (floorl(-1.5L) != -2.0L || powl(2.0L, 10.0L) != 1024.0L ||

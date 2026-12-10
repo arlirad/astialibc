@@ -160,6 +160,7 @@ long double   cosl(long double value);
 long double   tanl(long double value);
 long double   expl(long double value);
 long double   logl(long double value);
+long double   log2l(long double value);
 long double   powl(long double base, long double exponent);
 long double   ldexpl(long double value, int exponent);
 long double   frexpl(long double value, int* exponent);

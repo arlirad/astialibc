@@ -709,6 +709,16 @@ double log2(double value) {
     return (double) exponent + a64_log_kernel(mantissa) * A64_INV_LN2;
 }
 
+float log2f(float value) {
+    return (float) log2((double) value);
+}
+
+/* This port has no native long-double math: the value is computed in double
+   precision and widened, so log2l is only as exact as log2. */
+long double log2l(long double value) {
+    return (long double) log2((double) value);
+}
+
 double log10(double value) {
     double mantissa = 0.0;
     int    exponent = 0;

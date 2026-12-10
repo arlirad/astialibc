@@ -2007,6 +2007,10 @@ long double logl(long double value) {
     return ld_log(value);
 }
 
+long double log2l(long double value) {
+    return ld_log2(value);
+}
+
 long double powl(long double base, long double exponent) {
     long double result;
 
