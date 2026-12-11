@@ -930,6 +930,15 @@ long __astia_fio_readdir(int fd, uint64_t index, astia_dirent* out) {
                     ASTIA_AIO_READDIR_FD, 0);
 }
 
+long __astia_fio_readdir_batch(int fd, uint64_t index, astia_dirent* out,
+                               uint32_t count) {
+    if (out == NULL || count == 0 || count > UINT32_MAX / sizeof *out)
+        return -EINVAL;
+
+    return transact(OP_READDIR, fd, index, out, count * (uint32_t) sizeof *out,
+                    ASTIA_AIO_READDIR_FD | ASTIA_AIO_READDIR_BATCH, 0);
+}
+
 __attribute__((weak)) long __astia_fio_ioctl(int fd, uint64_t request, void* arg,
                                              size_t length) {
     if (length > UINT32_MAX)
