@@ -6,10 +6,17 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* One batched ring operation fills this many entries; readdir() serves them
+   from memory instead of paying a full AIO transaction per entry. */
+#define ASTIA_DIR_BATCH_ENTRIES 32
+
 struct astia_dir {
     int           fd;
     unsigned long index;
     struct dirent entry;
+    astia_dirent  batch[ASTIA_DIR_BATCH_ENTRIES];
+    unsigned int  batch_count;
+    unsigned int  batch_index;
 };
 
 DIR* opendir(const char* path) {
@@ -39,8 +46,10 @@ DIR* opendir(const char* path) {
         return 0;
     }
 
-    directory->fd    = (int) fd;
-    directory->index = 0;
+    directory->fd          = (int) fd;
+    directory->index       = 0;
+    directory->batch_count = 0;
+    directory->batch_index = 0;
 
     return directory;
 }
@@ -65,8 +74,10 @@ DIR* fdopendir(int fd) {
         return 0;
     }
 
-    directory->fd    = fd;
-    directory->index = 0;
+    directory->fd          = fd;
+    directory->index       = 0;
+    directory->batch_count = 0;
+    directory->batch_index = 0;
 
     return (DIR*) directory;
 }
@@ -84,7 +95,7 @@ int dirfd(DIR* handle) {
 
 struct dirent* readdir(DIR* handle) {
     struct astia_dir* directory = (struct astia_dir*) handle;
-    astia_dirent      result;
+    astia_dirent*     result;
 
     long rc;
 
@@ -94,25 +105,32 @@ struct dirent* readdir(DIR* handle) {
         return 0;
     }
 
-    rc = __astia_fio_readdir(directory->fd, directory->index, &result);
-    if (rc == 0)
-        return 0;
+    if (directory->batch_index >= directory->batch_count) {
+        rc = __astia_fio_readdir_batch(directory->fd, directory->index, directory->batch,
+                                       ASTIA_DIR_BATCH_ENTRIES);
+        if (rc == 0)
+            return 0;
 
-    if (rc < 0) {
-        errno = (int) -rc;
+        if (rc < 0) {
+            errno = (int) -rc;
 
-        return 0;
+            return 0;
+        }
+
+        directory->index += (unsigned long) rc;
+        directory->batch_count = (unsigned int) rc;
+        directory->batch_index = 0;
     }
 
-    ++directory->index;
+    result = &directory->batch[directory->batch_index++];
 
-    directory->entry.d_ino    = (unsigned long) result.ino;
-    directory->entry.d_type   = (unsigned char) result.type;
-    directory->entry.d_reclen = (unsigned short) (result.namelen + 1);
+    directory->entry.d_ino    = (unsigned long) result->ino;
+    directory->entry.d_type   = (unsigned char) result->type;
+    directory->entry.d_reclen = (unsigned short) (result->namelen + 1);
 
-    memcpy(directory->entry.d_name, result.name, result.namelen);
+    memcpy(directory->entry.d_name, result->name, result->namelen);
 
-    directory->entry.d_name[result.namelen] = '\0';
+    directory->entry.d_name[result->namelen] = '\0';
 
     return &directory->entry;
 }
@@ -143,6 +161,9 @@ int closedir(DIR* handle) {
 
 void rewinddir(DIR* handle) {
     struct astia_dir* directory = (struct astia_dir*) handle;
-    if (directory != 0)
-        directory->index = 0;
+    if (directory != 0) {
+        directory->index       = 0;
+        directory->batch_count = 0;
+        directory->batch_index = 0;
+    }
 }

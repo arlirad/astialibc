@@ -559,6 +559,25 @@ long __astia_fio_readdir(int fd, uint64_t index, astia_dirent* out) {
     }
 }
 
+long __astia_fio_readdir_batch(int fd, uint64_t index, astia_dirent* out,
+                               uint32_t count) {
+    uint32_t written = 0;
+
+    if (out == NULL || count == 0)
+        return -EINVAL;
+
+    while (written < count) {
+        const long rc = __astia_fio_readdir(fd, index + written, &out[written]);
+
+        if (rc <= 0)
+            break;
+
+        ++written;
+    }
+
+    return (long) written;
+}
+
 static int host_is_tty(int fd) {
     unsigned char storage[256];
 

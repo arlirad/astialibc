@@ -138,6 +138,7 @@ long __astia_fio_symlink(const char* target, const char* path);
 long __astia_fio_readlink(const char* path, char* buffer, size_t capacity);
 long __astia_fio_readlinkat(int dirfd, const char* path, char* buffer, size_t capacity);
 long __astia_fio_readdir(int fd, uint64_t index, astia_dirent* out);
+long __astia_fio_readdir_batch(int fd, uint64_t index, astia_dirent* out, uint32_t count);
 long __astia_fio_ioctl(int fd, uint64_t request, void* arg, size_t length);
 long __astia_fio_pipe(int fds[2]);
 long __astia_fio_dup(int fd);
