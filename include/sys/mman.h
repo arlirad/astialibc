@@ -47,6 +47,16 @@ int   posix_madvise(void* addr, size_t len, int advice);
 int   shm_open(const char* name, int oflag, mode_t mode);
 int   shm_unlink(const char* name);
 
+/* Memory locking.  Astia never swaps pages out, so locking is trivially
+ * satisfied and these succeed. */
+#define MCL_CURRENT 1
+#define MCL_FUTURE 2
+
+int mlock(const void* address, size_t length);
+int mlockall(int flags);
+int munlock(const void* address, size_t length);
+int munlockall(void);
+
 #ifdef __cplusplus
 }
 #endif
