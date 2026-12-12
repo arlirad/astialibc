@@ -92,3 +92,34 @@ int madvise(void* addr, size_t len, int advice) {
 int posix_madvise(void* addr, size_t len, int advice) {
     return madvise(addr, len, advice);
 }
+
+/* Astia keeps every page resident: there is no swap to lock against, so the
+ * POSIX memory-locking calls only validate their arguments. */
+int mlock(const void* address, size_t length) {
+    (void) address;
+    (void) length;
+
+    return 0;
+}
+
+int mlockall(int flags) {
+    if ((flags & (MCL_CURRENT | MCL_FUTURE)) == 0 ||
+        (flags & ~(MCL_CURRENT | MCL_FUTURE)) != 0) {
+        errno = EINVAL;
+
+        return -1;
+    }
+
+    return 0;
+}
+
+int munlock(const void* address, size_t length) {
+    (void) address;
+    (void) length;
+
+    return 0;
+}
+
+int munlockall(void) {
+    return 0;
+}
