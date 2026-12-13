@@ -1,5 +1,7 @@
 #pragma once
 
+#include <sys/types.h>
+
 #include <stddef.h>
 
 #ifdef __cplusplus
@@ -102,6 +104,7 @@ enum {
 #define SO_OOBINLINE 10
 #define SO_LINGER 13
 #define SO_REUSEPORT 15
+#define SO_PEERCRED 17
 #define SO_RCVTIMEO 20
 #define SO_SNDTIMEO 21
 #define SO_ACCEPTCONN 30
@@ -109,6 +112,14 @@ enum {
 struct linger {
     int l_onoff;
     int l_linger;
+};
+
+/* Peer process credentials returned by getsockopt(SO_PEERCRED), captured when
+ * the connection was established.  Same layout as Linux's struct ucred. */
+struct ucred {
+    pid_t pid;
+    uid_t uid;
+    gid_t gid;
 };
 
 #define MSG_OOB 0x01

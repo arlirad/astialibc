@@ -416,6 +416,7 @@ enum {
     SO_KEEPALIVE   = 9,
     SO_LINGER      = 13,
     SO_REUSEPORT   = 15,
+    SO_PEERCRED    = 17,
     SO_RCVTIMEO    = 20,
     SO_SNDTIMEO    = 21,
     IPPROTO_TCP    = 6,
