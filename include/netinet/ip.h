@@ -49,11 +49,6 @@ struct ip {
 #define IP_HDRINCL 2
 #define IP_TOS 3
 #define IP_TTL 4
-#define IP_MULTICAST_IF 9
-#define IP_MULTICAST_TTL 10
-#define IP_MULTICAST_LOOP 11
-#define IP_ADD_MEMBERSHIP 12
-#define IP_DROP_MEMBERSHIP 13
 
 #ifdef __cplusplus
 }

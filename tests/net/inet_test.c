@@ -25,6 +25,8 @@ _Static_assert(offsetof(struct sockaddr_in6, sin6_addr) == 8,
                "sockaddr_in6 address offset");
 _Static_assert(sizeof(struct sockaddr_storage) == 128, "sockaddr_storage layout");
 _Static_assert(sizeof(struct in6_addr) == 16, "in6_addr layout");
+_Static_assert(sizeof(struct ip_mreq) == 8, "ip_mreq layout");
+_Static_assert(offsetof(struct ip_mreq, imr_interface) == 4, "ip_mreq interface offset");
 
 static void check_v4_text(void) {
     static const struct {
@@ -273,6 +275,9 @@ static void check_byte_order_and_macros(void) {
     CHECK(IN_CLASSB(0x80000001u));
     CHECK(IN_CLASSC(0xc0000201u));
     CHECK(IN_MULTICAST(0xe0000001u));
+
+    CHECK(IP_ADD_MEMBERSHIP == 35);
+    CHECK(IP_DROP_MEMBERSHIP == 36);
     CHECK(IN_LOOPBACK(0x7f000001u));
 }
 
