@@ -48,6 +48,7 @@ struct astia_memstream {
     char*   data;
     size_t  length; /* logical buffer length, excluding the terminating NUL */
     size_t  capacity;
+    int     fixed; /* fmemopen: caller-owned buffer, never reallocated */
 };
 
 struct astia_file {
@@ -155,6 +156,26 @@ static long mem_write(FILE* f, size_t off, const void* src, size_t n) {
     if (end < off || end == (size_t) -1)
         return -ENOMEM;
 
+    if (f->mem.fixed) {
+        /* A fixed buffer keeps a terminating NUL whenever it has room, so
+           the last byte is never handed to a write. */
+        size_t room = off < f->mem.capacity ? f->mem.capacity - off : 0;
+        size_t take = n < room ? n : room;
+
+        if (take == room && take > 0)
+            --take;
+
+        memcpy(f->mem.data + off, s, take);
+
+        if (off + take > f->mem.length)
+            f->mem.length = off + take;
+
+        if (f->mem.length < f->mem.capacity)
+            f->mem.data[f->mem.length] = '\0';
+
+        return (long) take;
+    }
+
     if (mem_reserve(f, end + 1) < 0)
         return -ENOMEM;
 
@@ -177,6 +198,9 @@ static long mem_write(FILE* f, size_t off, const void* src, size_t n) {
  * at data[length], and does not track the stream position: seeking back keeps
  * earlier bytes reported. */
 static int mem_publish(FILE* f) {
+    if (f->mem.fixed)
+        return 0;
+
     size_t pos = (size_t) f->pos;
 
     if (pos > f->mem.length) {
@@ -328,12 +352,28 @@ static void drop_read(FILE* f) {
     f->pushback_len = 0;
 }
 
+static long source_read(FILE* f, void* into, size_t length) {
+    if (f->kind != AF_MEM)
+        return __astia_fio_read(f->fd, (uint64_t) f->pos, into, length);
+
+    if ((size_t) f->pos >= f->mem.length)
+        return 0;
+
+    size_t take = f->mem.length - (size_t) f->pos;
+    if (take > length)
+        take = length;
+
+    memcpy(into, f->mem.data + f->pos, take);
+
+    return (long) take;
+}
+
 static size_t stream_read(FILE* f, void* dst, size_t n) {
     unsigned char* d = dst;
 
     size_t got = 0;
 
-    if (f->fd < 0 || !(f->io_flags & FIO_READ)) {
+    if ((f->kind == AF_FD && f->fd < 0) || !(f->io_flags & FIO_READ)) {
         errno = EBADF;
         f->state |= ST_ERR;
 
@@ -371,7 +411,7 @@ static size_t stream_read(FILE* f, void* dst, size_t n) {
             if (f->cap == 0 || n - got >= f->cap) {
                 /* big request (or unbuffered): read straight past the
                    buffer into the caller's memory */
-                r = __astia_fio_read(f->fd, (uint64_t) f->pos, d + got, io_cap(n - got));
+                r = source_read(f, d + got, io_cap(n - got));
                 if (r < 0) {
                     errno = (int) -r;
                     f->state |= ST_ERR;
@@ -391,7 +431,7 @@ static size_t stream_read(FILE* f, void* dst, size_t n) {
                 continue;
             }
 
-            r = __astia_fio_read(f->fd, (uint64_t) f->pos, f->buf, io_cap(f->cap));
+            r = source_read(f, f->buf, io_cap(f->cap));
             if (r < 0) {
                 errno = (int) -r;
                 f->state |= ST_ERR;
@@ -579,6 +619,51 @@ static FILE* alloc_stream(int fd, int flags, long init_pos) {
     return f;
 }
 
+FILE* fmemopen(void* buffer, size_t size, const char* mode) {
+    int flags;
+
+    if (buffer == NULL || mode == NULL || parse_mode(mode, &flags) < 0) {
+        errno = EINVAL;
+
+        return NULL;
+    }
+
+    FILE* f = malloc(sizeof *f);
+    if (f == NULL) {
+        errno = ENOMEM;
+
+        return NULL;
+    }
+
+    memset(f, 0, sizeof *f);
+
+    size_t length;
+
+    if (mode[0] == 'r')
+        length = size;
+    else if (mode[0] == 'a')
+        length = strnlen(buffer, size);
+    else
+        length = 0;
+
+    f->fd       = -1;
+    f->io_flags = flags & (FIO_READ | FIO_WRITE);
+    f->buf_mode = _IONBF;
+    f->heap     = 1;
+    f->kind     = AF_MEM;
+    f->pos      = mode[0] == 'a' ? (long) length : 0;
+
+    f->mem.data     = buffer;
+    f->mem.length   = length;
+    f->mem.capacity = size;
+    f->mem.fixed    = 1;
+
+    f->next = g_open;
+    g_open  = f;
+
+    return f;
+}
+
 FILE* open_memstream(char** bufp, size_t* sizep) {
     FILE* f;
     char* data;
@@ -635,6 +720,7 @@ FILE* open_memstream(char** bufp, size_t* sizep) {
     f->mem.data     = data;
     f->mem.length   = 0;
     f->mem.capacity = 1;
+    f->mem.fixed    = 0;
     f->next         = g_open;
     g_open          = f;
 

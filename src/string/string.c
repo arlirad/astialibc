@@ -382,6 +382,24 @@ char* strtok(char* s, const char* delim) {
     return s;
 }
 
+char* strsep(char** stringp, const char* delim) {
+    if (stringp == NULL || *stringp == NULL)
+        return NULL;
+
+    char* begin = *stringp;
+    char* end   = begin + strcspn(begin, delim);
+
+    if (*end != '\0') {
+        *end     = '\0';
+        *stringp = end + 1;
+    }
+    else {
+        *stringp = NULL;
+    }
+
+    return begin;
+}
+
 char* strdup(const char* s) {
     size_t len;
 

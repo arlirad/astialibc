@@ -55,6 +55,80 @@ int vfprintf(FILE* stream, const char* format, va_list ap) {
     return emit_formatted(stream, format, ap);
 }
 
+int vdprintf(int fd, const char* format, va_list ap) {
+    va_list measure;
+    va_list render;
+    char*   buf;
+
+    int len;
+    int done = 0;
+
+    if (format == NULL)
+        return EOF;
+
+    va_copy(measure, ap);
+
+    len = vsnprintf(NULL, 0, format, measure);
+
+    va_end(measure);
+
+    if (len < 0)
+        return EOF;
+
+    if (len == 0)
+        return 0;
+
+    buf = malloc((size_t) len + 1);
+    if (buf == NULL)
+        return EOF;
+
+    va_copy(render, ap);
+
+    if (vsnprintf(buf, (size_t) len + 1, format, render) != len) {
+        va_end(render);
+        free(buf);
+
+        return EOF;
+    }
+
+    va_end(render);
+
+    while (done < len) {
+        ssize_t wrote = write(fd, buf + done, (size_t) (len - done));
+        if (wrote < 0) {
+            if (errno == EINTR)
+                continue;
+
+            free(buf);
+
+            return EOF;
+        }
+
+        if (wrote == 0)
+            break;
+
+        done += (int) wrote;
+    }
+
+    free(buf);
+
+    return done == len ? len : EOF;
+}
+
+int dprintf(int fd, const char* format, ...) {
+    va_list ap;
+
+    int rc;
+
+    va_start(ap, format);
+
+    rc = vdprintf(fd, format, ap);
+
+    va_end(ap);
+
+    return rc;
+}
+
 int fprintf(FILE* stream, const char* format, ...) {
     va_list ap;
 

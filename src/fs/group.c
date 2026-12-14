@@ -3,6 +3,7 @@
 
 #include <errno.h>
 #include <grp.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -212,6 +213,111 @@ struct group* getgrgid(gid_t gid) {
     endgrent();
 
     return NULL;
+}
+
+/* Copy one group entry into the caller's buffer: the struct, the member
+   pointer vector, and every string it names.  Returns 0 or ERANGE. */
+static int pack_group_r(const struct group* source, struct group* destination,
+                        char* buffer, size_t size, struct group** result) {
+    size_t members = 0;
+    size_t needed  = 0;
+    size_t i;
+
+    while (source->gr_mem != NULL && source->gr_mem[members] != NULL) {
+        ++members;
+    }
+
+    needed += strlen(source->gr_name) + 1;
+    needed += strlen(source->gr_passwd) + 1;
+
+    for (i = 0; i < members; ++i) {
+        needed += strlen(source->gr_mem[i]) + 1;
+    }
+
+    if (buffer == NULL) {
+        *result = NULL;
+
+        return ERANGE;
+    }
+
+    uintptr_t cursor = (uintptr_t) buffer;
+
+    if (cursor % sizeof(char*) != 0)
+        cursor += sizeof(char*) - cursor % sizeof(char*);
+
+    const size_t prefix = (size_t) (cursor - (uintptr_t) buffer);
+
+    if (size < prefix || size - prefix < (members + 1) * sizeof(char*) + needed) {
+        *result = NULL;
+
+        return ERANGE;
+    }
+
+    char** vector = (char**) cursor;
+
+    char* strings = (char*) (vector + members + 1);
+
+    destination->gr_name = strings;
+
+    memcpy(strings, source->gr_name, strlen(source->gr_name) + 1);
+
+    strings += strlen(source->gr_name) + 1;
+
+    destination->gr_passwd = strings;
+
+    memcpy(strings, source->gr_passwd, strlen(source->gr_passwd) + 1);
+
+    strings += strlen(source->gr_passwd) + 1;
+
+    for (i = 0; i < members; ++i) {
+        vector[i] = strings;
+
+        memcpy(strings, source->gr_mem[i], strlen(source->gr_mem[i]) + 1);
+
+        strings += strlen(source->gr_mem[i]) + 1;
+    }
+
+    vector[members]     = NULL;
+    destination->gr_mem = vector;
+    destination->gr_gid = source->gr_gid;
+
+    *result = destination;
+
+    return 0;
+}
+
+int getgrnam_r(const char* name, struct group* group, char* buffer, size_t size,
+               struct group** result) {
+    if (result == NULL)
+        return EINVAL;
+
+    *result = NULL;
+
+    if (name == NULL || group == NULL)
+        return EINVAL;
+
+    const struct group* found = getgrnam(name);
+    if (found == NULL)
+        return 0;
+
+    return pack_group_r(found, group, buffer, size, result);
+}
+
+int getgrgid_r(gid_t gid, struct group* group, char* buffer, size_t size,
+               struct group** result) {
+    if (result == NULL)
+        return EINVAL;
+
+    *result = NULL;
+
+    if (group == NULL)
+        return EINVAL;
+
+    const struct group* found = getgrgid(gid);
+    if (found == NULL)
+        return 0;
+
+    return pack_group_r(found, group, buffer, size, result);
 }
 
 int initgroups(const char* user, gid_t group) {

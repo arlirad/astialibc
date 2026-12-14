@@ -68,6 +68,11 @@
 #ifndef EFAULT
 #define EFAULT EFAULT
 #endif
+/* Linux compatibility: nothing in Astia returns it, but portable code
+   names it when classifying a descriptor.  Value matches Linux. */
+#ifndef ENOTBLK
+#define ENOTBLK ENOTBLK
+#endif
 #ifndef EBUSY
 #define EBUSY EBUSY
 #endif

@@ -65,6 +65,7 @@ set(ASTIA_LIBC_CORE_SOURCES
   src/string/wchar.c
   src/sys/crypt.c
   src/sys/cwd_port.c
+  src/sys/err.c
   src/sys/errno.c
   src/sys/mman.c
   src/sys/random.c

@@ -487,10 +487,49 @@ static void test_long_lines(void) {
     unlink(path);
 }
 
+/* The _r lookups copy the entry and its strings into the caller's
+ * buffer; an undersized buffer reports ERANGE and clears the result. */
+static void test_reentrant_lookup(void) {
+    char path[64];
+
+    if (create_fixture(path, primary_fixture) != 0) {
+        CHECK(0);
+
+        return;
+    }
+
+    use_database(path);
+
+    struct group  entry;
+    struct group* result = NULL;
+
+    char buffer[512];
+
+    memset(&entry, 0, sizeof entry);
+
+    CHECK(getgrnam_r("wheel", &entry, buffer, sizeof buffer, &result) == 0);
+    CHECK(result == &entry);
+    CHECK(strcmp(entry.gr_name, "wheel") == 0);
+    CHECK(entry.gr_gid == 10);
+    CHECK(entry.gr_mem != NULL && strcmp(entry.gr_mem[0], "alice") == 0 &&
+          strcmp(entry.gr_mem[1], "carol") == 0 && entry.gr_mem[2] == NULL);
+
+    result = &entry;
+
+    CHECK(getgrgid_r(10, &entry, buffer, 1, &result) == ERANGE);
+    CHECK(result == NULL);
+
+    CHECK(getgrnam_r("missing", &entry, buffer, sizeof buffer, &result) == 0);
+    CHECK(result == NULL);
+
+    unlink(path);
+}
+
 int main(void) {
     test_null_user();
     test_empty_fields();
     test_primary_fixture();
+    test_reentrant_lookup();
     test_large_group_members();
     test_max_boundary();
     test_long_lines();

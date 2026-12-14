@@ -76,6 +76,7 @@ int   close(int fd);
 int   truncate(const char* path, off_t length);
 int   ftruncate(int fd, off_t length);
 int   fsync(int fd);
+void  sync(void);
 int   umount(const char* target);
 int   mount(const char* type, const char* target, const char* source);
 int   dup(int fd);
@@ -181,6 +182,7 @@ void         _exit(int status) __attribute__((noreturn));
 #define _SC_AIO_MAX 22
 #define _SC_GETGR_R_SIZE_MAX 69
 #define _SC_GETPW_R_SIZE_MAX 70
+#define _SC_HOST_NAME_MAX 180
 
 #define _CS_PATH 0
 

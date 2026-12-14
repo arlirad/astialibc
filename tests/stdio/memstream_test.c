@@ -544,6 +544,83 @@ static void test_ownership_and_fileno(void) {
     free(buf); /* caller owns the buffer after fclose */
 }
 
+/* fmemopen(): the same stream machinery over a caller-owned fixed
+ * buffer.  For "r" the object length is the buffer size (matching
+ * glibc); for "a" the position starts at the first NUL; "w" starts
+ * empty and keeps a terminating NUL while there is room. */
+static void test_fmemopen_read(void) {
+    char buffer[8];
+
+    memcpy(buffer, "ab\0cd\0ef", sizeof buffer);
+
+    FILE* f = fmemopen(buffer, sizeof buffer, "r");
+
+    CHECK(f != NULL);
+
+    if (f == NULL)
+        return;
+
+    char out[8] = {0};
+
+    CHECK(fread(out, 1, sizeof out, f) == sizeof out);
+    CHECK(memcmp(out, buffer, sizeof out) == 0);
+    CHECK(fgetc(f) == EOF);
+    CHECK(fclose(f) == 0);
+}
+
+static void test_fmemopen_write(void) {
+    char buffer[8];
+
+    memset(buffer, 'x', sizeof buffer);
+
+    FILE* f = fmemopen(buffer, sizeof buffer, "w");
+
+    CHECK(f != NULL);
+
+    if (f == NULL)
+        return;
+
+    CHECK(fwrite("abc", 1, 3, f) == 3);
+    CHECK(fflush(f) == 0);
+    CHECK(strcmp(buffer, "abc") == 0);
+    CHECK(fclose(f) == 0);
+    CHECK(strcmp(buffer, "abc") == 0);
+}
+
+static void test_fmemopen_update(void) {
+    char buffer[8] = "abc";
+
+    FILE* f = fmemopen(buffer, sizeof buffer, "r+");
+
+    CHECK(f != NULL);
+
+    if (f == NULL)
+        return;
+
+    CHECK(fseek(f, 1, SEEK_SET) == 0);
+    CHECK(fputc('Z', f) == 'Z');
+    CHECK(fflush(f) == 0);
+    CHECK(strcmp(buffer, "aZc") == 0);
+    CHECK(fclose(f) == 0);
+}
+
+static void test_fmemopen_append(void) {
+    char buffer[8] = "ab";
+
+    FILE* f = fmemopen(buffer, sizeof buffer, "a");
+
+    CHECK(f != NULL);
+
+    if (f == NULL)
+        return;
+
+    CHECK(ftell(f) == 2);
+    CHECK(fwrite("cd", 1, 2, f) == 2);
+    CHECK(fflush(f) == 0);
+    CHECK(strcmp(buffer, "abcd") == 0);
+    CHECK(fclose(f) == 0);
+}
+
 int main(void) {
     test_initial_publish();
     test_basic();
@@ -560,6 +637,11 @@ int main(void) {
     test_read_rejected();
     test_open_errors();
     test_ownership_and_fileno();
+
+    test_fmemopen_read();
+    test_fmemopen_write();
+    test_fmemopen_update();
+    test_fmemopen_append();
 
     if (fails != 0)
         printf("memstream_test: %d failure(s)\n", fails);
