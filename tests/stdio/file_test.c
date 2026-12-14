@@ -1318,6 +1318,20 @@ static void test_ungetc(void) {
     CHECK(fclose(f) == 0);
 }
 
+static void test_dprintf(void) {
+    int fds[2];
+
+    CHECK(pipe(fds) == 0);
+    CHECK(dprintf(fds[1], "%s %d", "x", 42) == 4);
+    CHECK(close(fds[1]) == 0);
+
+    char buffer[16] = {0};
+
+    CHECK(read(fds[0], buffer, sizeof buffer - 1) == 4);
+    CHECK(strcmp(buffer, "x 42") == 0);
+    CHECK(close(fds[0]) == 0);
+}
+
 int main(void) {
     (void) unlink(P1);
     (void) unlink(P2);
@@ -1347,6 +1361,7 @@ int main(void) {
     test_fflush_discards_readahead();
     test_write_error_state();
     test_stdout_line_buffered();
+    test_dprintf();
     test_fclose_stdout(); /* last: our stdout is gone after this */
 
     (void) unlink(P1);

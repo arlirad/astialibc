@@ -11,6 +11,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <pwd.h>
 #include <stdarg.h>
 #include <stddef.h>
@@ -385,6 +386,12 @@ int fsync(int fd) {
     }
 
     return 0;
+}
+
+void sync(void) {
+    /* Astia writes complete synchronously on the async ring and there is
+       no global writeback queue to flush; fsync(2) covers one descriptor.
+       The call stays for source compatibility. */
 }
 
 int umount(const char* target) {
@@ -784,6 +791,8 @@ long sysconf(int name) {
     case _SC_GETGR_R_SIZE_MAX:
     case _SC_GETPW_R_SIZE_MAX:
         return 1024;
+    case _SC_HOST_NAME_MAX:
+        return HOST_NAME_MAX;
     case _SC_CPUTIME:
     case _SC_THREAD_PROCESS_SHARED:
     case _SC_REALTIME_SIGNALS:

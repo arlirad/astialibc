@@ -4,6 +4,7 @@
 #define PATH_MAX 4096
 #endif
 #define NAME_MAX 255
+#define HOST_NAME_MAX 255
 /* UTF-8 never needs more than four bytes per wide character. */
 #define MB_LEN_MAX 4
 #define CHARCLASS_NAME_MAX 14

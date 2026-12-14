@@ -1,6 +1,7 @@
 #include <sys/stat.h>
 
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -40,6 +41,7 @@ int main(void) {
     CHECK(sysconf(_SC_CLK_TCK) == 100);
     CHECK(sysconf(_SC_OPEN_MAX) == 64);
     CHECK(sysconf(_SC_CHILD_MAX) == 64);
+    CHECK(sysconf(_SC_HOST_NAME_MAX) == HOST_NAME_MAX);
     CHECK(sysconf(_SC_CLOCK_SELECTION) == 1);
     CHECK(sysconf(_SC_MONOTONIC_CLOCK) == 1);
     CHECK(sysconf(_SC_CPUTIME) == -1);

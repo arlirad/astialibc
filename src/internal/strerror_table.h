@@ -15,6 +15,7 @@
     X(ENOMEM, "Cannot allocate memory")                   \
     X(EACCES, "Permission denied")                        \
     X(EFAULT, "Bad address")                              \
+    X(ENOTBLK, "Block device required")                   \
     X(EBUSY, "Device or resource busy")                   \
     X(EEXIST, "File exists")                              \
     X(EXDEV, "Invalid cross-device link")                 \

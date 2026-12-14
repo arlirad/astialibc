@@ -3,6 +3,7 @@
 #include <sys/wait.h>
 
 #include <alloca.h>
+#include <err.h>
 #include <errno.h>
 #include <getopt.h>
 #include <langinfo.h>
@@ -220,6 +221,38 @@ static void check_timing_and_priority(void) {
     CHECK(errno == ENOSYS);
 }
 
+static void check_err_family(void) {
+    const int saved = dup(2);
+    int       fds[2];
+
+    CHECK(saved >= 0);
+    CHECK(pipe(fds) == 0);
+    CHECK(dup2(fds[1], 2) == 2);
+    CHECK(close(fds[1]) == 0);
+
+    warnx("warn %d", 7);
+    fflush(stderr);
+
+    CHECK(dup2(saved, 2) == 2);
+    CHECK(close(saved) == 0);
+
+    char buffer[64] = {0};
+
+    CHECK(read(fds[0], buffer, sizeof buffer - 1) > 0);
+    CHECK(strstr(buffer, "warn 7") != NULL);
+    CHECK(close(fds[0]) == 0);
+
+    const pid_t child = fork();
+    if (child == 0)
+        errx(7, "leaving");
+
+    int status = 0;
+
+    CHECK(child > 0);
+    CHECK(waitpid(child, &status, 0) == child);
+    CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 7);
+}
+
 int main(void) {
     check_stpcpy();
     check_strsignal();
@@ -231,6 +264,7 @@ int main(void) {
     check_putwc();
     check_fpending();
     check_fork_family();
+    check_err_family();
     check_timing_and_priority();
 
     if (fails != 0) {
