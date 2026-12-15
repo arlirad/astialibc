@@ -23,6 +23,10 @@
 #define RLIMIT_RTTIME 15
 #define RLIM_NLIMITS 16
 #define RLIM_INFINITY UINT64_MAX
+/* Linux keeps these as sentinel values distinct from RLIM_INFINITY; the
+   kernel never returns them, but portable code tests against them. */
+#define RLIM_SAVED_MAX 0xfffffffffffffffeUL
+#define RLIM_SAVED_CUR 0xfffffffffffffffdUL
 
 typedef uint64_t rlim_t;
 

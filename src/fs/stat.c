@@ -211,6 +211,30 @@ int utimes(const char* path, const struct timeval times[2]) {
     return utimensat(AT_FDCWD, path, value, 0);
 }
 
+int lutimes(const char* path, const struct timeval times[2]) {
+    if (times == NULL)
+        return utimensat(AT_FDCWD, path, NULL, AT_SYMLINK_NOFOLLOW);
+
+    struct timespec value[2] = {
+        {times[0].tv_sec, times[0].tv_usec * 1000},
+        {times[1].tv_sec, times[1].tv_usec * 1000},
+    };
+
+    return utimensat(AT_FDCWD, path, value, AT_SYMLINK_NOFOLLOW);
+}
+
+int futimesat(int dirfd, const char* path, const struct timeval times[2]) {
+    if (times == NULL)
+        return utimensat(dirfd, path, NULL, 0);
+
+    struct timespec value[2] = {
+        {times[0].tv_sec, times[0].tv_usec * 1000},
+        {times[1].tv_sec, times[1].tv_usec * 1000},
+    };
+
+    return utimensat(dirfd, path, value, 0);
+}
+
 int mkdir(const char* path, mode_t mode) {
     if (path == NULL) {
         errno = EFAULT;

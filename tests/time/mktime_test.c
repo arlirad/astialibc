@@ -238,6 +238,34 @@ static void test_null_argument(void) {
     CHECK(errno == EINVAL);
 }
 
+static void test_timegm(void) {
+    struct tm epoch = {0};
+
+    epoch.tm_year = 70;
+    epoch.tm_mon  = 0;
+    epoch.tm_mday = 1;
+
+    CHECK(timegm(&epoch) == 0);
+    CHECK(epoch.tm_year == 70 && epoch.tm_mon == 0 && epoch.tm_mday == 1);
+
+    struct tm leap = {0};
+
+    leap.tm_year = 124;
+    leap.tm_mon  = 1;
+    leap.tm_mday = 29;
+    leap.tm_hour = 12;
+
+    const time_t seconds = timegm(&leap);
+
+    CHECK(seconds > 0);
+
+    struct tm back = {0};
+
+    CHECK(gmtime_r(&seconds, &back) == &back);
+    CHECK(back.tm_year == 124 && back.tm_mon == 1 && back.tm_mday == 29);
+    CHECK(back.tm_hour == 12 && back.tm_min == 0 && back.tm_sec == 0);
+}
+
 int main(void) {
     test_epoch();
     test_far_years();
@@ -248,6 +276,7 @@ int main(void) {
     test_round_trip_far_date();
     test_gmtime_overflow();
     test_null_argument();
+    test_timegm();
 
     if (fails) {
         char message[64];

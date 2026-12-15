@@ -2,6 +2,7 @@
 
 #include <sys/stat.h>
 #include <sys/syscall.h>
+#include <sys/time.h>
 
 #include <errno.h>
 #include <fcntl.h>
@@ -83,6 +84,16 @@ int main(void) {
         CHECK(stat(file, &st) == 0 && st.st_uid == host_uid() && st.st_gid == host_gid());
         CHECK(close(fd) == 0);
     }
+
+    struct timeval times[2] = {{1000, 0}, {2000, 0}};
+
+    CHECK(futimesat(AT_FDCWD, file, times) == 0);
+    CHECK(stat(file, &st) == 0 && st.st_atime == 1000 && st.st_mtime == 2000);
+
+    struct timeval link_times[2] = {{3000, 0}, {4000, 0}};
+
+    CHECK(lutimes(file, link_times) == 0);
+    CHECK(stat(file, &st) == 0 && st.st_atime == 3000 && st.st_mtime == 4000);
 
     fd = open(dir, O_RDONLY | O_DIRECTORY, 0);
 

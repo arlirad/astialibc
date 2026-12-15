@@ -146,6 +146,7 @@ int         setvbuf(FILE* stream, char* buf, int mode, size_t size);
 void        setbuf(FILE* stream, char* buf);
 int         remove(const char* path);
 int         rename(const char* old_path, const char* new_path);
+int renameat(int olddirfd, const char* old_path, int newdirfd, const char* new_path);
 
 /* formatted output, implemented on top of vsnprintf and FILE streams */
 int  vprintf(const char* format, va_list ap) ASTIA_PRINTF_FMT(1, 0);

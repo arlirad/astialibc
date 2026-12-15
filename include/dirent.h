@@ -30,6 +30,10 @@ struct dirent* readdir(DIR* directory);
 int            closedir(DIR* directory);
 int            dirfd(DIR* directory);
 void           rewinddir(DIR* directory);
+int            scandir(const char* path, struct dirent*** namelist,
+                       int (*filter)(const struct dirent*),
+                       int (*compare)(const struct dirent**, const struct dirent**));
+int            alphasort(const struct dirent** left, const struct dirent** right);
 
 #ifdef __cplusplus
 }

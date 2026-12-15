@@ -1,7 +1,9 @@
+#include <sys/statfs.h>
 #include <sys/statvfs.h>
 
 #include <errno.h>
 #include <fcntl.h>
+#include <limits.h>
 #include <stdio.h>
 #include <unistd.h>
 
@@ -23,8 +25,16 @@ int main(void) {
     CHECK(value.f_blocks >= value.f_bfree);
     CHECK(value.f_bavail <= value.f_bfree);
     CHECK(value.f_namemax > 0);
+    CHECK(sysconf(_SC_HOST_NAME_MAX) == HOST_NAME_MAX);
     CHECK(ST_RDONLY == 1 && ST_NOSUID == 2);
     CHECK(ST_NOATIME == 1024 && ST_RELATIME == 4096);
+
+    struct statfs linux_view;
+
+    CHECK(statfs("/", &linux_view) == 0);
+    CHECK(linux_view.f_bsize == (long) value.f_bsize);
+    CHECK(linux_view.f_blocks == value.f_blocks);
+    CHECK(linux_view.f_namelen == (long) value.f_namemax);
 
     errno = 0;
 
