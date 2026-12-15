@@ -27,6 +27,11 @@ _Static_assert(sizeof(struct sockaddr_storage) == 128, "sockaddr_storage layout"
 _Static_assert(sizeof(struct in6_addr) == 16, "in6_addr layout");
 _Static_assert(sizeof(struct ip_mreq) == 8, "ip_mreq layout");
 _Static_assert(offsetof(struct ip_mreq, imr_interface) == 4, "ip_mreq interface offset");
+_Static_assert(sizeof(struct in_pktinfo) == 12, "in_pktinfo layout");
+_Static_assert(offsetof(struct in_pktinfo, ipi_spec_dst) == 4,
+               "in_pktinfo source address offset");
+_Static_assert(offsetof(struct in_pktinfo, ipi_addr) == 8,
+               "in_pktinfo destination address offset");
 
 static void check_v4_text(void) {
     static const struct {
@@ -278,6 +283,7 @@ static void check_byte_order_and_macros(void) {
 
     CHECK(IP_ADD_MEMBERSHIP == 35);
     CHECK(IP_DROP_MEMBERSHIP == 36);
+    CHECK(IP_PKTINFO == 8);
     CHECK(IN_LOOPBACK(0x7f000001u));
 }
 

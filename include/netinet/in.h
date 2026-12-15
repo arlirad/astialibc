@@ -64,6 +64,18 @@ struct sockaddr_in6 {
 #define IP_ADD_MEMBERSHIP 35
 #define IP_DROP_MEMBERSHIP 36
 
+/* Ancillary data for the packet's local address and arrival interface.
+   recvmsg fills a struct in_pktinfo into the control buffer when the option
+   is enabled; sendmsg reads one to choose the source address (ipi_spec_dst)
+   and egress interface (ipi_ifindex). */
+#define IP_PKTINFO 8
+
+struct in_pktinfo {
+    int            ipi_ifindex;
+    struct in_addr ipi_spec_dst;
+    struct in_addr ipi_addr;
+};
+
 /* Membership request for IP_ADD_MEMBERSHIP / IP_DROP_MEMBERSHIP.  A zero
    imr_interface asks the kernel to pick the interface by route. */
 struct ip_mreq {
