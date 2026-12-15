@@ -188,6 +188,41 @@ int utimensat(int dirfd, const char* path, const struct timespec times[2], int f
     return rc < 0 ? fail(rc) : 0;
 }
 
+int futimens(int fd, const struct timespec times[2]) {
+    if (fd < 0) {
+        errno = EBADF;
+
+        return -1;
+    }
+
+    struct astia_timespec        value[2];
+    const struct astia_timespec* requested = NULL;
+
+    if (times != NULL) {
+        for (int index = 0; index < 2; ++index) {
+            const long nsec = times[index].tv_nsec;
+
+            if (nsec != UTIME_NOW && nsec != UTIME_OMIT &&
+                (nsec < 0 || nsec >= 1000000000L)) {
+                errno = EINVAL;
+
+                return -1;
+            }
+
+            value[index].tv_sec  = (int64_t) times[index].tv_sec;
+            value[index].tv_nsec = (int64_t) nsec;
+        }
+
+        requested = value;
+    }
+
+    /* The null path is the kernel's futimens form: the descriptor names
+       the file. */
+    long rc = __astia_fio_utimensat(fd, NULL, requested, 0);
+
+    return rc < 0 ? fail(rc) : 0;
+}
+
 int utime(const char* path, const struct utimbuf* value) {
     if (value == NULL)
         return utimensat(AT_FDCWD, path, NULL, 0);

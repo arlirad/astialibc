@@ -82,6 +82,11 @@ int main(void) {
         CHECK(stat(file, &st) == 0 && (st.st_mode & 0777) == 0600);
         CHECK(chown(file, host_uid(), host_gid()) == 0);
         CHECK(stat(file, &st) == 0 && st.st_uid == host_uid() && st.st_gid == host_gid());
+
+        struct timespec futimens_value[2] = {{5000, 0}, {6000, 0}};
+
+        CHECK(futimens(fd, futimens_value) == 0);
+        CHECK(fstat(fd, &fst) == 0 && fst.st_atime == 5000 && fst.st_mtime == 6000);
         CHECK(close(fd) == 0);
     }
 
