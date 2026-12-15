@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -306,6 +307,24 @@ int main(void) {
     if (stream != NULL) {
         CHECK(observe(stream, observed, 8) == 3);
         CHECK(closedir(stream) == 0);
+    }
+
+    struct dirent** entries = NULL;
+
+    const int entry_count = scandir(directory, &entries, NULL, alphasort);
+
+    CHECK(entry_count == 3);
+
+    if (entry_count == 3) {
+        CHECK(strcmp(entries[0]->d_name, "alpha") == 0);
+        CHECK(strcmp(entries[1]->d_name, "beta") == 0);
+        CHECK(strcmp(entries[2]->d_name, "nested") == 0);
+
+        for (int i = 0; i < entry_count; ++i) {
+            free(entries[i]);
+        }
+
+        free(entries);
     }
 
     cleanup();

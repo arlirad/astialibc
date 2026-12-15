@@ -106,6 +106,9 @@ int   link(const char* old_path, const char* new_path);
 int   linkat(int olddirfd, const char* old_path, int newdirfd, const char* new_path,
              int flags);
 int   symlink(const char* target, const char* link_path);
+int   chown(const char* path, uid_t owner, gid_t group);
+int   fchown(int fd, uid_t owner, gid_t group);
+int   lchown(const char* path, uid_t owner, gid_t group);
 long  readlink(const char* path, char* buffer, unsigned long capacity);
 int   unlink(const char* path);
 int   unlinkat(int dirfd, const char* path, int flags);

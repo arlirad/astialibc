@@ -17,6 +17,7 @@ set(ASTIA_LIBC_CORE_SOURCES
   src/fs/pwd.c
   src/fs/realpath.c
   src/fs/stat.c
+  src/fs/statfs.c
   src/fs/statvfs.c
   src/io/epoll.c
   src/io/epoll_port.c

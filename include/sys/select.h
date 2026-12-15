@@ -8,6 +8,7 @@ extern "C" {
 #include <sys/types.h>
 
 #include <poll.h>
+#include <signal.h>
 
 typedef struct {
     unsigned long bits[16];
@@ -27,6 +28,8 @@ typedef struct {
 
 int select(int count, fd_set* read_set, fd_set* write_set, fd_set* except_set,
            struct timeval* timeout);
+int pselect(int count, fd_set* read_set, fd_set* write_set, fd_set* except_set,
+            const struct timespec* timeout, const sigset_t* signal_mask);
 
 #ifdef __cplusplus
 }

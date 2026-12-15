@@ -167,3 +167,107 @@ void rewinddir(DIR* handle) {
         directory->batch_index = 0;
     }
 }
+
+int alphasort(const struct dirent** left, const struct dirent** right) {
+    return strcoll((*left)->d_name, (*right)->d_name);
+}
+
+/* qsort() takes a different comparator type than scandir's caller; sorting
+   the (small) directory by hand keeps the caller's comparison exact. */
+static int compare_entries(int (*compare)(const struct dirent**, const struct dirent**),
+                           struct dirent* left, struct dirent* right) {
+    const struct dirent* left_entry  = left;
+    const struct dirent* right_entry = right;
+
+    return compare(&left_entry, &right_entry);
+}
+
+int scandir(const char* path, struct dirent*** namelist,
+            int (*filter)(const struct dirent*),
+            int (*compare)(const struct dirent**, const struct dirent**)) {
+    if (path == NULL || namelist == NULL) {
+        errno = EINVAL;
+
+        return -1;
+    }
+
+    DIR* directory = opendir(path);
+    if (directory == NULL)
+        return -1;
+
+    size_t count    = 0;
+    size_t capacity = 16;
+
+    struct dirent** list = malloc(capacity * sizeof *list);
+
+    if (list == NULL) {
+        closedir(directory);
+
+        errno = ENOMEM;
+
+        return -1;
+    }
+
+    struct dirent* entry;
+
+    while ((entry = readdir(directory)) != NULL) {
+        if (filter != NULL && !filter(entry))
+            continue;
+
+        if (count == capacity) {
+            size_t grown_capacity = capacity * 2;
+
+            struct dirent** grown = realloc(list, grown_capacity * sizeof *grown);
+
+            if (grown == NULL)
+                goto fail;
+
+            list     = grown;
+            capacity = grown_capacity;
+        }
+
+        struct dirent* copy = malloc(sizeof *copy);
+        if (copy == NULL)
+            goto fail;
+
+        *copy       = *entry;
+        list[count] = copy;
+
+        ++count;
+    }
+
+    closedir(directory);
+
+    if (compare != NULL) {
+        for (size_t i = 1; i < count; ++i) {
+            struct dirent* value = list[i];
+
+            size_t j = i;
+
+            while (j > 0 && compare_entries(compare, list[j - 1], value) > 0) {
+                list[j] = list[j - 1];
+
+                --j;
+            }
+
+            list[j] = value;
+        }
+    }
+
+    *namelist = list;
+
+    return (int) count;
+
+fail:
+    closedir(directory);
+
+    for (size_t i = 0; i < count; ++i) {
+        free(list[i]);
+    }
+
+    free(list);
+
+    errno = ENOMEM;
+
+    return -1;
+}

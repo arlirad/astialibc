@@ -11,6 +11,18 @@
 #include <time.h>
 #include <unistd.h>
 
+/* The host test backend has no signal-mask syscall; pselect only needs the
+   swap to succeed so the select path itself is exercised. */
+long __astia_process_sigprocmask(int how, unsigned int set, unsigned int* old_set) {
+    (void) how;
+    (void) set;
+
+    if (old_set != 0)
+        *old_set = 0;
+
+    return 0;
+}
+
 enum {
     probe_repetitions         = 1000,
     probe_wall_budget_ms      = 2000,
@@ -717,6 +729,25 @@ int main(void) {
 
     if (select(0, NULL, NULL, NULL, &zero) != 0)
         return 2;
+
+    struct timespec zero_wait = {0, 0};
+
+    if (pselect(0, NULL, NULL, NULL, &zero_wait, NULL) != 0)
+        return 21;
+
+    struct timespec bad_wait = {0, -1};
+
+    errno = 0;
+
+    if (pselect(0, NULL, NULL, NULL, &bad_wait, NULL) != -1 || errno != EINVAL)
+        return 22;
+
+    sigset_t mask;
+
+    sigemptyset(&mask);
+
+    if (pselect(0, NULL, NULL, NULL, &zero_wait, &mask) != 0)
+        return 23;
 
     if (duplicate_ready_sets_count() != 0)
         return 7;

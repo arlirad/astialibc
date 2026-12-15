@@ -339,6 +339,10 @@ time_t mktime(struct tm* value) {
     return result;
 }
 
+time_t timegm(struct tm* value) {
+    return mktime(value);
+}
+
 char* asctime_r(const struct tm* value, char* buffer) {
     if (value == NULL || buffer == NULL || value->tm_wday < 0 || value->tm_wday > 6 ||
         value->tm_mon < 0 || value->tm_mon > 11)

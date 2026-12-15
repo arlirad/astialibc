@@ -124,3 +124,41 @@ int select(int count, fd_set* read_set, fd_set* write_set, fd_set* except_set,
 
     return rc;
 }
+
+int pselect(int count, fd_set* read_set, fd_set* write_set, fd_set* except_set,
+            const struct timespec* timeout, const sigset_t* signal_mask) {
+    struct timeval  value;
+    struct timeval* wait = NULL;
+
+    if (timeout != NULL) {
+        if (timeout->tv_sec < 0 || timeout->tv_nsec < 0 ||
+            timeout->tv_nsec >= 1000000000L) {
+            errno = EINVAL;
+
+            return -1;
+        }
+
+        value.tv_sec  = timeout->tv_sec;
+        value.tv_usec = timeout->tv_nsec / 1000;
+        wait          = &value;
+    }
+
+    sigset_t saved;
+
+    /* The mask window and select() are not one kernel operation here, so a
+       signal can still slip between them; the swap is the best the
+       user-space scheduler interface allows. */
+    if (signal_mask != NULL && sigprocmask(SIG_SETMASK, signal_mask, &saved) != 0)
+        return -1;
+
+    const int rc = select(count, read_set, write_set, except_set, wait);
+
+    const int saved_errno = errno;
+
+    if (signal_mask != NULL)
+        (void) sigprocmask(SIG_SETMASK, &saved, NULL);
+
+    errno = saved_errno;
+
+    return rc;
+}
