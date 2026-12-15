@@ -23,6 +23,8 @@ int main(void) {
     CHECK(value.f_blocks >= value.f_bfree);
     CHECK(value.f_bavail <= value.f_bfree);
     CHECK(value.f_namemax > 0);
+    CHECK(ST_RDONLY == 1 && ST_NOSUID == 2);
+    CHECK(ST_NOATIME == 1024 && ST_RELATIME == 4096);
 
     errno = 0;
 
