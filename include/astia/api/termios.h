@@ -15,9 +15,9 @@
 extern "C" {
 #endif
 
-#define NCCS 11
+#define NCCS 32
 
-/* c_cc indexes */
+/* c_cc indexes (glibc numbering) */
 #define VINTR 0
 #define VQUIT 1
 #define VERASE 2
@@ -29,6 +29,12 @@ extern "C" {
 #define VSTART 8
 #define VSTOP 9
 #define VSUSP 10
+#define VEOL 11
+#define VREPRINT 12
+#define VDISCARD 13
+#define VWERASE 14
+#define VLNEXT 15
+#define VEOL2 16
 
 typedef unsigned int  tcflag_t;
 typedef unsigned char cc_t;

@@ -4,18 +4,24 @@
 
 #define _POSIX_VDISABLE 0
 
-/* Default control characters.  The kernel ABI defines the c_cc slot
-   names (VINTR, ...); these are the characters a terminal starts with,
-   using the same values as glibc.  Slots the 11-byte c_cc cannot hold
-   (VEOL, VWERASE, ...) are deliberately not defined. */
+/* Default control characters, matching glibc.  The kernel ABI defines
+   the c_cc slot names (VINTR, ...); these are the characters a terminal
+   starts with. */
 #define CINTR 3
 #define CQUIT 28
 #define CERASE 127
 #define CKILL 21
 #define CEOF 4
+#define CEOL 0
+#define CEOL2 0
+#define CNUL 0
 #define CSTART 17
 #define CSTOP 19
 #define CSUSP 26
+#define CWERASE 27
+#define CREPRINT 22
+#define CDISCARD 15
+#define CLNEXT 26
 
 #define TCSANOW 0
 #define TCSADRAIN 1
