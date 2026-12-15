@@ -106,8 +106,9 @@ static int nl_expect_ack(int fd) {
 }
 
 /* Dumps drain to DONE so the socket can carry the next request; the first
- * matching row is kept. */
-static int dump_links(int fd, const char* name, astia_nl_link* out) {
+ * matching row is kept.  A non-null `name` selects by name, otherwise by
+ * interface index. */
+static int dump_links(int fd, const char* name, uint32_t index, astia_nl_link* out) {
     int rc = nl_send(fd, ASTIA_NL_GETLINK, NULL, 0);
     if (rc < 0)
         return rc;
@@ -135,7 +136,8 @@ static int dump_links(int fd, const char* name, astia_nl_link* out) {
 
         memcpy(&row, buffer + sizeof header, sizeof row);
 
-        if (!found && strncmp(row.name, name, ASTIA_NL_IFNAME_MAX) == 0) {
+        if (!found && (name != NULL ? strncmp(row.name, name, ASTIA_NL_IFNAME_MAX) == 0
+                                    : row.index == index)) {
             *out  = row;
             found = 1;
         }
@@ -250,7 +252,7 @@ static int get_request(unsigned long request, struct ifreq* value) {
 
     astia_nl_link link = {0};
 
-    int rc = dump_links(fd, value->ifr_name, &link);
+    int rc = dump_links(fd, value->ifr_name, 0, &link);
 
     if (rc == 0) {
         switch (request) {
@@ -296,7 +298,7 @@ static int set_request(unsigned long request, struct ifreq* value) {
 
     astia_nl_link link = {0};
 
-    int rc = dump_links(fd, value->ifr_name, &link);
+    int rc = dump_links(fd, value->ifr_name, 0, &link);
 
     if (rc == 0) {
         switch (request) {
@@ -438,4 +440,72 @@ long __astia_ifreq_ioctl(int fd, unsigned long request, void* argument) {
     default:
         return -ENOTTY;
     }
+}
+
+unsigned int if_nametoindex(const char* name) {
+    if (name == NULL || name[0] == '\0') {
+        errno = ENODEV;
+
+        return 0;
+    }
+
+    const int fd = nl_open();
+    if (fd < 0) {
+        errno = -fd;
+
+        return 0;
+    }
+
+    astia_nl_link link = {0};
+
+    const int rc = dump_links(fd, name, 0, &link);
+
+    (void) close(fd);
+
+    if (rc < 0) {
+        errno = -rc;
+
+        return 0;
+    }
+
+    return link.index;
+}
+
+char* if_indextoname(unsigned int index, char* name) {
+    if (name == NULL) {
+        errno = EFAULT;
+
+        return NULL;
+    }
+
+    const int fd = nl_open();
+    if (fd < 0) {
+        errno = -fd;
+
+        return NULL;
+    }
+
+    astia_nl_link link = {0};
+
+    const int rc = dump_links(fd, NULL, index, &link);
+
+    (void) close(fd);
+
+    if (rc < 0) {
+        errno = -rc;
+
+        return NULL;
+    }
+
+    size_t length = 0;
+
+    while (length + 1 < IFNAMSIZ && link.name[length] != '\0') {
+        name[length] = link.name[length];
+
+        ++length;
+    }
+
+    name[length] = '\0';
+
+    return name;
 }
