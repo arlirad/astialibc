@@ -4,6 +4,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <unistd.h>
 
 static int fail(long rc) {
     errno = (int) -rc;
@@ -269,6 +270,54 @@ int mkfifo(const char* path, mode_t mode) {
     long rc = __astia_fio_mkfifo(path, (int) (S_IFIFO | (mode & 07777)));
 
     return rc < 0 ? fail(rc) : 0;
+}
+
+int mkfifoat(int dirfd, const char* path, mode_t mode) {
+    if (path == NULL) {
+        errno = EFAULT;
+
+        return -1;
+    }
+
+    long rc = __astia_fio_mkfifoat(dirfd, path, (int) (S_IFIFO | (mode & 07777)));
+
+    return rc < 0 ? fail(rc) : 0;
+}
+
+int mknodat(int dirfd, const char* path, mode_t mode, dev_t device) {
+    (void) device;
+
+    if (path == NULL) {
+        errno = EFAULT;
+
+        return -1;
+    }
+
+    const mode_t type = mode & S_IFMT;
+
+    if (type == 0 || type == S_IFREG) {
+        const int fd = openat(dirfd, path, O_CREAT | O_EXCL | O_WRONLY, mode & 07777);
+
+        if (fd < 0)
+            return -1;
+
+        (void) close(fd);
+
+        return 0;
+    }
+
+    if (type == S_IFIFO)
+        return mkfifoat(dirfd, path, mode & 07777);
+
+    /* Character, block and socket nodes need a major/minor identity the VFS
+       does not have; /dev nodes are published by devfs, not created here. */
+    errno = EPERM;
+
+    return -1;
+}
+
+int mknod(const char* path, mode_t mode, dev_t device) {
+    return mknodat(AT_FDCWD, path, mode, device);
 }
 
 int unlink(const char* path) {

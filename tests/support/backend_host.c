@@ -466,6 +466,12 @@ long __astia_fio_mkfifo(const char* path, int mode) {
     return rc < 0 ? -HOST_ERRNO : 0;
 }
 
+long __astia_fio_mkfifoat(int dirfd, const char* path, int mode) {
+    long rc = syscall(SYS_mknodat, dirfd, path, S_IFIFO | mode, 0);
+
+    return rc < 0 ? -HOST_ERRNO : 0;
+}
+
 long __astia_fio_symlink(const char* target, const char* path) {
     long rc = syscall(SYS_symlink, target, path);
 

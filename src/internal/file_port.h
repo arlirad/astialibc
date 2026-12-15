@@ -134,6 +134,7 @@ long __astia_fio_linkat(int olddirfd, const char* old_path, int newdirfd,
                         const char* new_path, int flags);
 long __astia_fio_mkdirat(int dirfd, const char* path, int mode);
 long __astia_fio_mkfifo(const char* path, int mode);
+long __astia_fio_mkfifoat(int dirfd, const char* path, int mode);
 long __astia_fio_symlink(const char* target, const char* path);
 long __astia_fio_symlinkat(int dirfd, const char* target, const char* path);
 long __astia_fio_readlink(const char* path, char* buffer, size_t capacity);
