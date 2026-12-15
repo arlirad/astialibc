@@ -909,6 +909,15 @@ long __astia_fio_symlink(const char* target, const char* path) {
                     (uint32_t) length, 0, 0);
 }
 
+long __astia_fio_symlinkat(int dirfd, const char* target, const char* path) {
+    size_t length = strlen(target);
+    if (length > UINT32_MAX)
+        return -EINVAL;
+
+    return transact(OP_SYMLINKAT, dirfd, (uint64_t) (uintptr_t) path, target,
+                    (uint32_t) length, 0, 0);
+}
+
 long __astia_fio_readlink(const char* path, char* buffer, size_t capacity) {
     if (capacity > UINT32_MAX)
         return -EINVAL;

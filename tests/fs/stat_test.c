@@ -172,6 +172,18 @@ int main(void) {
         CHECK(readlink(link, target, sizeof target) == 4 && strcmp(target, "file") == 0);
     }
 
+    {
+        char      target[16] = {0};
+        const int dir_fd     = open(dir, O_RDONLY | O_DIRECTORY, 0);
+
+        CHECK(dir_fd >= 0);
+        CHECK(symlinkat("file", dir_fd, "at_link") == 0);
+        CHECK(close(dir_fd) == 0);
+        CHECK(readlink("astia_stat_test_dir/at_link", target, sizeof target) == 4);
+        CHECK(strcmp(target, "file") == 0);
+        CHECK(unlink("astia_stat_test_dir/at_link") == 0);
+    }
+
     CHECK(symlink("missing", "astia_stat_test_dir/dangling") == 0);
 
     errno = 0;
