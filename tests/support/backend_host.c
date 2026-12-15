@@ -472,6 +472,12 @@ long __astia_fio_symlink(const char* target, const char* path) {
     return rc < 0 ? -HOST_ERRNO : 0;
 }
 
+long __astia_fio_symlinkat(int dirfd, const char* target, const char* path) {
+    long rc = syscall(SYS_symlinkat, target, dirfd, path);
+
+    return rc < 0 ? -HOST_ERRNO : 0;
+}
+
 long __astia_fio_readlink(const char* path, char* buffer, size_t capacity) {
     long rc = syscall(SYS_readlink, path, buffer, capacity);
 

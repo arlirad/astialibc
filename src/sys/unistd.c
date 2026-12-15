@@ -1089,6 +1089,17 @@ int symlink(const char* target, const char* link_path) {
     return 0;
 }
 
+int symlinkat(const char* target, int dirfd, const char* link_path) {
+    long rc = __astia_fio_symlinkat(dirfd, target, link_path);
+    if (rc < 0) {
+        errno = (int) -rc;
+
+        return -1;
+    }
+
+    return 0;
+}
+
 long readlink(const char* path, char* buffer, unsigned long capacity) {
     long rc = __astia_fio_readlink(path, buffer, capacity);
     if (rc < 0) {
