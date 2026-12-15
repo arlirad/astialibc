@@ -6,6 +6,9 @@ static jmp_buf environment;
 static int     failures;
 static int     first_result;
 
+static sigjmp_buf signal_environment;
+static int        signal_first_result;
+
 #define CHECK(condition)                                                \
     do {                                                                \
         if (!(condition)) {                                             \
@@ -28,6 +31,20 @@ static int jump_with_value(int value) {
     return result;
 }
 
+static int signal_jump_with_value(int value) {
+    volatile int stage  = 0;
+    int          result = sigsetjmp(signal_environment, 1);
+
+    if (stage == 0) {
+        stage               = 1;
+        signal_first_result = result;
+
+        siglongjmp(signal_environment, value);
+    }
+
+    return result;
+}
+
 int main(void) {
     CHECK(jump_with_value(42) == 42);
     CHECK(first_result == 0);
@@ -35,6 +52,10 @@ int main(void) {
     CHECK(jump_with_value(0) == 1);
     CHECK(jump_with_value(-42) == -42);
     CHECK(jump_with_value(INT_MAX) == INT_MAX);
+
+    CHECK(signal_jump_with_value(7) == 7);
+    CHECK(signal_first_result == 0);
+    CHECK(signal_jump_with_value(0) == 1);
 
     if (failures != 0)
         printf("setjmp_test: %d failure(s)\n", failures);
