@@ -25,7 +25,7 @@ _Static_assert(TCION == 3, "TCION must match the termios ABI");
 _Static_assert(TCIFLUSH == 0, "TCIFLUSH must match the termios ABI");
 _Static_assert(TCOFLUSH == 1, "TCOFLUSH must match the termios ABI");
 _Static_assert(TCIOFLUSH == 2, "TCIOFLUSH must match the termios ABI");
-_Static_assert(sizeof(struct termios) == 36,
+_Static_assert(sizeof(struct termios) == 60,
                "struct termios size defines the TCGETS/TCSETS payload");
 
 static int           failures;
