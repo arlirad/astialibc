@@ -76,6 +76,7 @@ int chown(const char* path, uid_t owner, gid_t group);
 int lchown(const char* path, uid_t owner, gid_t group);
 int fchown(int fd, uid_t owner, gid_t group);
 int utimensat(int dirfd, const char* path, const struct timespec times[2], int flags);
+int futimens(int fd, const struct timespec times[2]);
 int mkdir(const char* path, mode_t mode);
 int mkdirat(int dirfd, const char* path, mode_t mode);
 int mkfifo(const char* path, mode_t mode);
