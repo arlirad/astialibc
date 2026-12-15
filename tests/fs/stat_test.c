@@ -186,6 +186,31 @@ int main(void) {
 
     CHECK(symlink("missing", "astia_stat_test_dir/dangling") == 0);
 
+    {
+        const char* node = "astia_stat_test_dir/node";
+        const char* fifo = "astia_stat_test_dir/fifo";
+
+        (void) unlink(node);
+        (void) unlink(fifo);
+
+        CHECK(mknod(node, S_IFREG | 0640, 0) == 0);
+        CHECK(stat(node, &st) == 0 && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0640);
+
+        errno = 0;
+
+        CHECK(mknod(node, S_IFREG | 0640, 0) == -1 && errno == EEXIST);
+
+        CHECK(mkfifoat(AT_FDCWD, fifo, 0600) == 0);
+        CHECK(stat(fifo, &st) == 0 && S_ISFIFO(st.st_mode));
+
+        errno = 0;
+
+        CHECK(mknod("astia_stat_test_dir/chardev", S_IFCHR | 0600, 0) == -1 &&
+              errno == EPERM);
+        CHECK(unlink(node) == 0);
+        CHECK(unlink(fifo) == 0);
+    }
+
     errno = 0;
 
     CHECK(stat("astia_stat_test_dir/dangling", &st) == -1 && errno == ENOENT);

@@ -844,6 +844,10 @@ long __astia_fio_mkfifo(const char* path, int mode) {
     return transact(OP_MKFIFO, -1, 0, path, 0, 0, (uint32_t) mode);
 }
 
+long __astia_fio_mkfifoat(int dirfd, const char* path, int mode) {
+    return transact(OP_MKFIFO, dirfd, 0, path, 0, 0, (uint32_t) mode);
+}
+
 long __astia_fio_chmod(const char* path, int mode) {
     return transact(OP_CHMOD, -1, 0, path, 0, 0, (uint32_t) mode);
 }

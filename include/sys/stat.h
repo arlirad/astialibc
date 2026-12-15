@@ -79,6 +79,9 @@ int utimensat(int dirfd, const char* path, const struct timespec times[2], int f
 int mkdir(const char* path, mode_t mode);
 int mkdirat(int dirfd, const char* path, mode_t mode);
 int mkfifo(const char* path, mode_t mode);
+int mkfifoat(int dirfd, const char* path, mode_t mode);
+int mknod(const char* path, mode_t mode, dev_t device);
+int mknodat(int dirfd, const char* path, mode_t mode, dev_t device);
 int unlink(const char* path);
 int rmdir(const char* path);
 
