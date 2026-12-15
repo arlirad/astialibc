@@ -43,6 +43,9 @@ struct ifreq {
 #define IFF_UP 0x1
 #define IFF_RUNNING 0x40
 
+unsigned int if_nametoindex(const char* name);
+char*        if_indextoname(unsigned int index, char* name);
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif
