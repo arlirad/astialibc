@@ -17,6 +17,7 @@
 #include <fcntl.h>  /* host: probe */
 #include <limits.h> /* LONG_MAX: the fseek overflow pin */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -1332,6 +1333,32 @@ static void test_dprintf(void) {
     CHECK(close(fds[0]) == 0);
 }
 
+static void test_getline(void) {
+    FILE* stream = tmpfile();
+
+    CHECK(stream != NULL);
+
+    if (stream == NULL)
+        return;
+
+    CHECK(fwrite("ab\ncd\n", 1, 6, stream) == 6);
+    rewind(stream);
+
+    char* line = NULL;
+
+    size_t capacity = 0;
+
+    CHECK(getline(&line, &capacity, stream) == 3);
+    CHECK(line != NULL && strcmp(line, "ab\n") == 0);
+    CHECK(getline(&line, &capacity, stream) == 3);
+    CHECK(line != NULL && strcmp(line, "cd\n") == 0);
+    CHECK(getline(&line, &capacity, stream) == -1);
+
+    free(line);
+
+    CHECK(fclose(stream) == 0);
+}
+
 int main(void) {
     (void) unlink(P1);
     (void) unlink(P2);
@@ -1355,6 +1382,7 @@ int main(void) {
     test_fdopen();
     test_dup2_resets_stream_position();
     test_chars_and_lines();
+    test_getline();
     test_ungetc();
     test_element_accounting();
     test_fflush_all();
