@@ -856,6 +856,10 @@ long __astia_fio_fchmod(int fd, int mode) {
     return transact(OP_CHMOD, fd, 0, NULL, 0, 0, (uint32_t) mode);
 }
 
+long __astia_fio_fchmodat(int dirfd, const char* path, int mode) {
+    return transact(OP_CHMOD, dirfd, 0, path, 0, 0, (uint32_t) mode);
+}
+
 long __astia_fio_chown(const char* path, unsigned int uid, unsigned int gid,
                        int nofollow) {
     return transact(OP_CHOWN, -1, gid, path, 0, nofollow ? STATX_NOFOLLOW : 0, uid);
@@ -863,6 +867,11 @@ long __astia_fio_chown(const char* path, unsigned int uid, unsigned int gid,
 
 long __astia_fio_fchown(int fd, unsigned int uid, unsigned int gid) {
     return transact(OP_CHOWN, fd, gid, NULL, 0, 0, uid);
+}
+
+long __astia_fio_fchownat(int dirfd, const char* path, unsigned int uid, unsigned int gid,
+                          int nofollow) {
+    return transact(OP_CHOWN, dirfd, gid, path, 0, nofollow ? STATX_NOFOLLOW : 0, uid);
 }
 
 long __astia_fio_utimensat(int dirfd, const char* path,

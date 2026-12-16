@@ -100,6 +100,22 @@ int main(void) {
     CHECK(lutimes(file, link_times) == 0);
     CHECK(stat(file, &st) == 0 && st.st_atime == 3000 && st.st_mtime == 4000);
 
+    {
+        const int at_fd = open(dir, O_RDONLY | O_DIRECTORY, 0);
+
+        CHECK(at_fd >= 0);
+        CHECK(fchmodat(at_fd, "file", S_IFREG | 0640, 0) == 0);
+        CHECK(fstatat(at_fd, "file", &st, 0) == 0 && (st.st_mode & 0777) == 0640);
+        CHECK(fchownat(at_fd, "file", host_uid(), host_gid(), 0) == 0);
+        CHECK(fstatat(at_fd, "file", &st, 0) == 0 && st.st_uid == host_uid());
+
+        errno = 0;
+
+        CHECK(fchmodat(at_fd, "file", 0600, AT_SYMLINK_NOFOLLOW) == -1 &&
+              errno == ENOTSUP);
+        CHECK(close(at_fd) == 0);
+    }
+
     fd = open(dir, O_RDONLY | O_DIRECTORY, 0);
 
     CHECK(fd >= 0);

@@ -385,6 +385,12 @@ long __astia_fio_fchmod(int fd, int mode) {
     return rc < 0 ? -HOST_ERRNO : 0;
 }
 
+long __astia_fio_fchmodat(int dirfd, const char* path, int mode) {
+    long rc = syscall(SYS_fchmodat, dirfd, path, mode);
+
+    return rc < 0 ? -HOST_ERRNO : 0;
+}
+
 long __astia_fio_chown(const char* path, unsigned int uid, unsigned int gid,
                        int nofollow) {
     long rc = syscall(nofollow ? SYS_lchown : SYS_chown, path, uid, gid);
@@ -396,6 +402,14 @@ long __astia_fio_fchown(int fd, unsigned int uid, unsigned int gid) {
     long rc = syscall(SYS_fchown, fd, uid, gid);
 
     return rc < 0 ? -HOST_ERRNO : rc;
+}
+
+long __astia_fio_fchownat(int dirfd, const char* path, unsigned int uid, unsigned int gid,
+                          int nofollow) {
+    long rc =
+        syscall(SYS_fchownat, dirfd, path, uid, gid, nofollow ? AT_SYMLINK_NOFOLLOW : 0);
+
+    return rc < 0 ? -HOST_ERRNO : 0;
 }
 
 long __astia_fio_utimensat(int dirfd, const char* path,
