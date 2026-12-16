@@ -2,6 +2,7 @@
 
 #include <errno.h>
 #include <stdio.h>
+#include <time.h>
 
 static int fails;
 
@@ -12,6 +13,10 @@ static int fails;
             ++fails;                                                    \
         }                                                               \
     } while (0)
+
+extern int     __astia_time_host_set_clock_id;
+extern int64_t __astia_time_host_set_sec;
+extern int64_t __astia_time_host_set_nsec;
 
 int main(void) {
     struct timeval  value = {1767225600, 0};
@@ -37,7 +42,10 @@ int main(void) {
 
     errno = 0;
 
-    CHECK(settimeofday(&value, &zone) == -1 && errno == ENOSYS);
+    CHECK(settimeofday(&value, &zone) == 0);
+    CHECK(__astia_time_host_set_clock_id == CLOCK_REALTIME);
+    CHECK(__astia_time_host_set_sec == 1767225600);
+    CHECK(__astia_time_host_set_nsec == 999999000);
 
     puts("settimeofday tests ok");
 

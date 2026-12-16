@@ -65,6 +65,7 @@ struct tms {
 
 int        clock_gettime(int clock_id, struct timespec* result);
 int        clock_getres(int clock_id, struct timespec* result);
+int        clock_settime(int clock_id, const struct timespec* value);
 int        clock_getcpuclockid(pid_t process_id, clockid_t* clock_id);
 int        nanosleep(const struct timespec* requested, struct timespec* remaining);
 int        clock_nanosleep(int clock_id, int flags, const struct timespec* requested,

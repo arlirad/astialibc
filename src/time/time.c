@@ -112,7 +112,29 @@ int gettimeofday(struct timeval* value, struct timezone* timezone) {
     return 0;
 }
 
+int clock_settime(int clock_id, const struct timespec* value) {
+    long rc;
+
+    if (value == NULL || value->tv_sec < 0 || value->tv_nsec < 0 ||
+        value->tv_nsec >= 1000000000L) {
+        errno = EINVAL;
+
+        return -1;
+    }
+
+    rc = __astia_time_clock_settime(clock_id, value->tv_sec, value->tv_nsec);
+    if (rc < 0) {
+        errno = (int) -rc;
+
+        return -1;
+    }
+
+    return 0;
+}
+
 int settimeofday(const struct timeval* value, const struct timezone* timezone) {
+    struct timespec when;
+
     (void) timezone;
 
     if (value == NULL || value->tv_usec < 0 || value->tv_usec >= 1000000L) {
@@ -121,9 +143,10 @@ int settimeofday(const struct timeval* value, const struct timezone* timezone) {
         return -1;
     }
 
-    errno = ENOSYS;
+    when.tv_sec  = value->tv_sec;
+    when.tv_nsec = value->tv_usec * 1000L;
 
-    return -1;
+    return clock_settime(CLOCK_REALTIME, &when);
 }
 
 int nanosleep(const struct timespec* requested, struct timespec* remaining) {
