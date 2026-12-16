@@ -388,6 +388,25 @@ int fsync(int fd) {
     return 0;
 }
 
+int fdatasync(int fd) {
+    if (fd < 0) {
+        errno = EBADF;
+
+        return -1;
+    }
+
+    /* The VFS has only a full fsync; flushing metadata as well is safe
+       (and what the descriptor-backed backends do anyway). */
+    long rc = __astia_fio_fsync(fd);
+    if (rc < 0) {
+        errno = (int) -rc;
+
+        return -1;
+    }
+
+    return 0;
+}
+
 void sync(void) {
     /* Astia writes complete synchronously on the async ring and there is
        no global writeback queue to flush; fsync(2) covers one descriptor.

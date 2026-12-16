@@ -76,6 +76,7 @@ int   close(int fd);
 int   truncate(const char* path, off_t length);
 int   ftruncate(int fd, off_t length);
 int   fsync(int fd);
+int   fdatasync(int fd);
 void  sync(void);
 int   umount(const char* target);
 int   mount(const char* type, const char* target, const char* source);
