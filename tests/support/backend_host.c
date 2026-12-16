@@ -385,8 +385,12 @@ long __astia_fio_fchmod(int fd, int mode) {
     return rc < 0 ? -HOST_ERRNO : 0;
 }
 
-long __astia_fio_fchmodat(int dirfd, const char* path, int mode) {
-    long rc = syscall(SYS_fchmodat, dirfd, path, mode);
+long __astia_fio_fchmodat(int dirfd, const char* path, int mode, int nofollow) {
+#ifndef SYS_fchmodat2
+#define SYS_fchmodat2 452
+#endif
+    long rc = nofollow ? syscall(SYS_fchmodat2, dirfd, path, mode, AT_SYMLINK_NOFOLLOW)
+                       : syscall(SYS_fchmodat, dirfd, path, mode);
 
     return rc < 0 ? -HOST_ERRNO : 0;
 }
