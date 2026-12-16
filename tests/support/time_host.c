@@ -44,6 +44,20 @@ int __astia_time_host_clock_id;
  * tests drive the error path of the public wrappers. */
 int __astia_time_host_clock_error;
 
+/* Test seam: what the last clock_settime call carried.  The host clock is
+ * not touched - setting it needs privileges and would disturb the runner. */
+int     __astia_time_host_set_clock_id;
+int64_t __astia_time_host_set_sec;
+int64_t __astia_time_host_set_nsec;
+
+long __astia_time_clock_settime(int clock_id, int64_t sec, int64_t nsec) {
+    __astia_time_host_set_clock_id = clock_id;
+    __astia_time_host_set_sec      = sec;
+    __astia_time_host_set_nsec     = nsec;
+
+    return 0;
+}
+
 long __astia_time_clock_gettime(int clock_id, int64_t* sec, int64_t* nsec) {
     struct host_timespec clock_value;
     struct timeval       value;

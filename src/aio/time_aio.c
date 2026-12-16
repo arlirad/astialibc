@@ -2,6 +2,15 @@
 
 #include "internal/time_port.h"
 
+long __astia_time_clock_settime(int clock_id, int64_t sec, int64_t nsec) {
+    astia_timespec value;
+
+    value.tv_sec  = sec;
+    value.tv_nsec = nsec;
+
+    return astia_clock_settime((uint32_t) clock_id, &value);
+}
+
 long __astia_time_clock_gettime(int clock_id, int64_t* sec, int64_t* nsec) {
     astia_timespec result;
 
