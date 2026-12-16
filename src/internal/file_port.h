@@ -118,9 +118,12 @@ long __astia_fio_lstat(const char* path, void* out, uint32_t length);
 long __astia_fio_fstat(int fd, void* out, uint32_t length);
 long __astia_fio_mkdir(const char* path, int mode);
 long __astia_fio_chmod(const char* path, int mode);
+long __astia_fio_fchmodat(int dirfd, const char* path, int mode);
 long __astia_fio_fchmod(int fd, int mode);
 long __astia_fio_chown(const char* path, unsigned int uid, unsigned int gid,
                        int nofollow);
+long __astia_fio_fchownat(int dirfd, const char* path, unsigned int uid, unsigned int gid,
+                          int nofollow);
 long __astia_fio_fchown(int fd, unsigned int uid, unsigned int gid);
 long __astia_fio_utimensat(int dirfd, const char* path,
                            const struct astia_timespec times[2], int flags);
