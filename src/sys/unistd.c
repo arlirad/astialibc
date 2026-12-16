@@ -371,6 +371,43 @@ int ftruncate(int fd, off_t length) {
     return 0;
 }
 
+int fallocate(int fd, int mode, off_t offset, off_t length) {
+    if (fd < 0) {
+        errno = EBADF;
+
+        return -1;
+    }
+
+    if (offset < 0 || length <= 0) {
+        errno = EINVAL;
+
+        return -1;
+    }
+
+    long rc =
+        __astia_fio_fallocate(fd, (uint64_t) offset, (uint64_t) length, (uint32_t) mode);
+    if (rc < 0) {
+        errno = (int) -rc;
+
+        return -1;
+    }
+
+    return 0;
+}
+
+int posix_fallocate(int fd, off_t offset, off_t length) {
+    if (offset < 0 || length < 0)
+        return EINVAL;
+
+    if (length == 0)
+        return 0;
+
+    if (fallocate(fd, 0, offset, length) == 0)
+        return 0;
+
+    return errno;
+}
+
 int fsync(int fd) {
     if (fd < 0) {
         errno = EBADF;
