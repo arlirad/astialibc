@@ -57,6 +57,32 @@ int main(void) {
         CHECK(close(pipe_fds[1]) == 0);
     }
 
+    fd = open(path, O_RDWR, 0);
+
+    CHECK(fd >= 0);
+
+    if (fd >= 0) {
+        CHECK(write(fd, "data", 4) == 4);
+        CHECK(fdatasync(fd) == 0);
+        CHECK(close(fd) == 0);
+    }
+
+    errno = 0;
+
+    CHECK(fdatasync(-1) == -1 && errno == EBADF);
+
+    pipe_result = pipe(pipe_fds);
+
+    CHECK(pipe_result == 0);
+
+    if (pipe_result == 0) {
+        errno = 0;
+
+        CHECK(fdatasync(pipe_fds[1]) == -1 && errno == EINVAL);
+        CHECK(close(pipe_fds[0]) == 0);
+        CHECK(close(pipe_fds[1]) == 0);
+    }
+
     CHECK(unlink(path) == 0);
 
     return failures != 0;
