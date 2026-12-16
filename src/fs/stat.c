@@ -166,16 +166,20 @@ int fchmodat(int dirfd, const char* path, mode_t mode, int flags) {
         return -1;
     }
 
-    /* The VFS chmod path has no symlink mode: it always follows. */
-    if (flags != 0) {
-        errno = ENOTSUP;
+    if ((flags & ~AT_SYMLINK_NOFOLLOW) != 0) {
+        errno = EINVAL;
 
         return -1;
     }
 
-    long rc = __astia_fio_fchmodat(dirfd, path, (int) (mode & 07777));
+    long rc = __astia_fio_fchmodat(dirfd, path, (int) (mode & 07777),
+                                   (flags & AT_SYMLINK_NOFOLLOW) != 0);
 
     return rc < 0 ? fail(rc) : 0;
+}
+
+int lchmod(const char* path, mode_t mode) {
+    return fchmodat(AT_FDCWD, path, mode, AT_SYMLINK_NOFOLLOW);
 }
 
 int fchownat(int dirfd, const char* path, uid_t owner, gid_t group, int flags) {

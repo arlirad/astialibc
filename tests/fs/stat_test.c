@@ -109,10 +109,11 @@ int main(void) {
         CHECK(fchownat(at_fd, "file", host_uid(), host_gid(), 0) == 0);
         CHECK(fstatat(at_fd, "file", &st, 0) == 0 && st.st_uid == host_uid());
 
-        errno = 0;
+        /* A regular file accepts the nofollow flag: it only changes how the
+           final component is resolved, which matters for symlinks. */
+        CHECK(fchmodat(at_fd, "file", 0600, AT_SYMLINK_NOFOLLOW) == 0);
+        CHECK(fstatat(at_fd, "file", &st, 0) == 0 && (st.st_mode & 0777) == 0600);
 
-        CHECK(fchmodat(at_fd, "file", 0600, AT_SYMLINK_NOFOLLOW) == -1 &&
-              errno == ENOTSUP);
         CHECK(close(at_fd) == 0);
     }
 
