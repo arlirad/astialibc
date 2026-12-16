@@ -1,3 +1,5 @@
+#include <sys/stat.h>
+
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -82,6 +84,29 @@ int main(void) {
         CHECK(close(pipe_fds[0]) == 0);
         CHECK(close(pipe_fds[1]) == 0);
     }
+
+    CHECK(unlink(path) == 0);
+
+    fd = open(path, O_CREAT | O_RDWR | O_TRUNC, 0600);
+
+    CHECK(fd >= 0);
+
+    if (fd >= 0) {
+        char buffer[4] = {0};
+
+        CHECK(write(fd, "abc", 3) == 3);
+        CHECK(fallocate(fd, 0, 0, 4096) == 0);
+        CHECK(lseek(fd, 0, SEEK_SET) == 0);
+        CHECK(read(fd, buffer, 3) == 3 && buffer[0] == 'a' && buffer[1] == 'b' &&
+              buffer[2] == 'c');
+        CHECK(posix_fallocate(fd, 0, 8192) == 0);
+        CHECK(posix_fallocate(fd, -1, 1) == EINVAL);
+        CHECK(close(fd) == 0);
+    }
+
+    errno = 0;
+
+    CHECK(fallocate(-1, 0, 0, 4096) == -1 && errno == EBADF);
 
     CHECK(unlink(path) == 0);
 

@@ -774,6 +774,11 @@ long __astia_fio_ftruncate(int fd, uint64_t length) {
     return transact(OP_FTRUNCATE, fd, length, NULL, 0, 0, 0);
 }
 
+long __astia_fio_fallocate(int fd, uint64_t offset, uint64_t length, uint32_t mode) {
+    return transact(OP_FALLOCATE, fd, offset, (const void*) (uintptr_t) length, 0, 0,
+                    mode);
+}
+
 long __astia_fio_fsync(int fd) {
     return transact(OP_FSYNC, fd, 0, NULL, 0, 0, 0);
 }

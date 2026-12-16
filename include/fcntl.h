@@ -53,6 +53,8 @@ int open(const char* path, int flags, ...);
 int openat(int dirfd, const char* path, int flags, ...);
 int creat(const char* path, mode_t mode);
 int fcntl(int fd, int command, ...);
+int fallocate(int fd, int mode, off_t offset, off_t length);
+int posix_fallocate(int fd, off_t offset, off_t length);
 
 #ifdef __cplusplus
 }

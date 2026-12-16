@@ -184,6 +184,12 @@ long __astia_fio_ftruncate(int fd, uint64_t length) {
     return r < 0 ? -HOST_ERRNO : r;
 }
 
+long __astia_fio_fallocate(int fd, uint64_t offset, uint64_t length, uint32_t mode) {
+    long r = syscall(SYS_fallocate, fd, mode, (off_t) offset, (off_t) length);
+
+    return r < 0 ? -HOST_ERRNO : 0;
+}
+
 long __astia_fio_fsync(int fd) {
     long r = syscall(SYS_fsync, fd);
 
