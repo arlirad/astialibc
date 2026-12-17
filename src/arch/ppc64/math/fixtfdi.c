@@ -39,7 +39,7 @@ uint64_t __fixtfdi(long double input) {
             const int64_t loNegationMask = ((int64_t) (lobits.x)) >> 63;
             const int64_t negationMask   = loNegationMask ^ hiNegationMask;
 
-            tailMantissa                 = (tailMantissa ^ negationMask) - negationMask;
+            tailMantissa = (tailMantissa ^ negationMask) - negationMask;
 
             // Now we have the mantissa of tail as a signed 2s-complement integer
 
