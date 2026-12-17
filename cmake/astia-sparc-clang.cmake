@@ -7,9 +7,11 @@
 # with the thread pointer in %g7, which the kernel loader mirrors.
 #
 # clang keeps 128-bit long double on SPARC while the sparc-elf libgcc has no
-# soft-quad helpers (its long double is 64-bit), so the build selects the
-# hardware quad instructions.  The V8 FPU has no quad unit: long double
-# arithmetic is a known gap, but the ABI stays compiler-consistent.
+# soft-quad helpers (its long double is 64-bit).  The V8 FPU has no quad
+# unit, so the build stays on clang's soft-quad lowering, whose _Q_* libcalls
+# are provided by the archive built with tools/sparc-softfp-quad.sh.
+# -mcpu=v8 is required: the generic SPARC default enables V9-only encodings
+# (movcc, %icc branches) that a V8 CPU rejects.
 
 set(CMAKE_SYSTEM_NAME Generic)
 set(CMAKE_SYSTEM_PROCESSOR sparc)
@@ -49,7 +51,7 @@ set(_astia_user_flags
         -fno-builtin
         -fno-stack-protector
         -fno-asynchronous-unwind-tables
-        -mhard-quad-float
+        -mcpu=v8
         -nostdinc
         -isystem ${_astia_clang_resource_dir}/include
 )

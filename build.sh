@@ -68,6 +68,15 @@ case "$arch" in
             ASTIA_LIBC_SHARED_BUILTINS=$(sparc-elf-gcc -print-libgcc-file-name)
             export ASTIA_LIBC_SHARED_BUILTINS
         fi
+        # clang's SPARC long double is 128-bit and lowers to the legacy
+        # _Q_* libcalls.  The soft-quad runtime built by
+        # tools/sparc-softfp-quad.sh supplies them; it stays ahead of
+        # libgcc so its __udivdi3/__clzsi2 references resolve.
+        quad=${ASTIA_SPARC_SOFTFP_ARCHIVE:-$root/build/sparc-softfp/libsoftfp-quad-sparc.a}
+        if [ -f "$quad" ]; then
+            ASTIA_LIBC_SHARED_BUILTINS=$quad${ASTIA_LIBC_SHARED_BUILTINS:+;$ASTIA_LIBC_SHARED_BUILTINS}
+            export ASTIA_LIBC_SHARED_BUILTINS
+        fi
         ;;
     mips64)
         toolchain=astia-mips64-clang.cmake
