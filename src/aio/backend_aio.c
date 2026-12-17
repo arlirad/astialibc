@@ -14,6 +14,7 @@ _Static_assert(IOV_MAX == ASTIA_IOV_MAX, "IOV_MAX must mirror the kernel ABI cap
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
+#include <stdlib.h>
 #include <string.h>
 
 /*
@@ -84,10 +85,15 @@ ASTIA_STATIC_ASSERT(FIO_OFF_APPEND == OFF_APPEND,
 ASTIA_STATIC_ASSERT(ASTIA_AIO_O_CREAT == 0x04 && ASTIA_AIO_O_TRUNC == 0x10 &&
                         ASTIA_AIO_O_APPEND == 0x20 && ASTIA_AIO_O_NONBLOCK == 0x100,
                     "AIO open flag wire values changed");
+/* On 64-bit targets size_t matches the wire iovec's length, so the POSIX
+ * list is handed to the ring as-is.  On 32-bit targets (MIPS O32) it is
+ * converted first (transact_iovec below). */
+#if UINTPTR_MAX == UINT64_MAX
 ASTIA_STATIC_ASSERT(sizeof(struct iovec) == sizeof(astia_iovec) &&
                         offsetof(struct iovec, iov_base) == offsetof(astia_iovec, base) &&
                         offsetof(struct iovec, iov_len) == offsetof(astia_iovec, len),
                     "port iovec must be the ABI's astia_iovec");
+#endif
 
 static _Thread_local astia_rings* g_ring;
 static _Thread_local uint64_t     g_tag;
@@ -783,15 +789,55 @@ long __astia_fio_fsync(int fd) {
     return transact(OP_FSYNC, fd, 0, NULL, 0, 0, 0);
 }
 
+#if UINTPTR_MAX != UINT64_MAX
+/* The wire iovec keeps a 64-bit length while size_t is 32-bit here, so a
+ * POSIX list cannot be passed through: convert it, spilling to the heap
+ * only for unusually long lists.  For READV/WRITEV the SQE's length is the
+ * entry *count* and its address the list itself. */
+#define FIO_IOVEC_STACK 32
+static long transact_iovec(uint32_t op, int fd, uint64_t off, const struct iovec* iov,
+                           uint32_t count) {
+    astia_iovec  stack[FIO_IOVEC_STACK];
+    astia_iovec* wire = stack;
+
+    if (count == 0)
+        return 0;
+
+    if (count > FIO_IOVEC_STACK) {
+        wire = malloc(count * sizeof *wire);
+        if (wire == NULL)
+            return -ENOMEM;
+    }
+
+    for (uint32_t index = 0; index < count; ++index) {
+        wire[index].base = iov[index].iov_base;
+        wire[index].len  = iov[index].iov_len;
+    }
+
+    long rc = transact(op, fd, off, wire, count, 0, 0);
+
+    if (wire != stack)
+        free(wire);
+
+    return rc;
+}
+#endif
+
 long __astia_fio_readv(int fd, uint64_t off, const struct iovec* iov, uint32_t count) {
-    /* The layout assert above is what makes this cast sound; for
-       READV/WRITEV the SQE's length is the entry *count*, and its
-       address the list itself. */
+#if UINTPTR_MAX == UINT64_MAX
+    /* The layout assert above is what makes this cast sound. */
     return transact(OP_READV, fd, off, iov, count, 0, 0);
+#else
+    return transact_iovec(OP_READV, fd, off, iov, count);
+#endif
 }
 
 long __astia_fio_writev(int fd, uint64_t off, const struct iovec* iov, uint32_t count) {
+#if UINTPTR_MAX == UINT64_MAX
     return __astia_aio_pipe_signal(transact(OP_WRITEV, fd, off, iov, count, 0, 0), 0);
+#else
+    return __astia_aio_pipe_signal(transact_iovec(OP_WRITEV, fd, off, iov, count), 0);
+#endif
 }
 
 long __astia_fio_close(int fd) {

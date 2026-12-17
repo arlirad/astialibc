@@ -7,7 +7,7 @@ endif()
 project(astia_libc
   VERSION ${ASTIA_VERSION_major}.${ASTIA_VERSION_minor}.${ASTIA_VERSION_patch}
   DESCRIPTION "astia C standard library"
-  LANGUAGES C)
+  LANGUAGES C ASM)
 
 include_directories(${ASTIA_VERSION_INCLUDE_DIR})
 
