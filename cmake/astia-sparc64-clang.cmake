@@ -14,8 +14,8 @@ set(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)
 
 set(CMAKE_C_COMPILER clang CACHE FILEPATH "Clang C compiler")
 set(CMAKE_ASM_COMPILER clang CACHE FILEPATH "Clang assembler driver")
-set(CMAKE_C_COMPILER_TARGET sparc64-linux-gnu)
-set(CMAKE_ASM_COMPILER_TARGET sparc64-linux-gnu)
+set(CMAKE_C_COMPILER_TARGET sparcv9-linux-gnu)
+set(CMAKE_ASM_COMPILER_TARGET sparcv9-linux-gnu)
 set(CMAKE_AR llvm-ar CACHE FILEPATH "LLVM archiver")
 set(CMAKE_RANLIB llvm-ranlib CACHE FILEPATH "LLVM ranlib")
 
@@ -39,8 +39,9 @@ if (_astia_clang_resource_status)
 endif ()
 
 set(_astia_user_flags
-        -target sparc64-linux-gnu
-        -mcpu=ultrasparc
+        -target sparcv9-linux-gnu
+        -m64
+        -mcpu=v9
         -ffreestanding
         -fno-builtin
         -fno-stack-protector
@@ -52,12 +53,12 @@ set(_astia_user_flags
 
 string(JOIN " " _astia_user_flags_string ${_astia_user_flags})
 set(CMAKE_C_FLAGS_INIT "${_astia_user_flags_string}")
-set(CMAKE_ASM_FLAGS_INIT "-target sparc64-linux-gnu -mcpu=ultrasparc")
+set(CMAKE_ASM_FLAGS_INIT "-target sparcv9-linux-gnu -m64 -mcpu=v9")
 set(CMAKE_EXE_LINKER_FLAGS_INIT
-        "${_astia_sparc64_ld} -target sparc64-linux-gnu -no-pie -nostdlib -nostartfiles -nodefaultlibs -static"
+        "${_astia_sparc64_ld} -target sparcv9-linux-gnu -no-pie -nostdlib -nostartfiles -nodefaultlibs -static"
 )
 set(CMAKE_SHARED_LINKER_FLAGS_INIT
-        "${_astia_sparc64_ld} -target sparc64-linux-gnu -no-pie")
+        "${_astia_sparc64_ld} -target sparcv9-linux-gnu -no-pie")
 
 set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
 set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
