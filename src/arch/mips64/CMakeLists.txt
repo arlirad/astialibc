@@ -1,7 +1,6 @@
 set(ASTIA_LIBC_ARCH_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/process/setjmp.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/signal_trampoline.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/raw_syscall.S
     PARENT_SCOPE)
 
 set(ASTIA_LIBC_ARCH_INCLUDE_DIR ${PROJECT_SOURCE_DIR}/include/arch/mips64 PARENT_SCOPE)
