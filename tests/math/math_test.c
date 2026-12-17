@@ -9,6 +9,7 @@
  * a host builtin.
  */
 
+#include <float.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -198,6 +199,44 @@ static void test_rounding_edges(void) {
         printf("ceil/trunc(nan) should be NaN\n");
 }
 
+static void test_fma_sqrt_edges(void) {
+    /* Exact cancellation across a wide exponent range. */
+    if (fma(0x1p400, 0x1p400, -0x1p800) != 0.0)
+        printf("fma(2^400, 2^400, -2^800): got %a\n", fma(0x1p400, 0x1p400, -0x1p800));
+
+    if (fma(0x1p-400, 0x1p-400, -0x1p-800) != 0.0)
+        printf("fma(2^-400, 2^-400, -2^-800): got %a\n",
+               fma(0x1p-400, 0x1p-400, -0x1p-800));
+
+    if (fma(0x1p600, 1.0, -0x1p600) != 0.0)
+        printf("fma(2^600, 1, -2^600): got %a\n", fma(0x1p600, 1.0, -0x1p600));
+
+    /* An overflowing product stays infinite; an underflowing one is zero. */
+    if (!isinf(fma(0x1p1000, 0x1p1000, 0.0)))
+        printf("fma(2^1000, 2^1000, 0): got %a\n", fma(0x1p1000, 0x1p1000, 0.0));
+
+    if (bits_of_double(fma(0x1p-1000, 0x1p-1000, 0.0)) != bits_of_double(0.0))
+        printf("fma(2^-1000, 2^-1000, 0): got %a\n", fma(0x1p-1000, 0x1p-1000, 0.0));
+
+    /* A dominant z, and a subnormal exact product. */
+    if (bits_of_double(fma(1.0, 1.0, DBL_MAX)) != bits_of_double(DBL_MAX))
+        printf("fma(1, 1, DBL_MAX): got %a\n", fma(1.0, 1.0, DBL_MAX));
+
+    if (bits_of_double(fma(0x1p-1074, 2.0, 0.0)) != bits_of_double(0x1p-1073))
+        printf("fma(2^-1074, 2, 0): got %a\n", fma(0x1p-1074, 2.0, 0.0));
+
+    /* sqrt: subnormal input, the largest double, and signed zero. */
+    CHECK_DOUBLE(sqrt, sqrt(0x1p-1074), 0x1p-537, 1e-15);
+    CHECK_DOUBLE(sqrt, sqrt(DBL_MAX), 1.3407807929942596e154, 1e-15);
+    CHECK_DOUBLE(sqrt, sqrt(2.0), 1.4142135623730951, 1e-15);
+
+    if (bits_of_double(sqrt(-0.0)) != bits_of_double(-0.0))
+        printf("sqrt(-0.0): got %a\n", sqrt(-0.0));
+
+    if (bits_of_double(sqrt(0.0)) != bits_of_double(0.0))
+        printf("sqrt(0.0): got %a\n", sqrt(0.0));
+}
+
 static void test_exact(void) {
     volatile double value    = 3.75;
     volatile double negative = -3.75;
@@ -337,6 +376,7 @@ static void test_long_double(void) {
 int main(void) {
     test_rounding();
     test_rounding_edges();
+    test_fma_sqrt_edges();
     test_exact();
     test_transcendental();
     test_float();

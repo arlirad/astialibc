@@ -256,7 +256,9 @@ long long int llround(double value) {
 }
 
 double nearbyint(double value) {
-    /* Round half to even without a hardware rounding instruction. */
+    /* Round half to even without a hardware rounding instruction.  The
+     * dynamic rounding mode is ignored: this is round-to-nearest only, so
+     * rint (which shares it) is correct in the default mode. */
     const double truncated = a64_truncate(value);
     const double fraction  = value - truncated;
     const double magnitude = fraction < 0.0 ? -fraction : fraction;
@@ -284,7 +286,8 @@ long long int llrint(double value) {
 
 double sqrt(double value) {
     /* No hardware square root is assumed: Newton iteration from an
-     * exponent-halving bit guess converges to double precision. */
+     * exponent-halving bit guess.  Subnormals are scaled into the normal
+     * range first.  The last bit is not proven correctly rounded. */
     if (isnan(value) || value == 0.0 || isinf(value))
         return value;
 

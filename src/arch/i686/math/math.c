@@ -1010,6 +1010,9 @@ static double d_reduce_angle(double value) {
     return (double) ld_fprem((long double) value, MATH_2PI_L, 0);
 }
 
+/* The angle is reduced in double first; x87 fsin then sees |value| <= pi,
+ * where its own limited argument reduction is harmless.  Accuracy for huge
+ * arguments is therefore d_reduce_angle's. */
 static double d_sin(double value) {
     if (!double_is_finite(value))
         return double_quiet_nan();
