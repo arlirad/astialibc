@@ -1,4 +1,5 @@
 set(ASTIA_LIBC_ARCH_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/atomic.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/quad_stubs.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/setjmp.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/signal_trampoline.c
