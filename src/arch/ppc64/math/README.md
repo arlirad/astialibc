@@ -1,4 +1,4 @@
-# Imported compiler-rt sources
+#Imported compiler - rt sources
 
 These files come from LLVM's compiler-rt builtins for PowerPC and are kept
 verbatim except for repository formatting:
@@ -22,5 +22,6 @@ matching support headers from `compiler-rt/lib/builtins/`:
 The `int_*.h` headers one directory up and `divti3.c`/`udivmodti4.c` came
 from `builtins/` in the same import.  All of them carry
 `SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception` except `DD.h`,
-which upstream also ships without a license header; it is covered by the
-same Apache-2.0 WITH LLVM-exception terms as the rest of the import.
+which upstream also ships without a license header;
+it is covered by the same Apache - 2.0 WITH LLVM -
+    exception terms as the rest of the      import.
