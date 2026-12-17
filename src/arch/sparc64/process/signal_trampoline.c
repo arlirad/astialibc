@@ -9,6 +9,6 @@ __attribute__((noreturn, naked, visibility("hidden"))) void
 astia_signal_trampoline(void) {
     __asm__("mov %sp, %o0\n"
             "mov 29, %g1\n"
-            "ta 0x10\n"
+            "ta 0x6d\n"
             "nop");
 }

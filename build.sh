@@ -78,7 +78,7 @@ case "$arch" in
     sparc64)
         toolchain=astia-sparc64-clang.cmake
         crt0=src/arch/sparc64/crt0.S
-        target=${ASTIA_TARGET:-sparcv9-linux-gnu}
+        target=${ASTIA_TARGET:-sparc64-unknown-elf}
         arch_flags="-m64 -mcpu=v9"
         # libc.so must carry the libgcc soft-arithmetic helpers itself:
         # there is no libgcc_s for this target.

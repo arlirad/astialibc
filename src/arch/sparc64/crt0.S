@@ -8,8 +8,11 @@
     .type _start, @function
 _start:
     save    %sp, -176, %sp       ! V9 frame: 16 saved registers + 6 args
-    ldx     [%fp], %o0          ! argc
-    add     %fp, 8, %o1         ! argv
+    ! The V9 entry stack is biased by 2047: the kernel passes
+    ! %sp = argc_addr - 2047, so the startup frame starts at %fp + 0x7ff.
+    add     %fp, 0x7ff, %o1
+    ldx     [%o1], %o0          ! argc
+    add     %o1, 8, %o1         ! argv
     mov     %o1, %o2
 1:
     ldx     [%o2], %g1          ! envp = &argv[argc + 1]
