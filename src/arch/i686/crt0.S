@@ -20,9 +20,9 @@ _start:
     pushl   %edx
     pushl   %ecx
     pushl   %eax
-    call    main
+    call    main@PLT
     addl    $12, %esp
     pushl   %eax
-    call    exit
+    call    exit@PLT
     hlt                         # exit does not return
     .size _start, .-_start

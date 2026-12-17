@@ -29,6 +29,13 @@ case "$arch" in
         crt0=src/arch/i686/crt0.S
         target=${ASTIA_TARGET:-i686-linux-gnu}
         arch_flags=-mstackrealign
+        # libc.so must carry the soft-arithmetic helpers itself: there is no
+        # libgcc_s for this target.
+        if [ -z "${ASTIA_LIBC_SHARED_BUILTINS:-}" ]; then
+            resource=$(clang --target="$target" -print-resource-dir)
+            ASTIA_LIBC_SHARED_BUILTINS=$(find "$resource" -name libclang_rt.builtins-i386.a -print -quit)
+            export ASTIA_LIBC_SHARED_BUILTINS
+        fi
         ;;
     mips)
         toolchain=astia-mips-clang.cmake
