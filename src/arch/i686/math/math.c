@@ -171,6 +171,7 @@ static long double ld_sin(long double value) {
     long double result;
 
     value = ld_reduce_huge(value);
+
     __asm__ volatile("fldt %1\n\tfsin\n\tfstpt %0" : "=m"(result) : "m"(value));
 
     return result;
@@ -180,6 +181,7 @@ static long double ld_cos(long double value) {
     long double result;
 
     value = ld_reduce_huge(value);
+
     __asm__ volatile("fldt %1\n\tfcos\n\tfstpt %0" : "=m"(result) : "m"(value));
 
     return result;
@@ -189,6 +191,7 @@ static long double ld_tan(long double value) {
     long double result;
 
     value = ld_reduce_huge(value);
+
     __asm__ volatile("fldt %1\n\tfptan\n\tfstp %%st(0)\n\tfstpt %0"
                      : "=m"(result)
                      : "m"(value)

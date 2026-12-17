@@ -308,12 +308,12 @@ double sqrt(double value) {
 
     double guess = a64_from_bits((a64_bits(value) >> 1) + 0x1ff8000000000000ull);
 
-    for (int i = 0; i < 5; ++i)
+    for (int i = 0; i < 5; ++i) {
         guess = 0.5 * (guess + value / guess);
+    }
 
     /* Keep the neighbour with the smaller exact residual. */
     const double residual = fma(-guess, guess, value);
-
     if (residual > 0.0) {
         const double next = nextafter(guess, __builtin_inf());
 
