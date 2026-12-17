@@ -30,6 +30,12 @@ case "$arch" in
         target=${ASTIA_TARGET:-mips-linux-gnu}
         arch_flags=-mabi=32
         ;;
+    sparc)
+        toolchain=astia-sparc-clang.cmake
+        crt0=src/arch/sparc/crt0.S
+        target=${ASTIA_TARGET:-sparc-linux-gnu}
+        arch_flags=
+        ;;
     *)
         echo "libc: unknown ASTIA_ARCH '$arch'" >&2
         exit 1
