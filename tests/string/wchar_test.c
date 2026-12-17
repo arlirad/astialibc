@@ -282,6 +282,10 @@ static void test_wcstol(void) {
     CHECK(end[0] == L'x');
     CHECK(wcstol(L"0x", &end, 0) == 0);
     CHECK(end[0] == L'x');
+    CHECK(wcstol(L"0", &end, 10) == 0);
+    CHECK(end[0] == 0);
+    CHECK(wcstol(L"7", &end, 0) == 7);
+    CHECK(end[0] == 0);
 
     errno = 0;
 

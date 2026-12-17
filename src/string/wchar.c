@@ -708,12 +708,12 @@ long wcstol(const wchar_t* nptr, wchar_t** endptr, int base) {
         cursor++;
     }
 
-    const int hex_digit_follows = (cursor[2] >= L'0' && cursor[2] <= L'9') ||
-                                  (cursor[2] >= L'a' && cursor[2] <= L'f') ||
-                                  (cursor[2] >= L'A' && cursor[2] <= L'F');
-
+    /* cursor[2] is only read once cursor[0..1] are known to be "0x". */
     if ((base == 0 || base == 16) && cursor[0] == L'0' &&
-        (cursor[1] == L'x' || cursor[1] == L'X') && hex_digit_follows) {
+        (cursor[1] == L'x' || cursor[1] == L'X') &&
+        ((cursor[2] >= L'0' && cursor[2] <= L'9') ||
+         (cursor[2] >= L'a' && cursor[2] <= L'f') ||
+         (cursor[2] >= L'A' && cursor[2] <= L'F'))) {
         cursor += 2;
         base = 16;
     }
