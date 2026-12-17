@@ -67,7 +67,7 @@ __attribute__((naked, returns_twice)) int __astia_setjmp_ppc64(jmp_buf environme
 }
 
 __attribute__((naked, noreturn)) static void astia_longjmp_ppc64(jmp_buf environment,
-                                                                int     value) {
+                                                                 int     value) {
     __asm__("cmpwi 4, 0\n\t"
             "bne 1f\n\t"
             "li 4, 1\n"
