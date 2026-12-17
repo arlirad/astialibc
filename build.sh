@@ -75,6 +75,19 @@ case "$arch" in
         target=${ASTIA_TARGET:-mips64-linux-gnuabi64}
         arch_flags=-mabi=64
         ;;
+    sparc64)
+        toolchain=astia-sparc64-clang.cmake
+        crt0=src/arch/sparc64/crt0.S
+        target=${ASTIA_TARGET:-sparc64-linux-gnu}
+        arch_flags=-mcpu=ultrasparc
+        # libc.so must carry the libgcc soft-arithmetic helpers itself:
+        # there is no libgcc_s for this target.
+        if [ -z "${ASTIA_LIBC_SHARED_BUILTINS:-}" ] &&
+            command -v sparc64-elf-gcc >/dev/null 2>&1; then
+            ASTIA_LIBC_SHARED_BUILTINS=$(sparc64-elf-gcc -print-libgcc-file-name)
+            export ASTIA_LIBC_SHARED_BUILTINS
+        fi
+        ;;
     *)
         echo "libc: unknown ASTIA_ARCH '$arch'" >&2
         exit 1
