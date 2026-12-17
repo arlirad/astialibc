@@ -39,16 +39,20 @@
 
 #include <stdint.h>
 
-#if defined(__x86_64__) || defined(__aarch64__)
+#if defined(__x86_64__) || defined(__aarch64__) || defined(__powerpc64__) || \
+    (defined(__riscv) && __riscv_xlen == 64) ||                              \
+    (defined(__mips__) && defined(__mips64)) ||                              \
+    (defined(__sparc__) && defined(__sparcv9))
 #if UINTPTR_MAX != UINT64_MAX
-#error "Astia userspace ABI requires 64-bit pointers on this target"
+#error "Astia userspace ABI requires a 64-bit pointer width on this target"
 #endif
-#elif defined(__mips__) || defined(__sparc__) || defined(__arm__) || defined(__i386__)
-#if UINTPTR_MAX != UINT64_MAX && UINTPTR_MAX != UINT32_MAX
-#error "Astia userspace ABI requires a 32-bit or 64-bit target"
+#elif defined(__arm__) || defined(__i386__) || defined(__mips__) || \
+    defined(__powerpc__) || defined(__riscv) || defined(__sparc__)
+#if UINTPTR_MAX != UINT32_MAX
+#error "Astia userspace ABI requires a 32-bit pointer width on this target"
 #endif
 #else
-#error "Astia userspace ABI requires the x86_64, aarch64 or mips target"
+#error "Astia userspace ABI is unsupported on this target"
 #endif
 
 #if defined(__cplusplus)
