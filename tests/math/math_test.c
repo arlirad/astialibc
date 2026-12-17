@@ -214,82 +214,124 @@ static void test_rounding_edges(void) {
     volatile double not_a_number  = __builtin_nan("");
 
     /* Signed zero is preserved. */
-    if (bits_of_double(ceil(negative_zero)) != bits_of_double(-0.0))
+    if (bits_of_double(ceil(negative_zero)) != bits_of_double(-0.0)) {
         printf("ceil(-0.0): got %a\n", ceil(negative_zero));
+        ++failures;
+    }
 
-    if (bits_of_double(trunc(negative_zero)) != bits_of_double(-0.0))
+    if (bits_of_double(trunc(negative_zero)) != bits_of_double(-0.0)) {
         printf("trunc(-0.0): got %a\n", trunc(negative_zero));
+        ++failures;
+    }
 
     /* A negative fraction rounds toward -0.0 for ceil, toward 0.0 for trunc. */
-    if (bits_of_double(ceil(-fraction)) != bits_of_double(-0.0))
+    if (bits_of_double(ceil(-fraction)) != bits_of_double(-0.0)) {
         printf("ceil(-1e-300): got %a\n", ceil(-fraction));
+        ++failures;
+    }
 
-    if (bits_of_double(trunc(-fraction)) != bits_of_double(-0.0))
+    if (bits_of_double(trunc(-fraction)) != bits_of_double(-0.0)) {
         printf("trunc(-1e-300): got %a\n", trunc(-fraction));
+        ++failures;
+    }
 
-    if (bits_of_double(ceil(fraction)) != bits_of_double(1.0))
+    if (bits_of_double(ceil(fraction)) != bits_of_double(1.0)) {
         printf("ceil(1e-300): got %a\n", ceil(fraction));
+        ++failures;
+    }
 
-    if (bits_of_double(trunc(fraction)) != bits_of_double(0.0))
+    if (bits_of_double(trunc(fraction)) != bits_of_double(0.0)) {
         printf("trunc(1e-300): got %a\n", trunc(fraction));
+        ++failures;
+    }
 
     /* Largest double with a half fraction: one ulp matters. */
-    if (bits_of_double(ceil(big)) != bits_of_double(4503599627370496.0))
+    if (bits_of_double(ceil(big)) != bits_of_double(4503599627370496.0)) {
         printf("ceil(2^52 - 0.5): got %a\n", ceil(big));
+        ++failures;
+    }
 
-    if (bits_of_double(trunc(big)) != bits_of_double(4503599627370495.0))
+    if (bits_of_double(trunc(big)) != bits_of_double(4503599627370495.0)) {
         printf("trunc(2^52 - 0.5): got %a\n", trunc(big));
+        ++failures;
+    }
 
-    if (bits_of_double(ceil(-big)) != bits_of_double(-4503599627370495.0))
+    if (bits_of_double(ceil(-big)) != bits_of_double(-4503599627370495.0)) {
         printf("ceil(-(2^52 - 0.5)): got %a\n", ceil(-big));
+        ++failures;
+    }
 
     /* Infinities pass through; NaN stays NaN. */
-    if (!isinf(ceil(infinity)) || ceil(infinity) < 0.0)
+    if (!isinf(ceil(infinity)) || ceil(infinity) < 0.0) {
         printf("ceil(inf): got %a\n", ceil(infinity));
+        ++failures;
+    }
 
-    if (!isinf(trunc(-infinity)) || trunc(-infinity) > 0.0)
+    if (!isinf(trunc(-infinity)) || trunc(-infinity) > 0.0) {
         printf("trunc(-inf): got %a\n", trunc(-infinity));
+        ++failures;
+    }
 
-    if (!isnan(ceil(not_a_number)) || !isnan(trunc(not_a_number)))
+    if (!isnan(ceil(not_a_number)) || !isnan(trunc(not_a_number))) {
         printf("ceil/trunc(nan) should be NaN\n");
+        ++failures;
+    }
 }
 
 static void test_fma_sqrt_edges(void) {
     /* Exact cancellation across a wide exponent range. */
-    if (fma(0x1p400, 0x1p400, -0x1p800) != 0.0)
+    if (fma(0x1p400, 0x1p400, -0x1p800) != 0.0) {
         printf("fma(2^400, 2^400, -2^800): got %a\n", fma(0x1p400, 0x1p400, -0x1p800));
+        ++failures;
+    }
 
-    if (fma(0x1p-400, 0x1p-400, -0x1p-800) != 0.0)
+    if (fma(0x1p-400, 0x1p-400, -0x1p-800) != 0.0) {
         printf("fma(2^-400, 2^-400, -2^-800): got %a\n",
                fma(0x1p-400, 0x1p-400, -0x1p-800));
+        ++failures;
+    }
 
-    if (fma(0x1p600, 1.0, -0x1p600) != 0.0)
+    if (fma(0x1p600, 1.0, -0x1p600) != 0.0) {
         printf("fma(2^600, 1, -2^600): got %a\n", fma(0x1p600, 1.0, -0x1p600));
+        ++failures;
+    }
 
     /* An overflowing product stays infinite; an underflowing one is zero. */
-    if (!isinf(fma(0x1p1000, 0x1p1000, 0.0)))
+    if (!isinf(fma(0x1p1000, 0x1p1000, 0.0))) {
         printf("fma(2^1000, 2^1000, 0): got %a\n", fma(0x1p1000, 0x1p1000, 0.0));
+        ++failures;
+    }
 
-    if (bits_of_double(fma(0x1p-1000, 0x1p-1000, 0.0)) != bits_of_double(0.0))
+    if (bits_of_double(fma(0x1p-1000, 0x1p-1000, 0.0)) != bits_of_double(0.0)) {
         printf("fma(2^-1000, 2^-1000, 0): got %a\n", fma(0x1p-1000, 0x1p-1000, 0.0));
+        ++failures;
+    }
 
     /* A dominant z, and a subnormal exact product. */
-    if (bits_of_double(fma(1.0, 1.0, DBL_MAX)) != bits_of_double(DBL_MAX))
+    if (bits_of_double(fma(1.0, 1.0, DBL_MAX)) != bits_of_double(DBL_MAX)) {
         printf("fma(1, 1, DBL_MAX): got %a\n", fma(1.0, 1.0, DBL_MAX));
+        ++failures;
+    }
 
-    if (bits_of_double(fma(0x1p-1074, 2.0, 0.0)) != bits_of_double(0x1p-1073))
+    if (bits_of_double(fma(0x1p-1074, 2.0, 0.0)) != bits_of_double(0x1p-1073)) {
         printf("fma(2^-1074, 2, 0): got %a\n", fma(0x1p-1074, 2.0, 0.0));
+        ++failures;
+    }
 
     /* sqrt: subnormal input, the largest double, and signed zero. */
     CHECK_DOUBLE(sqrt, sqrt(0x1p-1074), 0x1p-537, 1e-15);
     CHECK_DOUBLE(sqrt, sqrt(DBL_MAX), 1.3407807929942596e154, 1e-15);
     CHECK_DOUBLE(sqrt, sqrt(2.0), 1.4142135623730951, 1e-15);
 
-    if (bits_of_double(sqrt(-0.0)) != bits_of_double(-0.0))
+    if (bits_of_double(sqrt(-0.0)) != bits_of_double(-0.0)) {
         printf("sqrt(-0.0): got %a\n", sqrt(-0.0));
+        ++failures;
+    }
 
-    if (bits_of_double(sqrt(0.0)) != bits_of_double(0.0))
+    if (bits_of_double(sqrt(0.0)) != bits_of_double(0.0)) {
         printf("sqrt(0.0): got %a\n", sqrt(0.0));
+        ++failures;
+    }
 }
 
 static void test_exact(void) {
