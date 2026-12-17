@@ -145,7 +145,9 @@ static double d_reduce_angle(double value);
  * arguments exactly against the 80-bit 2*pi with FPREM first: the result stays
  * bounded even where the reduction itself loses accuracy. */
 static long double ld_reduce_huge(long double value) {
-    if (value >= 0x1p63L || value <= -0x1p63L) {
+    /* A non-finite value is left to FSIN/FPTAN, which turn it into NaN;
+     * FPREM's loop must not be entered with an infinite dividend. */
+    if (isfinite(value) && (value >= 0x1p63L || value <= -0x1p63L)) {
         const long double two_pi = 6.28318530717958647692528676655900576839L;
         long double       reduced;
 
