@@ -4,7 +4,7 @@
  * SPARC V8 has no compare-and-swap and no libatomic exists for this target,
  * so every atomic wider than the byte primitives is built on a byte
  * spinlock.  The lock itself must not lower to a libatomic call: ldstub is
- * the native atomic byte load-store.
+ * the native atomic byte load-store, and a plain store releases it.
  */
 static unsigned char atomic_lock;
 
