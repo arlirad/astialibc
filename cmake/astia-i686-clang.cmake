@@ -30,6 +30,9 @@ endif ()
 set(_astia_user_flags
         -target i686-linux-gnu
         -mstackrealign
+        # The i686 kernel does not enable SSE for userspace, so the libc must
+        # not emit SSE instructions (clang's i686 default is pentium4/SSE2).
+        -mno-sse
         -ffreestanding
         -fno-builtin
         -fno-stack-protector

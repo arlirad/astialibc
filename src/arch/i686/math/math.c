@@ -138,6 +138,19 @@ static int ld_is_negative(long double value) {
 /* x87 instruction helpers                                             */
 /* ------------------------------------------------------------------ */
 
+static double d_reduce_angle(double value);
+
+/* x87 FSIN/FCOS/FPTAN are only defined for |x| < 2^63: FSIN/FCOS return the
+ * argument unchanged and FPTAN sets C2 and pushes nothing.  Reduce with the
+ * double-range reducer first; the reduced magnitude is small and the result
+ * carries double-reduction accuracy. */
+static long double ld_reduce_huge(long double value) {
+    if (value > 0x1p63L || value < -0x1p63L)
+        return (long double) d_reduce_angle((double) value);
+
+    return value;
+}
+
 static long double ld_abs(long double value) {
     long double result;
 
@@ -157,6 +170,7 @@ static long double ld_sqrt(long double value) {
 static long double ld_sin(long double value) {
     long double result;
 
+    value = ld_reduce_huge(value);
     __asm__ volatile("fldt %1\n\tfsin\n\tfstpt %0" : "=m"(result) : "m"(value));
 
     return result;
@@ -165,6 +179,7 @@ static long double ld_sin(long double value) {
 static long double ld_cos(long double value) {
     long double result;
 
+    value = ld_reduce_huge(value);
     __asm__ volatile("fldt %1\n\tfcos\n\tfstpt %0" : "=m"(result) : "m"(value));
 
     return result;
@@ -173,6 +188,7 @@ static long double ld_cos(long double value) {
 static long double ld_tan(long double value) {
     long double result;
 
+    value = ld_reduce_huge(value);
     __asm__ volatile("fldt %1\n\tfptan\n\tfstp %%st(0)\n\tfstpt %0"
                      : "=m"(result)
                      : "m"(value)
@@ -684,9 +700,28 @@ static long double ld_copysign(long double magnitude, long double sign) {
 }
 
 static double x87_sqrt(double value) {
-    /* SSE2 sqrtsd does not exist under -mno-sse; x87 fsqrt on the 80-bit
-     * register rounds the exact square root once, straight to double. */
-    return (double) ld_sqrt((long double) value);
+    /* SSE2 sqrtsd does not exist under -mno-sse; x87 fsqrt computes the
+     * exact square root in 80-bit precision, but the conversion to double
+     * rounds a second time.  Keep the neighbour with the smaller exact
+     * residual. */
+    double result = (double) ld_sqrt((long double) value);
+
+    const double residual = fma(-result, result, value);
+
+    if (residual > 0.0) {
+        const double next = nextafter(result, __builtin_inf());
+
+        if (-fma(-next, next, value) < residual)
+            result = next;
+    }
+    else if (residual < 0.0) {
+        const double previous = nextafter(result, 0.0);
+
+        if (fma(-previous, previous, value) < -residual)
+            result = previous;
+    }
+
+    return result;
 }
 
 static double x87_frem(double x, double y, int nearest) {
@@ -1704,6 +1739,19 @@ double fdim(double left, double right) {
 
 double fma(double x, double y, double z) {
     return d_fma(x, y, z);
+}
+
+double remquo(double numerator, double denominator, int* quotient) {
+    const double result = remainder(numerator, denominator);
+
+    if (quotient != 0) {
+        const double ratio = (numerator - result) / denominator;
+        const int    low   = (int) fmod(ratio, 8.0);
+
+        *quotient = low < 0 ? low + 8 : low;
+    }
+
+    return result;
 }
 
 double hypot(double left, double right) {

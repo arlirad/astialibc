@@ -126,6 +126,61 @@ static int close_long_double(const char* name, int index, long double got,
 #define CHECK_DOUBLE(name, got, expected, tolerance) \
     (close_double(#name, 0, (got), (expected), (tolerance)) ? 0 : ++failures)
 
+#define CHECK_BITS(name, got, expected)                                            \
+    do {                                                                           \
+        const double check_got      = (got);                                       \
+        const double check_expected = (expected);                                  \
+        if (bits_of_double(check_got) != bits_of_double(check_expected)) {         \
+            printf("%s: got %a expected %a\n", (name), check_got, check_expected); \
+            ++failures;                                                            \
+        }                                                                          \
+    } while (0)
+
+static void test_rint_and_huge(void) {
+    static const double ties[]   = {0.5, 1.5, 2.5, 3.5, -0.5, -1.5, -2.5, -3.5};
+    static const double halves[] = {0.0, 2.0, 2.0, 4.0, -0.0, -2.0, -2.0, -4.0};
+    int                 index;
+
+    /* Half-way values round to even, negative values included. */
+    for (index = 0; index < 8; index++) {
+        CHECK_BITS("nearbyint tie", nearbyint(ties[index]), halves[index]);
+        CHECK_BITS("rint tie", rint(ties[index]), halves[index]);
+    }
+
+    /* Huge arguments still inside the reduction's exact-n range. */
+    {
+        volatile double huge           = 1e15;
+        const double    sin_huge       = sin(huge);
+        const double    cos_huge       = cos(huge);
+        const double    tan_huge       = tan(huge);
+        const double    tan_half       = tan(0.5);
+        const double    tan_half_again = tan(0.5);
+
+        if (!(sin_huge >= -1.0 && sin_huge <= 1.0) ||
+            !(cos_huge >= -1.0 && cos_huge <= 1.0)) {
+            printf("sin/cos(1e15) out of range: %a %a\n", sin_huge, cos_huge);
+            ++failures;
+        }
+
+        /* A corrupted x87 stack would break the next call. */
+        CHECK_BITS("tan(0.5) after tan(1e15)", tan_half_again, tan_half);
+
+        if (tan_huge == huge) {
+            printf("tan(1e15) returned its argument\n");
+            ++failures;
+        }
+    }
+
+    /* sqrt special values. */
+    CHECK_BITS("sqrt(inf)", sqrt(__builtin_inf()), __builtin_inf());
+    CHECK_BITS("sqrt(-0.0)", sqrt(-0.0), -0.0);
+
+    if (!isnan(sqrt(-__builtin_inf())) || !isnan(sqrt(-1.0))) {
+        printf("sqrt of a negative should be NaN\n");
+        ++failures;
+    }
+}
+
 static void test_rounding(void) {
     volatile double values[] = {2.5, -2.5, 2.4, -2.4, 0.0, 1e300, -1e300};
     const double    floors[] = {2.0, -3.0, 2.0, -3.0, 0.0, 1e300, -1e300};
@@ -377,6 +432,7 @@ int main(void) {
     test_rounding();
     test_rounding_edges();
     test_fma_sqrt_edges();
+    test_rint_and_huge();
     test_exact();
     test_transcendental();
     test_float();

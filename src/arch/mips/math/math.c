@@ -266,7 +266,7 @@ double nearbyint(double value) {
     if (magnitude > 0.5)
         return truncated + (value < 0.0 ? -1.0 : 1.0);
 
-    if (magnitude == 0.5 && (a64_bits(truncated) & 1ull))
+    if (magnitude == 0.5 && fmod(truncated, 2.0) != 0.0)
         return truncated + (value < 0.0 ? -1.0 : 1.0);
 
     return truncated;
@@ -286,17 +286,24 @@ long long int llrint(double value) {
 
 double sqrt(double value) {
     /* No hardware square root is assumed: Newton iteration from an
-     * exponent-halving bit guess.  Subnormals are scaled into the normal
-     * range first.  The last bit is not proven correctly rounded. */
-    if (isnan(value) || value == 0.0 || isinf(value))
+     * exponent-halving bit guess, one correction against the exact
+     * residual, and subnormal pre-scaling.  The last bit is not proven
+     * correctly rounded in every case. */
+    if (isnan(value))
         return value;
 
-    if (value < 0.0)
+    if (value < 0.0) /* includes -Infinity */
         return __builtin_nan("");
+
+    if (value == 0.0 || isinf(value))
+        return value;
+
+    int scale = 0;
 
     if (value < 0x1p-1022) {
         /* Subnormal: scale into the normal range first. */
-        return sqrt(value * 0x1p54) * 0x1p-27;
+        value *= 0x1p54;
+        scale = 27;
     }
 
     double guess = a64_from_bits((a64_bits(value) >> 1) + 0x1ff8000000000000ull);
@@ -304,7 +311,23 @@ double sqrt(double value) {
     for (int i = 0; i < 5; ++i)
         guess = 0.5 * (guess + value / guess);
 
-    return guess;
+    /* Keep the neighbour with the smaller exact residual. */
+    const double residual = fma(-guess, guess, value);
+
+    if (residual > 0.0) {
+        const double next = nextafter(guess, __builtin_inf());
+
+        if (-fma(-next, next, value) < residual)
+            guess = next;
+    }
+    else if (residual < 0.0) {
+        const double previous = nextafter(guess, 0.0);
+
+        if (fma(-previous, previous, value) < -residual)
+            guess = previous;
+    }
+
+    return scale != 0 ? guess * 0x1p-27 : guess;
 }
 
 double frexp(double value, int* exponent) {
