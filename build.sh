@@ -84,6 +84,12 @@ case "$arch" in
         target=${ASTIA_TARGET:-mips64-linux-gnuabi64}
         arch_flags=-mabi=64
         ;;
+    ppc64)
+        toolchain=astia-ppc64-clang.cmake
+        crt0=src/arch/ppc64/crt0.S
+        target=${ASTIA_TARGET:-powerpc64-unknown-linux-gnu}
+        arch_flags="-mcpu=power8 -mabi=elfv2 -mbig-endian"
+        ;;
     *)
         echo "libc: unknown ASTIA_ARCH '$arch'" >&2
         exit 1

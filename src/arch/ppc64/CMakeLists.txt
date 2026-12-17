@@ -1,4 +1,5 @@
 set(ASTIA_LIBC_ARCH_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/fixtfdi.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/fixunstfdi.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/floatditf.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/gcc_qadd.c
@@ -22,6 +23,7 @@ set(ASTIA_LIBC_ARCH_LINK_TARGET
 # like __gcc_qadd must stay calls, not become builtins that expand back into
 # the same function.
 set(ASTIA_LIBC_ARCH_NO_BUILTIN_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/fixtfdi.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/fixunstfdi.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/floatditf.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/gcc_qadd.c

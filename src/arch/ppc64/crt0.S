@@ -10,7 +10,7 @@
 _start:
     mflr 0
     stdu 1, -32(1)
-    std 0, 48(1)
+    std 0, 16(1)        /* our own frame's LR slot; 48(1) is startup argv[1] */
 
     ld 3, 32(1)         /* argc */
     addi 4, 1, 40       /* argv */
