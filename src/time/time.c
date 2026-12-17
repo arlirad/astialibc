@@ -801,3 +801,8 @@ int setitimer(int which, const struct itimerval* value, struct itimerval* old_va
 double difftime(time_t later, time_t earlier) {
     return (double) (later - earlier);
 }
+
+/* POSIX timezone state for the UTC-only environment. */
+long  timezone  = 0;
+int   daylight  = 0;
+char* tzname[2] = {(char*) "UTC", (char*) "UTC"};

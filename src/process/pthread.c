@@ -174,6 +174,7 @@ int pthread_attr_init(pthread_attr_t* attr) {
     attr->scope                     = PTHREAD_SCOPE_PROCESS;
     attr->schedpolicy               = SCHED_OTHER;
     attr->schedparam.sched_priority = 0;
+    attr->guardsize                 = 0;
 
     return 0;
 }
@@ -196,6 +197,24 @@ int pthread_attr_getstacksize(const pthread_attr_t* attr, size_t* size) {
         return EINVAL;
 
     *size = attr->stack_size;
+
+    return 0;
+}
+
+int pthread_attr_getguardsize(const pthread_attr_t* attr, size_t* guardsize) {
+    if (attr == NULL || guardsize == NULL)
+        return EINVAL;
+
+    *guardsize = attr->guardsize;
+
+    return 0;
+}
+
+int pthread_attr_setguardsize(pthread_attr_t* attr, size_t guardsize) {
+    if (attr == NULL)
+        return EINVAL;
+
+    attr->guardsize = guardsize;
 
     return 0;
 }

@@ -92,6 +92,11 @@ char*  strptime(const char* input, const char* format, struct tm* value);
 
 clock_t clock(void);
 void    tzset(void);
+/* POSIX timezone state.  Astia has no zoneinfo database: UTC. */
+extern long  timezone;
+extern int   daylight;
+extern char* tzname[2];
+
 #ifdef __cplusplus
 } /* extern "C" */
 #endif

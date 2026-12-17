@@ -32,6 +32,7 @@ size_t   wcsspn(const wchar_t* s, const wchar_t* accept);
 size_t   wcscspn(const wchar_t* s, const wchar_t* reject);
 wchar_t* wcspbrk(const wchar_t* s, const wchar_t* accept);
 wchar_t* wcstok(wchar_t* s, const wchar_t* delimiters, wchar_t** state);
+long     wcstol(const wchar_t* nptr, wchar_t** endptr, int base);
 
 wchar_t* wmemcpy(wchar_t* dst, const wchar_t* src, size_t n);
 wchar_t* wmemmove(wchar_t* dst, const wchar_t* src, size_t n);
