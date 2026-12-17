@@ -36,7 +36,6 @@ set(_astia_user_flags
         -fno-asynchronous-unwind-tables
         -ffunction-sections
         -fdata-sections
-        -ftls-model=local-exec
         -nostdinc
         -isystem ${_astia_clang_resource_dir}/include
 )
