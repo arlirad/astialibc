@@ -141,12 +141,22 @@ static int ld_is_negative(long double value) {
 static double d_reduce_angle(double value);
 
 /* x87 FSIN/FCOS/FPTAN are only defined for |x| < 2^63: FSIN/FCOS return the
- * argument unchanged and FPTAN sets C2 and pushes nothing.  Reduce with the
- * double-range reducer first; the reduced magnitude is small and the result
- * carries double-reduction accuracy. */
+ * argument unchanged and FPTAN sets C2 and pushes nothing.  Reduce larger
+ * arguments exactly against the 80-bit 2*pi with FPREM first: the result stays
+ * bounded even where the reduction itself loses accuracy. */
 static long double ld_reduce_huge(long double value) {
-    if (value >= 0x1p63L || value <= -0x1p63L)
-        return (long double) d_reduce_angle((double) value);
+    if (value >= 0x1p63L || value <= -0x1p63L) {
+        const long double two_pi = 6.28318530717958647692528676655900576839L;
+        long double       reduced;
+
+        __asm__ volatile("fldt %2\n\tfldt %1\n\t1:\n\tfprem\n\tfnstsw %%ax\n\t"
+                         "testb $4, %%ah\n\tjnz 1b\n\tfstpt %0\n\tfstp %%st(0)"
+                         : "=m"(reduced)
+                         : "m"(value), "m"(two_pi)
+                         : "ax", "cc", "st", "st(1)");
+
+        return reduced;
+    }
 
     return value;
 }
