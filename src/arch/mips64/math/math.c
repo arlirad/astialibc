@@ -255,12 +255,25 @@ long long int llround(double value) {
     return (long long int) round(value);
 }
 
-double rint(double value) {
-    return __builtin_rint(value);
+double nearbyint(double value) {
+    /* Round half to even without a hardware rounding instruction.  The
+     * dynamic rounding mode is ignored: this is round-to-nearest only, so
+     * rint (which shares it) is correct in the default mode. */
+    const double truncated = a64_truncate(value);
+    const double fraction  = value - truncated;
+    const double magnitude = fraction < 0.0 ? -fraction : fraction;
+
+    if (magnitude > 0.5)
+        return truncated + (value < 0.0 ? -1.0 : 1.0);
+
+    if (magnitude == 0.5 && fmod(truncated, 2.0) != 0.0)
+        return truncated + (value < 0.0 ? -1.0 : 1.0);
+
+    return truncated;
 }
 
-double nearbyint(double value) {
-    return __builtin_nearbyint(value);
+double rint(double value) {
+    return nearbyint(value);
 }
 
 long int lrint(double value) {

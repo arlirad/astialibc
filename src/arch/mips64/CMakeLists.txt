@@ -18,12 +18,7 @@ set(ASTIA_LIBC_ARCH_LINK_TARGET
 # stay calls, not become builtins that expand back into the same function.
 set(ASTIA_LIBC_ARCH_NO_BUILTIN_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/math/math.c
-    PARENT_SCOPE)
-
-# These translation units are the math library itself: calls like sqrt() must
-# stay calls, not become builtins that expand back into the same function.
-set(ASTIA_LIBC_ARCH_NO_BUILTIN_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/math/math.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/fma.c
     PARENT_SCOPE)
 
 # Variant-I TLS is addressed from TP+16 (%tprel), so a static image can use
