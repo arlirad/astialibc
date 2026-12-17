@@ -32,8 +32,15 @@ static int parse_passwd_fields(char* line, char* fields[PASSWD_FIELD_COUNT],
         return -1;
 
     count = __astia_account_field_split(line, ':', fields, PASSWD_FIELD_COUNT);
-    if (count != PASSWD_FIELD_COUNT)
+
+    if (count < 4 || count > PASSWD_FIELD_COUNT)
         return -1;
+
+    /* Missing trailing fields are empty, the way the reference libc reads a
+     * short entry like "root::0:0". */
+    for (size_t index = count; index < PASSWD_FIELD_COUNT; ++index) {
+        fields[index] = "";
+    }
 
     if (fields[0][0] == '\0' || fields[2][0] == '\0' || fields[3][0] == '\0')
         return -1;
