@@ -30,6 +30,12 @@ case "$arch" in
         target=${ASTIA_TARGET:-mips-linux-gnu}
         arch_flags=-mabi=32
         ;;
+    armv7)
+        toolchain=astia-armv7-clang.cmake
+        crt0=src/arch/armv7/crt0.S
+        target=${ASTIA_TARGET:-armv7-linux-gnueabihf}
+        arch_flags="-march=armv7-a -marm -mfloat-abi=soft"
+        ;;
     sparc)
         toolchain=astia-sparc-clang.cmake
         crt0=src/arch/sparc/crt0.S
@@ -68,7 +74,7 @@ cmake --install "$build/libc"
 # userspace builds expect to find it.
 clang=${CLANG:-clang}
 "$clang" --target="$target" -ffreestanding -fno-builtin -fno-pic -fno-pie \
-    -fno-stack-protector -fno-asynchronous-unwind-tables "$arch_flags" \
+    -fno-stack-protector -fno-asynchronous-unwind-tables $arch_flags \
     -c "$root/$crt0" -o "$sysroot/lib/crt0.o"
 
 echo "libc: installed into $sysroot"
