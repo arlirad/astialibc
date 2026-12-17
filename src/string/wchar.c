@@ -683,11 +683,11 @@ wint_t putwc(wchar_t c, FILE* stream) {
 }
 
 long wcstol(const wchar_t* nptr, wchar_t** endptr, int base) {
-    const wchar_t* cursor   = nptr;
+    const wchar_t* cursor = nptr;
 
-    int            negative = 0;
-    int            overflow = 0;
-    unsigned long  value    = 0;
+    int           negative = 0;
+    int           overflow = 0;
+    unsigned long value    = 0;
 
     if (base != 0 && (base < 2 || base > 36)) {
         if (endptr != NULL)
