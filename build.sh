@@ -35,6 +35,13 @@ case "$arch" in
         crt0=src/arch/armv7/crt0.S
         target=${ASTIA_TARGET:-armv7-linux-gnueabihf}
         arch_flags="-march=armv7-a -marm -mfloat-abi=soft"
+        # libc.so must carry the EABI soft-arithmetic helpers itself:
+        # there is no libgcc_s for this target.
+        if [ -z "${ASTIA_LIBC_SHARED_BUILTINS:-}" ] &&
+            command -v arm-none-eabi-gcc >/dev/null 2>&1; then
+            ASTIA_LIBC_SHARED_BUILTINS=$(arm-none-eabi-gcc -print-libgcc-file-name)
+            export ASTIA_LIBC_SHARED_BUILTINS
+        fi
         ;;
     sparc)
         toolchain=astia-sparc-clang.cmake
