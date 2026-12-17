@@ -145,7 +145,7 @@ static double d_reduce_angle(double value);
  * double-range reducer first; the reduced magnitude is small and the result
  * carries double-reduction accuracy. */
 static long double ld_reduce_huge(long double value) {
-    if (value > 0x1p63L || value < -0x1p63L)
+    if (value >= 0x1p63L || value <= -0x1p63L)
         return (long double) d_reduce_angle((double) value);
 
     return value;
@@ -1748,10 +1748,35 @@ double remquo(double numerator, double denominator, int* quotient) {
     const double result = remainder(numerator, denominator);
 
     if (quotient != 0) {
-        const double ratio = (numerator - result) / denominator;
-        const int    low   = (int) fmod(ratio, 8.0);
+        /* A domain error leaves the value unspecified; use glibc's zero. */
+        if (!isfinite(numerator) || isnan(denominator) || denominator == 0.0 ||
+            isinf(denominator)) {
+            *quotient = 0;
+        }
+        else {
+            double scaled_x = numerator;
+            double scaled_y = denominator;
+            double scaled_r = result;
 
-        *quotient = low < 0 ? low + 8 : low;
+            /* Scale dividend, divisor and remainder by the same power of
+             * two so 8*y cannot overflow; the quotient is unchanged. */
+            int y_exponent = 0;
+
+            (void) frexp(fabs(scaled_y), &y_exponent);
+
+            if (y_exponent > 0) {
+                scaled_x = ldexp(scaled_x, -y_exponent);
+                scaled_y = ldexp(scaled_y, -y_exponent);
+                scaled_r = ldexp(scaled_r, -y_exponent);
+            }
+
+            /* x = q*y + r exactly, so q mod 8 = ((x mod 8|y|) - r)/y and
+             * fmod is exact; the reduced value is an integer in (-8, 8). */
+            const double reduced =
+                (fmod(scaled_x, 8.0 * fabs(scaled_y)) - scaled_r) / scaled_y;
+
+            *quotient = (int) nearbyint(reduced);
+        }
     }
 
     return result;
