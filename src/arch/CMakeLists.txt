@@ -12,6 +12,8 @@ elseif (CMAKE_SYSTEM_PROCESSOR STREQUAL "mips")
     add_subdirectory(mips)
 elseif (CMAKE_SYSTEM_PROCESSOR STREQUAL "sparc")
     add_subdirectory(sparc)
+elseif (CMAKE_SYSTEM_PROCESSOR STREQUAL "mips64")
+    add_subdirectory(mips64)
 else ()
     add_subdirectory(x86_64)
 endif ()
@@ -21,6 +23,7 @@ foreach(_astia_arch_variable
         ASTIA_LIBC_ARCH_INCLUDE_DIR
         ASTIA_LIBC_ARCH_CRT0
         ASTIA_LIBC_ARCH_LINK_TARGET
+        ASTIA_LIBC_ARCH_STATIC_TLS_MODEL
         ASTIA_LIBC_ARCH_NO_BUILTIN_SOURCES)
     set(${_astia_arch_variable} "${${_astia_arch_variable}}" PARENT_SCOPE)
 endforeach ()

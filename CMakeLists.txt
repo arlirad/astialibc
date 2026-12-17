@@ -40,6 +40,12 @@ endif ()
 
 add_library(astia_libc_objects OBJECT ${ASTIA_LIBC_CORE_SOURCES})
 
+# A static executable has no dynamic loader, so arch-selected TLS models that
+# avoid a __tls_get_addr call apply here only -- libc.so keeps initial-exec.
+if(ASTIA_LIBC_ARCH_STATIC_TLS_MODEL)
+  target_compile_options(astia_libc_objects PRIVATE ${ASTIA_LIBC_ARCH_STATIC_TLS_MODEL})
+endif()
+
 # Host test builds link their own file backend in front of the archive.  The
 # netlink ifreq emulation would pull the Astia AIO port and collide with it,
 # so those builds get the stub instead; the cross/freestanding archive keeps
