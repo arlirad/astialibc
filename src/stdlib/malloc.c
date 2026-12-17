@@ -517,8 +517,12 @@ void* aligned_alloc(size_t alignment, size_t size) {
     if (alignment <= sizeof(void*))
         return malloc(size);
 
-    if (posix_memalign(&memory, alignment, size) != 0)
+    const int result = posix_memalign(&memory, alignment, size);
+    if (result != 0) {
+        errno = result;
+
         return NULL;
+    }
 
     return memory;
 }

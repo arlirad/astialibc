@@ -105,8 +105,15 @@ static void test_aligned_alloc(void) {
         }
     }
 
+    errno = 0;
+
     CHECK(aligned_alloc(0, 8) == NULL);
+    CHECK(errno == EINVAL);
+
+    errno = 0;
+
     CHECK(aligned_alloc(3, 8) == NULL);
+    CHECK(errno == EINVAL);
 }
 
 static void test_posix_memalign(void) {
