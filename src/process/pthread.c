@@ -200,6 +200,24 @@ int pthread_attr_getstacksize(const pthread_attr_t* attr, size_t* size) {
     return 0;
 }
 
+int pthread_attr_getguardsize(const pthread_attr_t* attr, size_t* guardsize) {
+    if (attr == NULL || guardsize == NULL)
+        return EINVAL;
+
+    /* No guard page is mapped around thread stacks. */
+    *guardsize = 0;
+
+    return 0;
+}
+
+int pthread_attr_setguardsize(pthread_attr_t* attr, size_t guardsize) {
+    /* Accepted for POSIX compatibility; the stack has no guard page to
+     * resize, so only the attribute object is validated. */
+    (void) guardsize;
+
+    return attr == NULL ? EINVAL : 0;
+}
+
 int pthread_attr_setstackaddr(pthread_attr_t* attr, void* stack_addr) {
     if (attr == NULL || stack_addr == NULL ||
         ((uintptr_t) stack_addr & (sizeof(void*) * 2 - 1)) != 0)

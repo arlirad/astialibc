@@ -1,6 +1,7 @@
 #pragma once
 
 #include <sys/types.h>
+#include <sys/uio.h>
 
 #include <stddef.h>
 
@@ -9,8 +10,6 @@ extern "C" {
 #endif
 typedef unsigned int   socklen_t;
 typedef unsigned short sa_family_t;
-
-struct iovec;
 
 enum {
     AF_UNSPEC       = 0,

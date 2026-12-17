@@ -504,6 +504,29 @@ void free(void* ptr) {
     arena_unlock();
 }
 
+void* aligned_alloc(size_t alignment, size_t size) {
+    void* memory = NULL;
+
+    if (alignment == 0 || (alignment & (alignment - 1)) != 0) {
+        errno = EINVAL;
+
+        return NULL;
+    }
+
+    /* malloc already returns pointer-aligned memory. */
+    if (alignment <= sizeof(void*))
+        return malloc(size);
+
+    const int result = posix_memalign(&memory, alignment, size);
+    if (result != 0) {
+        errno = result;
+
+        return NULL;
+    }
+
+    return memory;
+}
+
 int posix_memalign(void** memptr, size_t alignment, size_t size) {
     int result;
 

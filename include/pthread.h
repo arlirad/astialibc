@@ -133,6 +133,10 @@ int pthread_attr_destroy(pthread_attr_t* attr);
 int pthread_attr_getdetachstate(const pthread_attr_t* attr, int* detachstate);
 int pthread_attr_setstacksize(pthread_attr_t* attr, size_t size);
 int pthread_attr_getstacksize(const pthread_attr_t* attr, size_t* size);
+/* No guard page is mapped: the getter reports 0 and the setter accepts
+ * (validates) the value for POSIX compatibility but has no effect. */
+int pthread_attr_getguardsize(const pthread_attr_t* attr, size_t* guardsize);
+int pthread_attr_setguardsize(pthread_attr_t* attr, size_t guardsize);
 int pthread_attr_setstackaddr(pthread_attr_t* attr, void* stack_addr);
 int pthread_attr_getstackaddr(const pthread_attr_t* attr, void** stack_addr);
 int pthread_attr_setstack(pthread_attr_t* attr, void* stack_addr, size_t size);

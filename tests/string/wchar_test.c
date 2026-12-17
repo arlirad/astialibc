@@ -1,5 +1,6 @@
 #include <errno.h>
 #include <langinfo.h>
+#include <limits.h>
 #include <locale.h>
 #include <stdio.h>
 #include <string.h>
@@ -259,6 +260,44 @@ static void test_utf8_locale(void) {
     CHECK(mbrtowc(&wc, "\xc3\xa9", 2, &state) == (size_t) -1 && errno == EILSEQ);
 }
 
+static void test_wcstol(void) {
+    wchar_t* end = NULL;
+
+    CHECK(wcstol(L"123", &end, 10) == 123);
+    CHECK(*end == 0);
+    CHECK(wcstol(L"-45", NULL, 10) == -45);
+    CHECK(wcstol(L"+7", NULL, 10) == 7);
+    CHECK(wcstol(L"0x1f", &end, 16) == 31);
+    CHECK(*end == 0);
+    CHECK(wcstol(L"0x1f", NULL, 0) == 31);
+    CHECK(wcstol(L"0755", NULL, 0) == 493);
+    CHECK(wcstol(L"\t\n 42xyz", &end, 10) == 42);
+    CHECK(end[0] == L'x');
+    CHECK(wcstol(L"xyz", &end, 10) == 0);
+    CHECK(end[0] == L'x');
+    CHECK(wcstol(L"z", NULL, 36) == 35);
+    CHECK(wcstol(L"0x", &end, 16) == 0);
+    CHECK(end[0] == L'x');
+    CHECK(wcstol(L"0xg", &end, 16) == 0);
+    CHECK(end[0] == L'x');
+    CHECK(wcstol(L"0x", &end, 0) == 0);
+    CHECK(end[0] == L'x');
+    CHECK(wcstol(L"0", &end, 10) == 0);
+    CHECK(end[0] == 0);
+    CHECK(wcstol(L"7", &end, 0) == 7);
+    CHECK(end[0] == 0);
+
+    errno = 0;
+
+    CHECK(wcstol(L"999999999999999999999999999", NULL, 10) == LONG_MAX);
+    CHECK(errno == ERANGE);
+
+    errno = 0;
+
+    CHECK(wcstol(L"-999999999999999999999999999", NULL, 10) == LONG_MIN);
+    CHECK(errno == ERANGE);
+}
+
 int main(void) {
     test_mb_cur_max();
     test_mbrlen();
@@ -270,6 +309,7 @@ int main(void) {
     test_wcrtomb_invalid_wide_char();
     test_wcrtomb_valid_wide_char();
     test_wcsrtombs_invalid_wide_char();
+    test_wcstol();
     test_wcwidth();
     test_utf8_locale();
 

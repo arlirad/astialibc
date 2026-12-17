@@ -2,6 +2,7 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 #include <wchar.h>
@@ -679,4 +680,88 @@ wint_t putwc(wchar_t c, FILE* stream) {
     int written = fputc((int) (unsigned char) c, stream);
 
     return written == EOF ? WEOF : (wint_t) c;
+}
+
+long wcstol(const wchar_t* nptr, wchar_t** endptr, int base) {
+    const wchar_t* cursor = nptr;
+
+    int           negative = 0;
+    int           overflow = 0;
+    unsigned long value    = 0;
+
+    if (base != 0 && (base < 2 || base > 36)) {
+        if (endptr != NULL)
+            *endptr = (wchar_t*) nptr;
+
+        errno = EINVAL;
+
+        return 0;
+    }
+
+    while (iswspace(*cursor)) {
+        cursor++;
+    }
+
+    if (*cursor == L'+' || *cursor == L'-') {
+        negative = *cursor == L'-';
+
+        cursor++;
+    }
+
+    /* cursor[2] is only read once cursor[0..1] are known to be "0x". */
+    if ((base == 0 || base == 16) && cursor[0] == L'0' &&
+        (cursor[1] == L'x' || cursor[1] == L'X') &&
+        ((cursor[2] >= L'0' && cursor[2] <= L'9') ||
+         (cursor[2] >= L'a' && cursor[2] <= L'f') ||
+         (cursor[2] >= L'A' && cursor[2] <= L'F'))) {
+        cursor += 2;
+        base = 16;
+    }
+    else if (base == 0 && cursor[0] == L'0') {
+        base = 8;
+    }
+    else if (base == 0) {
+        base = 10;
+    }
+
+    const wchar_t* digits = cursor;
+
+    for (;; cursor++) {
+        int digit;
+
+        if (*cursor >= L'0' && *cursor <= L'9')
+            digit = (int) (*cursor - L'0');
+        else if (*cursor >= L'a' && *cursor <= L'z')
+            digit = (int) (*cursor - L'a') + 10;
+        else if (*cursor >= L'A' && *cursor <= L'Z')
+            digit = (int) (*cursor - L'A') + 10;
+        else
+            break;
+
+        if (digit >= base)
+            break;
+
+        const unsigned long limit =
+            negative ? (unsigned long) LONG_MAX + 1 : (unsigned long) LONG_MAX;
+
+        if (overflow || value > (limit - (unsigned long) digit) / (unsigned long) base) {
+            overflow = 1;
+            value    = limit;
+        }
+        else {
+            value = value * (unsigned long) base + (unsigned long) digit;
+        }
+    }
+
+    if (endptr != NULL)
+        *endptr = (wchar_t*) (cursor == digits ? nptr : cursor);
+
+    if (overflow) {
+        errno = ERANGE;
+
+        return negative ? LONG_MIN : LONG_MAX;
+    }
+
+    return negative ? (value > (unsigned long) LONG_MAX ? LONG_MIN : -(long) value)
+                    : (long) value;
 }

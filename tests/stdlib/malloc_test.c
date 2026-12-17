@@ -90,6 +90,32 @@ static void test_calloc(void) {
     free(c);
 }
 
+static void test_aligned_alloc(void) {
+    static const size_t alignments[] = {sizeof(void*), 16, 32, 4096};
+
+    for (size_t i = 0; i < sizeof alignments / sizeof alignments[0]; i++) {
+        void* p = aligned_alloc(alignments[i], 64);
+
+        CHECK(p != NULL);
+
+        if (p) {
+            CHECK(((uintptr_t) p % alignments[i]) == 0);
+            memset(p, 0x5a, 64);
+            free(p);
+        }
+    }
+
+    errno = 0;
+
+    CHECK(aligned_alloc(0, 8) == NULL);
+    CHECK(errno == EINVAL);
+
+    errno = 0;
+
+    CHECK(aligned_alloc(3, 8) == NULL);
+    CHECK(errno == EINVAL);
+}
+
 static void test_posix_memalign(void) {
     static const size_t alignments[] = {sizeof(void*), 16, 32, 4096};
 
@@ -617,6 +643,7 @@ int main(void) {
     test_zero_and_null();
     test_calloc();
     test_posix_memalign();
+    test_aligned_alloc();
     test_realloc();
     test_realloc_memalign();
     test_coalesce(); /* needs a drained arena */
