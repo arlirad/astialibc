@@ -136,7 +136,8 @@ static const char fixture[] = "root::0:0:root:/root:/bin/sh\n"
                               "bad::nope:0:Bad:/home/bad:/bin/sh\n"
                               "short::5:5:Short:/home/short\n"
                               ":x:7:7:NoName:/:/bin/sh\n"
-                              "trailing::1002:1002:Trail:/home/trail:/bin/sh:\n";
+                              "trailing::1002:1002:Trail:/home/trail:/bin/sh:\n"
+                              "minimal::9:9\n";
 
 static void test_empty_password(void) {
     struct passwd* entry;
@@ -190,8 +191,35 @@ static void test_empty_optional_fields(void) {
         CHECK(strcmp(entry->pw_passwd, "x") == 0);
 }
 
+static void test_short_entries(void) {
+    struct passwd* entry = getpwnam("minimal");
+
+    CHECK(entry != NULL);
+
+    if (entry != NULL) {
+        CHECK(strcmp(entry->pw_name, "minimal") == 0);
+        CHECK(strcmp(entry->pw_passwd, "") == 0);
+        CHECK(entry->pw_uid == 9);
+        CHECK(entry->pw_gid == 9);
+        CHECK(strcmp(entry->pw_gecos, "") == 0);
+        CHECK(strcmp(entry->pw_dir, "") == 0);
+        CHECK(strcmp(entry->pw_shell, "") == 0);
+    }
+
+    entry = getpwnam("short");
+
+    CHECK(entry != NULL);
+
+    if (entry != NULL) {
+        CHECK(strcmp(entry->pw_gecos, "Short") == 0);
+        CHECK(strcmp(entry->pw_dir, "/home/short") == 0);
+        CHECK(strcmp(entry->pw_shell, "") == 0);
+    }
+}
+
 static void test_lookup_and_enumeration(void) {
-    static const char* expected[] = {"root", "nobody", "empty", "hash"};
+    static const char* expected[] = {"root", "nobody", "empty",
+                                     "hash", "short",  "minimal"};
 
     struct passwd* entry;
 
@@ -205,7 +233,6 @@ static void test_lookup_and_enumeration(void) {
         CHECK(strcmp(entry->pw_name, "nobody") == 0);
 
     CHECK(getpwnam("bad") == NULL);
-    CHECK(getpwnam("short") == NULL);
     CHECK(getpwnam("") == NULL);
     CHECK(getpwnam("trailing") == NULL);
     CHECK(getpwuid(7) == NULL);
@@ -345,6 +372,7 @@ int main(void) {
     use_database(path);
     test_empty_password();
     test_empty_optional_fields();
+    test_short_entries();
     test_lookup_and_enumeration();
     test_long_line_resynchronises();
     test_unterminated_final_line();
