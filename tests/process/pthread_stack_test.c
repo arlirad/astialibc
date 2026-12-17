@@ -31,12 +31,12 @@ int main(void) {
     size_t guardsize = (size_t) -1;
 
     check(pthread_attr_getguardsize(&attr, &guardsize) == 0, "pthread_attr_getguardsize");
-    check(guardsize == 0, "no guard page by default");
+    check(guardsize == 0, "no guard page is reported");
     check(pthread_attr_setguardsize(&attr, 4096) == 0, "pthread_attr_setguardsize");
-    check(pthread_attr_getguardsize(&attr, &guardsize) == 0, "guardsize round trip");
-    check(guardsize == 4096, "the guard size was stored");
+    check(pthread_attr_getguardsize(&attr, &guardsize) == 0, "guardsize re-read");
+    check(guardsize == 0, "the requested guard size has no effect");
     check(pthread_attr_getguardsize(NULL, &guardsize) == EINVAL, "NULL attr");
-    check(pthread_attr_setguardsize(&attr, 0) == 0, "clear the guard size");
+    check(pthread_attr_setguardsize(NULL, 0) == EINVAL, "NULL attr");
 
     check(pthread_attr_destroy(&attr) == 0, "pthread_attr_destroy");
 

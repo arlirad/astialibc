@@ -174,7 +174,6 @@ int pthread_attr_init(pthread_attr_t* attr) {
     attr->scope                     = PTHREAD_SCOPE_PROCESS;
     attr->schedpolicy               = SCHED_OTHER;
     attr->schedparam.sched_priority = 0;
-    attr->guardsize                 = 0;
 
     return 0;
 }
@@ -205,18 +204,18 @@ int pthread_attr_getguardsize(const pthread_attr_t* attr, size_t* guardsize) {
     if (attr == NULL || guardsize == NULL)
         return EINVAL;
 
-    *guardsize = attr->guardsize;
+    /* No guard page is mapped around thread stacks. */
+    *guardsize = 0;
 
     return 0;
 }
 
 int pthread_attr_setguardsize(pthread_attr_t* attr, size_t guardsize) {
-    if (attr == NULL)
-        return EINVAL;
+    /* Accepted for POSIX compatibility; the stack has no guard page to
+     * resize, so only the attribute object is validated. */
+    (void) guardsize;
 
-    attr->guardsize = guardsize;
-
-    return 0;
+    return attr == NULL ? EINVAL : 0;
 }
 
 int pthread_attr_setstackaddr(pthread_attr_t* attr, void* stack_addr) {
