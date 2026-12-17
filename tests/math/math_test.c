@@ -150,6 +150,54 @@ static void test_rounding(void) {
     }
 }
 
+static void test_rounding_edges(void) {
+    volatile double negative_zero = -0.0;
+    volatile double fraction      = 1e-300;
+    volatile double big           = 4503599627370495.5; /* 2^52 - 0.5 */
+    volatile double infinity      = __builtin_inf();
+    volatile double not_a_number  = __builtin_nan("");
+
+    /* Signed zero is preserved. */
+    if (bits_of_double(ceil(negative_zero)) != bits_of_double(-0.0))
+        printf("ceil(-0.0): got %a\n", ceil(negative_zero));
+
+    if (bits_of_double(trunc(negative_zero)) != bits_of_double(-0.0))
+        printf("trunc(-0.0): got %a\n", trunc(negative_zero));
+
+    /* A negative fraction rounds toward -0.0 for ceil, toward 0.0 for trunc. */
+    if (bits_of_double(ceil(-fraction)) != bits_of_double(-0.0))
+        printf("ceil(-1e-300): got %a\n", ceil(-fraction));
+
+    if (bits_of_double(trunc(-fraction)) != bits_of_double(-0.0))
+        printf("trunc(-1e-300): got %a\n", trunc(-fraction));
+
+    if (bits_of_double(ceil(fraction)) != bits_of_double(1.0))
+        printf("ceil(1e-300): got %a\n", ceil(fraction));
+
+    if (bits_of_double(trunc(fraction)) != bits_of_double(0.0))
+        printf("trunc(1e-300): got %a\n", trunc(fraction));
+
+    /* Largest double with a half fraction: one ulp matters. */
+    if (bits_of_double(ceil(big)) != bits_of_double(4503599627370496.0))
+        printf("ceil(2^52 - 0.5): got %a\n", ceil(big));
+
+    if (bits_of_double(trunc(big)) != bits_of_double(4503599627370495.0))
+        printf("trunc(2^52 - 0.5): got %a\n", trunc(big));
+
+    if (bits_of_double(ceil(-big)) != bits_of_double(-4503599627370495.0))
+        printf("ceil(-(2^52 - 0.5)): got %a\n", ceil(-big));
+
+    /* Infinities pass through; NaN stays NaN. */
+    if (!isinf(ceil(infinity)) || ceil(infinity) < 0.0)
+        printf("ceil(inf): got %a\n", ceil(infinity));
+
+    if (!isinf(trunc(-infinity)) || trunc(-infinity) > 0.0)
+        printf("trunc(-inf): got %a\n", trunc(-infinity));
+
+    if (!isnan(ceil(not_a_number)) || !isnan(trunc(not_a_number)))
+        printf("ceil/trunc(nan) should be NaN\n");
+}
+
 static void test_exact(void) {
     volatile double value    = 3.75;
     volatile double negative = -3.75;
@@ -288,6 +336,7 @@ static void test_long_double(void) {
 
 int main(void) {
     test_rounding();
+    test_rounding_edges();
     test_exact();
     test_transcendental();
     test_float();
