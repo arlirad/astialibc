@@ -24,6 +24,12 @@ case "$arch" in
         target=${ASTIA_TARGET:-aarch64-unknown-elf}
         arch_flags=-mno-outline-atomics
         ;;
+    i686)
+        toolchain=astia-i686-clang.cmake
+        crt0=src/arch/i686/crt0.S
+        target=${ASTIA_TARGET:-i686-linux-gnu}
+        arch_flags=-mstackrealign
+        ;;
     mips)
         toolchain=astia-mips-clang.cmake
         crt0=src/arch/mips/crt0.S

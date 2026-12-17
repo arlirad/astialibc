@@ -43,7 +43,7 @@
 #if UINTPTR_MAX != UINT64_MAX
 #error "Astia userspace ABI requires 64-bit pointers on this target"
 #endif
-#elif defined(__mips__) || defined(__sparc__) || defined(__arm__)
+#elif defined(__mips__) || defined(__sparc__) || defined(__arm__) || defined(__i386__)
 #if UINTPTR_MAX != UINT64_MAX && UINTPTR_MAX != UINT32_MAX
 #error "Astia userspace ABI requires a 32-bit or 64-bit target"
 #endif
