@@ -21,6 +21,7 @@
 #define LLONG_MAX 0x7fffffffffffffffLL
 #define LLONG_MIN (-LLONG_MAX - 1LL)
 #define ULLONG_MAX 0xffffffffffffffffULL
+#define CHAR_BIT 8
 #define INT_MAX 0x7fffffff
 #define INT_MIN (-INT_MAX - 1)
 #define UINT_MAX 0xffffffffU

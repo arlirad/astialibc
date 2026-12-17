@@ -19,7 +19,8 @@ matching support headers from `compiler-rt/lib/builtins/`:
 | `gcc_qmul.c`    | `builtins/ppc/gcc_qmul.c`            | `75f519aad6f0`   |
 | `gcc_qsub.c`    | `builtins/ppc/gcc_qsub.c`            | `ac08120be0bd`   |
 
-The `int_*.h` headers one directory up came from `builtins/` in the same
-import.  All of them carry `SPDX-License-Identifier: Apache-2.0 WITH
-LLVM-exception` except `DD.h`, which upstream also ships without a license
-header; it is covered by the repository's NOTICE for the imported material.
+The `int_*.h` headers one directory up and `divti3.c`/`udivmodti4.c` came
+from `builtins/` in the same import.  All of them carry
+`SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception` except `DD.h`,
+which upstream also ships without a license header; it is covered by the
+same Apache-2.0 WITH LLVM-exception terms as the rest of the import.
