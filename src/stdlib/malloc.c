@@ -2,6 +2,7 @@
 #include <sys/mman.h>
 
 #include <errno.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -34,7 +35,9 @@
  */
 
 #define BOOTSTRAP_SIZE (256u * 1024)
-#define ALIGN_MIN 16u
+/* The ABI's strictest scalar alignment: 16 on x86_64/aarch64, 8 on MIPS
+ * O32 (long double included). */
+#define ALIGN_MIN ((size_t) _Alignof(max_align_t))
 #define ALIGN_UP(x) (((x) + (size_t) (ALIGN_MIN - 1)) & ~(size_t) (ALIGN_MIN - 1))
 
 struct blk {

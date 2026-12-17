@@ -910,14 +910,17 @@ int setgroups(int count, const gid_t groups[]) {
     return 0;
 }
 
+/* The wire record is a fixed 32 bytes: offsets and lengths are 64-bit on
+ * every target, so a 32-bit port (MIPS O32) keeps the same layout as the
+ * kernel's s64 fields. */
 struct astia_fcntl_lock {
-    short l_type;
-    short l_whence;
-    int   reserved;
-    long  l_start;
-    long  l_len;
-    int   l_pid;
-    int   reserved2;
+    short   l_type;
+    short   l_whence;
+    int     reserved;
+    int64_t l_start;
+    int64_t l_len;
+    int     l_pid;
+    int     reserved2;
 };
 
 _Static_assert(sizeof(struct astia_fcntl_lock) == 32,
