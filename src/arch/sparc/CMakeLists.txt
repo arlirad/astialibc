@@ -1,5 +1,7 @@
 set(ASTIA_LIBC_ARCH_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/atomic.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/math.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/fma.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/quad_helpers.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/setjmp.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/signal_trampoline.c
@@ -13,4 +15,11 @@ set(ASTIA_LIBC_ARCH_CRT0 ${CMAKE_CURRENT_SOURCE_DIR}/crt0.S PARENT_SCOPE)
 # SPARC backend).
 set(ASTIA_LIBC_ARCH_LINK_TARGET
     -target ${CMAKE_C_COMPILER_TARGET} -fuse-ld=${ASTIA_SPARC_LD_EXECUTABLE} -no-pie
+    PARENT_SCOPE)
+
+# These translation units are the math library itself: calls like sqrt() must
+# stay calls, not become builtins that expand back into the same function.
+set(ASTIA_LIBC_ARCH_NO_BUILTIN_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/math.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/fma.c
     PARENT_SCOPE)
