@@ -41,15 +41,19 @@ _start:
     addis 3, 2, __astia_run_fini_array@toc@ha
     addi 3, 3, __astia_run_fini_array@toc@l
     bl atexit
+    nop
 
     bl __astia_run_init_array
+    nop
 
     mr 3, 29
     mr 4, 30
     mr 5, 31
     bl main
+    nop
 
     bl exit
+    nop
 
 1:  b 1b                /* exit does not return */
     .size _start, .-_start

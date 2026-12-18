@@ -1,14 +1,20 @@
 set(ASTIA_LIBC_ARCH_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/clzti2.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/divti3.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/fixtfdi.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/fixtfti.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/fixunstfdi.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/fixunstfti.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/floatditf.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/floattidf.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/floattitf.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/floatunditf.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/floatuntidf.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/gcc_qadd.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/gcc_qdiv.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/gcc_qmul.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/gcc_qsub.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/math.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/udivmodti4.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/setjmp.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/signal_trampoline.c
@@ -32,12 +38,17 @@ set(ASTIA_LIBC_ARCH_STATIC_TLS_MODEL -ftls-model=local-exec PARENT_SCOPE)
 # like __gcc_qadd must stay calls, not become builtins that expand back into
 # the same function.
 set(ASTIA_LIBC_ARCH_NO_BUILTIN_SOURCES
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/clzti2.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/divti3.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/fixtfdi.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/fixtfti.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/fixunstfdi.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/fixunstfti.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/floatditf.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/floattidf.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/floattitf.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/floatunditf.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/floatuntidf.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/gcc_qadd.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/gcc_qdiv.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/gcc_qmul.c
