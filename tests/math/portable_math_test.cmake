@@ -42,12 +42,18 @@ set(_expected
     nextafter copysign fmax fmin fdim nan
     lround lrint llround llrint)
 
-foreach (_name IN LISTS _expected)
-    list(FIND _defined "${_name}" _index)
-    if (_index EQUAL -1)
-        message(FATAL_ERROR
-                "portable math does not define ${_name}:\n${_symbols}")
-    endif ()
+set(_expected_float
+    acosf cosf sinf sqrtf powf expf logf fmodf floorf ceilf hypotf
+    lroundf ilogbf fabsf)
+
+foreach (_set _expected _expected_float)
+    foreach (_name IN LISTS ${_set})
+        list(FIND _defined "${_name}" _index)
+        if (_index EQUAL -1)
+            message(FATAL_ERROR
+                    "portable math does not define ${_name}:\n${_symbols}")
+        endif ()
+    endforeach ()
 endforeach ()
 
 message(STATUS "portable math defines the double-precision API")
