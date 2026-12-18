@@ -143,9 +143,11 @@ struct sockaddr_storage {
 };
 
 struct cmsghdr {
-    size_t cmsg_len;
-    int    cmsg_level;
-    int    cmsg_type;
+    /* 64-bit on every target: the kernel ABI struct astia_cmsghdr keeps a
+     * uint64_t length so the ancillary layout is identical on ILP32. */
+    unsigned long long cmsg_len;
+    int                cmsg_level;
+    int                cmsg_type;
 };
 
 struct msghdr {
@@ -158,7 +160,7 @@ struct msghdr {
     int           msg_flags;
 };
 
-#define CMSG_ALIGN(len) (((len) + sizeof(size_t) - 1) & ~(sizeof(size_t) - 1))
+#define CMSG_ALIGN(len) (((len) + 7) & ~7)
 #define CMSG_DATA(cmsg) ((unsigned char*) ((struct cmsghdr*) (cmsg) + 1))
 #define CMSG_SPACE(len) (CMSG_ALIGN(sizeof(struct cmsghdr)) + CMSG_ALIGN(len))
 #define CMSG_LEN(len) (CMSG_ALIGN(sizeof(struct cmsghdr)) + (len))

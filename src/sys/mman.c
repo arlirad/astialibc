@@ -17,7 +17,11 @@
 void* mmap(void* addr, size_t len, int prot, int flags, int fd, long off) {
     long rc = astia_mmap(addr, (uint64_t) len, (uint32_t) prot, (uint32_t) flags,
                          (int32_t) fd, (int64_t) off);
-    if (rc < 0) {
+
+    /* Errors are -errno; a successful mapping may live above 0x80000000,
+     * which is negative when long is 32 bits.  Only the errno range is an
+     * error, exactly like the kernel's own IS_ERR_VALUE check. */
+    if (rc < 0 && rc >= -4095) {
         errno = (int) -rc;
 
         return MAP_FAILED;
