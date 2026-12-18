@@ -615,6 +615,26 @@ target_link_libraries(libc_pthread_once_test PRIVATE Threads::Threads)
 add_test(NAME libc_pthread_once_test COMMAND libc_pthread_once_test)
 set_tests_properties(libc_pthread_once_test PROPERTIES TIMEOUT 120)
 
+# The ARMv7 raw trap shim is assembly: assemble it for the target with the
+# host clang and check the ABI marshalling in the disassembly.  The kernel
+# reads syscall arguments from r0-r5, while ARM EABI passes the fifth and
+# sixth on the stack, so the shim must move them into r4/r5.
+find_program(ASTIA_LLVM_OBJDUMP NAMES llvm-objdump)
+find_program(ASTIA_ARM_ASM_COMPILER NAMES clang)
+if (ASTIA_LLVM_OBJDUMP AND ASTIA_ARM_ASM_COMPILER)
+  add_test(NAME libc_armv7_raw_syscall
+    COMMAND ${CMAKE_COMMAND}
+      -DASTIA_C_COMPILER=${ASTIA_ARM_ASM_COMPILER}
+      -DASTIA_OBJDUMP=${ASTIA_LLVM_OBJDUMP}
+      -DASTIA_RAW_SOURCE=${CMAKE_CURRENT_SOURCE_DIR}/../src/arch/armv7/raw_syscall.S
+      -DASTIA_RAW_OBJECT=${CMAKE_CURRENT_BINARY_DIR}/armv7-raw-syscall.o
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/arch/armv7_raw_syscall_test.cmake)
+  set_tests_properties(libc_armv7_raw_syscall
+    PROPERTIES LABELS "libc;arch;deterministic" TIMEOUT 60)
+else ()
+  message(STATUS "llvm-objdump or clang not found: skipping the armv7 raw trap shim check")
+endif ()
+
 astia_append_test_label("libc;host;deterministic")
 astia_append_test_label("sanitizer-unsupported-libc")
 astia_remove_test_label(libc_signal_cache_test "sanitizer-unsupported-libc")
