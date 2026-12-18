@@ -635,6 +635,23 @@ else ()
   message(STATUS "llvm-objdump or clang not found: skipping the armv7 raw trap shim check")
 endif ()
 
+# The shared portable math source is pure C: compile it for the host and
+# check it defines the double-precision API (it is what SPARC64 links).
+find_program(ASTIA_LLVM_NM NAMES llvm-nm)
+if (ASTIA_LLVM_NM)
+  add_test(NAME libc_portable_math
+    COMMAND ${CMAKE_COMMAND}
+      -DASTIA_C_COMPILER=${CMAKE_C_COMPILER}
+      -DASTIA_NM=${ASTIA_LLVM_NM}
+      -DASTIA_LIBC_SOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/..
+      -DASTIA_OBJECT=${CMAKE_CURRENT_BINARY_DIR}/portable-math.o
+      -P ${CMAKE_CURRENT_SOURCE_DIR}/math/portable_math_test.cmake)
+  set_tests_properties(libc_portable_math
+    PROPERTIES LABELS "libc;math;deterministic" TIMEOUT 60)
+else ()
+  message(STATUS "llvm-nm not found: skipping the portable math check")
+endif ()
+
 astia_append_test_label("libc;host;deterministic")
 astia_append_test_label("sanitizer-unsupported-libc")
 astia_remove_test_label(libc_signal_cache_test "sanitizer-unsupported-libc")
