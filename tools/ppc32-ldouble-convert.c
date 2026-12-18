@@ -13,14 +13,17 @@ typedef union {
         double high;
         double low;
     } parts;
+
     long double value;
 } ppc32_double_double;
 
 long double __floatditf(long long value) {
     ppc32_double_double result;
-    const int                 negative = value < 0;
-    const unsigned long long  magnitude =
-        negative ? (unsigned long long) (-(value + 1)) + 1ULL : (unsigned long long) value;
+
+    const int                negative  = value < 0;
+    const unsigned long long magnitude = negative
+                                             ? (unsigned long long) (-(value + 1)) + 1ULL
+                                             : (unsigned long long) value;
 
     result.parts.high = (double) magnitude;
     result.parts.low  = (double) (magnitude - (unsigned long long) result.parts.high);
@@ -43,15 +46,15 @@ unsigned long long __fixunstfdi(long double value) {
     if (input.parts.high >= 18446744073709551616.0)
         return ~0ULL;
 
-    unsigned long long result = (unsigned long long) input.parts.high;
-    const double       fraction =
-        (input.parts.high - (double) result) + input.parts.low;
+    unsigned long long result   = (unsigned long long) input.parts.high;
+    const double       fraction = (input.parts.high - (double) result) + input.parts.low;
 
     if (fraction >= 1.0) {
         const unsigned long long extra = (unsigned long long) fraction;
 
         if (result > ~0ULL - extra)
             return ~0ULL;
+
         result += extra;
     }
 
