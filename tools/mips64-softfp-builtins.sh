@@ -43,7 +43,7 @@ sources="addtf3 multf3 extenddftf2 trunctfdf2 fixunstfdi eqtf2 getf2 letf2 unord
     floatunditf fixtfdi fixtfsi fixunstfsi trunctfsf2 extendsftf2 subtf3 divtf3 negtf2
     adddf3 subdf3 muldf3 divdf3 negdf2 extendsfdf2 fixdfsi fixdfdi fixunsdfsi fixunsdfdi
     floatsidf floatdidf floatunsidf floatundidf eqdf2 nedf2 ltdf2 ledf2 gtdf2 gedf2 unorddf2
-    addsf3 subsf3 mulsf3 divsf3 negsf2 extendsfdf2 fixsfsi fixsfdi fixunssfsi fixunssfdi
+    addsf3 subsf3 mulsf3 divsf3 negsf2 fixsfsi fixsfdi fixunssfsi fixunssfdi
     floatsisf floatdisf floatunsisf floatundisf eqsf2 nesf2 ltsf2 lesf2 gtsf2 gesf2 unordsf2"
 
 objects=
