@@ -1,16 +1,8 @@
+#include "support/check.h"
+
 #include <getopt.h>
 #include <stdio.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 static void test_long_options(void) {
     char* argv[] = {
@@ -105,8 +97,8 @@ int main(void) {
     test_abbreviation();
     test_missing_argument();
 
-    if (failures != 0) {
-        printf("%d failure(s)\n", failures);
+    if (fails != 0) {
+        printf("%d failure(s)\n", fails);
 
         return 1;
     }

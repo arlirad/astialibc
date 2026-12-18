@@ -4,6 +4,7 @@
 
 #include "internal/aio_ring_port.h"
 #include "internal/file_port.h"
+#include "support/check.h"
 #include <sys/mman.h>
 #include <sys/syscall.h>
 #include <sys/types.h>
@@ -50,61 +51,6 @@ static int32_t           g_result;
 extern long syscall(long number, ...);
 
 extern _Thread_local unsigned int __astia_signal_handler_depth;
-
-static int failures;
-
-static size_t report_append(char* out, size_t at, const char* text) {
-    while (*text != '\0') {
-        out[at++] = *text++;
-    }
-
-    return at;
-}
-
-static size_t report_append_int(char* out, size_t at, int value) {
-    char digits[16];
-
-    size_t count = 0;
-
-    if (value < 0) {
-        out[at++] = '-';
-        value     = -value;
-    }
-
-    do {
-        digits[count++] = (char) ('0' + value % 10);
-        value /= 10;
-    } while (value != 0);
-
-    while (count != 0) {
-        out[at++] = digits[--count];
-    }
-
-    return at;
-}
-
-static void report_failure(const char* file, int line, const char* condition) {
-    char   out[256];
-    size_t at = 0;
-
-    at = report_append(out, at, "FAIL ");
-    at = report_append(out, at, file);
-    at = report_append(out, at, ":");
-    at = report_append_int(out, at, line);
-    at = report_append(out, at, ": ");
-    at = report_append(out, at, condition);
-    at = report_append(out, at, "\n");
-
-    (void) syscall(SYS_write, (long) 2, out, (long) at);
-}
-
-#define CHECK(condition)                                    \
-    do {                                                    \
-        if (!(condition)) {                                 \
-            report_failure(__FILE__, __LINE__, #condition); \
-            ++failures;                                     \
-        }                                                   \
-    } while (0)
 
 static void ring_init(struct test_ring* ring) {
     memset(ring, 0, sizeof *ring);
@@ -398,5 +344,5 @@ int main(void) {
     test_repeated_fork_exec_cycles_stay_bounded();
     test_exit_release_is_kernel_owned();
 
-    return failures != 0;
+    return fails != 0;
 }

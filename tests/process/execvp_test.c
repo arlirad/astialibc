@@ -8,6 +8,7 @@
  * search loop under test is ours.
  */
 #include "internal/exec_shell.h"
+#include "support/check.h"
 #include <sys/stat.h>
 #include <sys/wait.h>
 
@@ -18,16 +19,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 enum { copy_buffer_size = 4096 };
 

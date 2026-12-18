@@ -1,4 +1,5 @@
 #include "internal/path.h"
+#include "support/check.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -6,19 +7,10 @@
 #include <string.h>
 #include <unistd.h>
 
-static int           failures;
 static char          fake_cwd[astia_path_buffer_capacity * 4 + 1] = "/bin";
 static long          fake_error;
 static unsigned long last_requests[64];
 static unsigned int  request_count;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 long __astia_getcwd_call(char* buffer, unsigned long length) {
     if (request_count < sizeof last_requests / sizeof last_requests[0])
@@ -180,8 +172,8 @@ int main(void) {
     test_allocate_impossible();
     test_grow_until_enomem();
 
-    if (failures != 0) {
-        printf("%d failure(s)\n", failures);
+    if (fails != 0) {
+        printf("%d failure(s)\n", fails);
 
         return 1;
     }

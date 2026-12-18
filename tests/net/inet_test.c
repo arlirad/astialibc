@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <arpa/inet.h>
 #include <netinet/in.h>
 
@@ -6,17 +7,6 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(condition)                                                          \
-    do {                                                                          \
-        if (!(condition)) {                                                       \
-            fprintf(stderr, "inet check failed: %s:%d: %s\n", __FILE__, __LINE__, \
-                    #condition);                                                  \
-            ++failures;                                                           \
-        }                                                                         \
-    } while (0)
 
 _Static_assert(sizeof(struct sockaddr_in) == 16, "sockaddr_in layout");
 _Static_assert(offsetof(struct sockaddr_in, sin_addr) == 4, "sockaddr_in address offset");
@@ -296,5 +286,5 @@ int main(void) {
     check_ntoa_and_errors();
     check_byte_order_and_macros();
 
-    return failures != 0;
+    return fails != 0;
 }

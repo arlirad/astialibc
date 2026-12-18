@@ -17,6 +17,7 @@
  */
 
 #include "internal/file_port.h" /* import ABI enums before host O_* macros */
+#include "support/check.h"
 #include <sys/types.h>
 #include <sys/uio.h> /* ours: the calls under test */
 
@@ -36,16 +37,6 @@ extern ssize_t pread(int fd, void* buf, size_t count, off_t offset);
 extern off_t   lseek(int fd, off_t offset, int whence);
 
 #define P "uio_test.dat"
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 /* writev: two entries land in the order the vector names them, and the
  * descriptor's position moves on by the count. */

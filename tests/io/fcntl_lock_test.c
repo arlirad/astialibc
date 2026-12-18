@@ -6,20 +6,12 @@
  * kernel; this checks the userspace translation and the struct layout.
  */
 
+#include "support/check.h"
+
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <unistd.h>
-
-static int fails;
-
-#define CHECK(cond)                                                         \
-    do {                                                                    \
-        if (!(cond)) {                                                      \
-            fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                                        \
-        }                                                                   \
-    } while (0)
 
 #define PATH "/tmp/astia_fcntl_lock_test.dat"
 

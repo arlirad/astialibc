@@ -1,5 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 
+#include "support/check.h"
+
 #include <aio.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -10,15 +12,6 @@
 #include <unistd.h>
 
 static int retry_result;
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 long __astia_fio_aio_result(void* ring, uint64_t tag, long* result) {
     (void) ring;
@@ -49,7 +42,7 @@ int main(void) {
     CHECK(fd >= 0);
 
     if (fd < 0)
-        return failures != 0;
+        return fails != 0;
 
     CHECK(write(fd, &byte, 1) == 1);
 
@@ -92,5 +85,5 @@ int main(void) {
     CHECK(close(fd) == 0);
     CHECK(unlink(path) == 0);
 
-    return failures != 0;
+    return fails != 0;
 }

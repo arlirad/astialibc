@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <sys/time.h>
 
 #include <errno.h>
@@ -5,16 +6,6 @@
 
 extern int __astia_time_host_clock_error;
 extern int __astia_time_host_clock_id;
-
-static int fails;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++fails;                                                    \
-        }                                                               \
-    } while (0)
 
 int main(void) {
     struct timeval  value = {7, 8};

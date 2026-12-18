@@ -1,19 +1,10 @@
 #include "internal/process_port.h"
+#include "support/check.h"
 
 #include <errno.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdio.h>
-
-static int fails;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++fails;                                                    \
-        }                                                               \
-    } while (0)
 
 static uintptr_t installed_handler;
 static uint32_t  installed_mask;

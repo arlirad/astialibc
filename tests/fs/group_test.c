@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <sys/stat.h>
 #include <sys/types.h>
 
@@ -9,16 +10,6 @@
 #include <unistd.h>
 
 enum { CAPTURE_MAX = 32 };
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 static const char*  database_path;
 static unsigned int captured_groups[CAPTURE_MAX];
@@ -536,5 +527,5 @@ int main(void) {
     test_database_failures();
     test_setgroups_error();
 
-    return failures != 0;
+    return fails != 0;
 }

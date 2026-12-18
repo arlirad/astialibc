@@ -1,21 +1,14 @@
+#include "support/check.h"
+
 #include <limits.h>
 #include <setjmp.h>
 #include <stdio.h>
 
 static jmp_buf environment;
-static int     failures;
 static int     first_result;
 
 static sigjmp_buf signal_environment;
 static int        signal_first_result;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            failures++;                                                 \
-        }                                                               \
-    } while (0)
 
 static int jump_with_value(int value) {
     volatile int stage  = 0;
@@ -57,8 +50,8 @@ int main(void) {
     CHECK(signal_first_result == 0);
     CHECK(signal_jump_with_value(0) == 1);
 
-    if (failures != 0)
-        printf("setjmp_test: %d failure(s)\n", failures);
+    if (fails != 0)
+        printf("setjmp_test: %d failure(s)\n", fails);
 
-    return failures != 0;
+    return fails != 0;
 }

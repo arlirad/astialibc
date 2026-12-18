@@ -4,20 +4,12 @@
 #include <pthread.h>
 #endif
 
+#include "support/check.h"
+
 #include <errno.h>
 #include <semaphore.h>
 #include <stdio.h>
 #include <time.h>
-
-static int fails;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++fails;                                                    \
-        }                                                               \
-    } while (0)
 
 static sem_t        blocked_sem;
 static sem_t        timed_sem;

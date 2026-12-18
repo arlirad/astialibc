@@ -7,20 +7,12 @@
  * have no lock to take.
  */
 
+#include "support/check.h"
+
 #include <setjmp.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 static void test_tmpfile_roundtrip(void) {
     FILE* stream = tmpfile();

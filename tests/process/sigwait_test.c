@@ -1,3 +1,5 @@
+#include "support/check.h"
+
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
@@ -19,16 +21,6 @@ long __astia_process_sigsuspend(const unsigned int* mask) {
 
     return 0;
 }
-
-static int fails;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++fails;                                                    \
-        }                                                               \
-    } while (0)
 
 int main(void) {
     sigset_t set;

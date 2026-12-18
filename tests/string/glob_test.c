@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <sys/stat.h>
 
 #include <glob.h>
@@ -5,16 +6,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 static void make_file(const char* directory, const char* name) {
     char path[512];
@@ -210,8 +201,8 @@ int main(void) {
     remove_directory(root, "sub");
     CHECK(rmdir(root) == 0);
 
-    if (failures != 0) {
-        printf("%d failure(s)\n", failures);
+    if (fails != 0) {
+        printf("%d failure(s)\n", fails);
 
         return 1;
     }

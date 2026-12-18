@@ -1,4 +1,5 @@
 #include "internal/strerror_table.h"
+#include "support/check.h"
 
 #include <assert.h>
 #include <errno.h>
@@ -6,16 +7,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 static void test_mem(void) {
     char a[16];

@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <sys/syscall.h>
 
 #include <limits.h>
@@ -7,8 +8,6 @@
 #include <unistd.h>
 
 extern long syscall(long number, ...);
-
-static int fails;
 
 static void report(const char* text) {
     size_t length = strlen(text);
@@ -22,14 +21,6 @@ static void report_line(const char* file, int line) {
     (void) snprintf(message, sizeof message, "%s:%d\n", file, line);
     report(message);
 }
-
-#define CHECK(x)                             \
-    do {                                     \
-        if (!(x)) {                          \
-            fails++;                         \
-            report_line(__FILE__, __LINE__); \
-        }                                    \
-    } while (0)
 
 static void expect(const char* label, const char* format, const struct tm* value,
                    const char* expected) {

@@ -1,4 +1,5 @@
 #include "internal/process_port.h"
+#include "support/check.h"
 #include <sys/utsname.h>
 
 #include <errno.h>
@@ -6,16 +7,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 struct uname_fixture {
     const char* nodename;
@@ -181,5 +172,5 @@ int main(void) {
     test_invalid_arguments();
     test_uname_failure();
 
-    return failures != 0;
+    return fails != 0;
 }

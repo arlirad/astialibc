@@ -11,17 +11,9 @@
 #include <pthread.h>
 #endif
 
+#include "support/check.h"
+
 #include <sched.h>
-
-static int fails;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++fails;                                                    \
-        }                                                               \
-    } while (0)
 
 enum {
     tested_signal = SIGUSR1,

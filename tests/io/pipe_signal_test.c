@@ -7,6 +7,7 @@
 
 #include "aio/pipe_signal.h"
 #include "internal/process_port.h"
+#include "support/check.h"
 #include <sys/socket.h>
 
 #include <errno.h>
@@ -16,17 +17,7 @@
 _Static_assert(MSG_NOSIGNAL == ASTIA_AIO_MSG_NOSIGNAL,
                "the AIO flag value must match the public MSG_NOSIGNAL");
 
-static int failures;
 static int raised_signal;
-
-#define CHECK(condition)                                                                 \
-    do {                                                                                 \
-        if (!(condition)) {                                                              \
-            fprintf(stderr, "pipe_signal check failed: %s:%d: %s\n", __FILE__, __LINE__, \
-                    #condition);                                                         \
-            ++failures;                                                                  \
-        }                                                                                \
-    } while (0)
 
 long __astia_process_gettid(void) {
     return 1;
@@ -122,8 +113,8 @@ int main(void) {
     CHECK(raised_signal == SIGPIPE);
     CHECK(errno == EBUSY);
 
-    if (failures == 0)
+    if (fails == 0)
         printf("pipe_signal tests ok\n");
 
-    return failures != 0;
+    return fails != 0;
 }

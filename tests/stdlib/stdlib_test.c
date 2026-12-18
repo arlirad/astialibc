@@ -1,3 +1,5 @@
+#include "support/check.h"
+
 #include <errno.h>
 #include <float.h>
 #include <limits.h>
@@ -7,16 +9,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 static double double_from_bits(uint64_t bits) {
     double value;

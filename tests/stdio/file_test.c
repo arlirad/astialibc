@@ -10,6 +10,7 @@
  * assertions distinguish "in the buffer" from "on the device".
  */
 
+#include "support/check.h"
 #include <sys/stat.h>  /* mkdir: the remove() directory case */
 #include <sys/types.h> /* ssize_t/off_t: ours now, `long` like the host's */
 
@@ -28,16 +29,6 @@ extern int     dup2(int oldfd, int newfd);
 extern int     unlink(const char* path);
 extern int     close(int fd);
 extern ssize_t pread(int fd, void* buf, size_t count, off_t offset);
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 #define P1 "/tmp/astia_file_test.dat"
 #define P2 "/tmp/astia_file_test_b.dat"
@@ -353,7 +344,7 @@ static void test_seek_and_overwrite(void) {
     CHECK(errno == EINVAL);
     CHECK(fseek(f, LONG_MAX, SEEK_END) == EOF); /* base+offset overflow */
     CHECK(errno == EINVAL);
-    CHECK(ftell(f) == 8); /* none of the four failures moved the position */
+    CHECK(ftell(f) == 8); /* none of the four fails moved the position */
 
     /* a successful seek drops read-ahead and reads resume at the new
        spot; SEEK_CUR 0 keeps the position and re-reads the same bytes */

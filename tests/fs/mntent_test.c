@@ -1,19 +1,10 @@
+#include "support/check.h"
 #include <sys/stat.h>
 
 #include <mntent.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 int main(void) {
     char path[] = "/tmp/astia-mntent-XXXXXX";
@@ -63,8 +54,8 @@ int main(void) {
     CHECK(endmntent(table) == 1);
     unlink(path);
 
-    if (failures != 0) {
-        printf("%d failure(s)\n", failures);
+    if (fails != 0) {
+        printf("%d failure(s)\n", fails);
 
         return 1;
     }

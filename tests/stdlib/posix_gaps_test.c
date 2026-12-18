@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <stdio_ext.h>
 #include <sys/resource.h>
 #include <sys/wait.h>
@@ -14,16 +15,6 @@
 #include <string.h>
 #include <unistd.h>
 #include <wchar.h>
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 static void check_stpcpy(void) {
     char buffer[16];

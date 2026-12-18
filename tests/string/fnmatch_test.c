@@ -1,15 +1,7 @@
+#include "support/check.h"
+
 #include <fnmatch.h>
 #include <stdio.h>
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 int main(void) {
     CHECK(fnmatch("abc", "abc", 0) == 0);
@@ -112,8 +104,8 @@ int main(void) {
     CHECK(fnmatch("a[b", "a[b", 0) == 0);
     CHECK(fnmatch("[", "a", 0) == FNM_NOMATCH);
 
-    if (failures != 0) {
-        printf("%d failure(s)\n", failures);
+    if (fails != 0) {
+        printf("%d failure(s)\n", fails);
 
         return 1;
     }

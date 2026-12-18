@@ -1,4 +1,5 @@
 #include "internal/process_port.h"
+#include "support/check.h"
 
 #include <errno.h>
 #include <signal.h>
@@ -30,16 +31,6 @@ long __astia_process_sigtimedwait(const unsigned int* set, astia_siginfo_t* info
 
     return result;
 }
-
-static int fails;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++fails;                                                    \
-        }                                                               \
-    } while (0)
 
 int main(void) {
     sigset_t        set;

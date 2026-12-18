@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
@@ -5,17 +6,6 @@
 #include <netdb.h>
 #include <stdio.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(condition)                                                           \
-    do {                                                                           \
-        if (!(condition)) {                                                        \
-            fprintf(stderr, "netdb check failed: %s:%d: %s\n", __FILE__, __LINE__, \
-                    #condition);                                                   \
-            ++failures;                                                            \
-        }                                                                          \
-    } while (0)
 
 static void check_ipv4(void) {
     struct addrinfo  hints;
@@ -219,5 +209,5 @@ int main(void) {
     check_defaults_and_errors();
     check_getnameinfo();
 
-    return failures != 0;
+    return fails != 0;
 }

@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <sys/types.h>
 
 #include <errno.h>
@@ -5,16 +6,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 int main(void) {
     char name[] = "/tmp/astia-lseek-XXXXXX";
@@ -83,5 +74,5 @@ int main(void) {
     CHECK(close(fd) == 0);
     CHECK(unlink(name) == 0);
 
-    return failures != 0;
+    return fails != 0;
 }

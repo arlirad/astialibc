@@ -14,6 +14,8 @@
 #include <pthread.h>
 #endif
 
+#include "support/check.h"
+
 #include <errno.h>
 #include <pwd.h>
 #include <stdatomic.h>
@@ -28,16 +30,6 @@ static const char* database_path;
 const char* __astia_passwd_database_path(void) {
     return database_path;
 }
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 enum {
     login_thread_count = 2,
@@ -442,8 +434,8 @@ int main(void) {
 
     unlink(path);
 
-    if ((unsigned int) failures != 0) {
-        printf("pwd_r_test: %d failure(s)\n", failures);
+    if ((unsigned int) fails != 0) {
+        printf("pwd_r_test: %d failure(s)\n", fails);
 
         return 1;
     }

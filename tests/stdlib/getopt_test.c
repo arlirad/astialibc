@@ -1,16 +1,8 @@
+#include "support/check.h"
+
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 static void test_cluster(void) {
     char* argv[] = {(char*) "prog", (char*) "-abc", (char*) "file", NULL};
@@ -115,5 +107,5 @@ int main(void) {
     test_errors();
     test_reset_and_boundaries();
 
-    return failures != 0;
+    return fails != 0;
 }

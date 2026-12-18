@@ -1,19 +1,10 @@
+#include "support/check.h"
 #include <sys/utsname.h>
 
 #include <errno.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 _Static_assert(sizeof(struct utsname) == 325, "astia utsname layout");
 
@@ -88,5 +79,5 @@ int main(void) {
     CHECK(uname(NULL) == -1);
     CHECK(errno == EFAULT);
 
-    return failures != 0;
+    return fails != 0;
 }

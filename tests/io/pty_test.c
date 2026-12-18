@@ -1,4 +1,5 @@
 #include "internal/pty_name.h"
+#include "support/check.h"
 
 #include <errno.h>
 #include <fcntl.h>
@@ -6,16 +7,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 static void check_name_copy(void) {
     char   exact[PTY_NAME_MAX];
@@ -59,12 +50,12 @@ static void check_openpty_name(void) {
     CHECK(strlen(generated) < PTY_NAME_MAX);
 
     if (close(slave) != 0 || close(master) != 0)
-        ++failures;
+        ++fails;
 }
 
 int main(void) {
     check_name_copy();
     check_openpty_name();
 
-    return failures != 0;
+    return fails != 0;
 }

@@ -1,16 +1,9 @@
+#include "support/check.h"
 #include <sys/times.h>
 
 #include <inttypes.h>
 #include <memory.h>
 #include <stdio.h>
-
-static int fails;
-
-#define CHECK(condition)  \
-    do {                  \
-        if (!(condition)) \
-            ++fails;      \
-    } while (0)
 
 int main(void) {
     char*      end;

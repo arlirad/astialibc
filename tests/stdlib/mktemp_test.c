@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <sys/stat.h>
 
 #include <errno.h>
@@ -9,16 +10,6 @@
 
 #define SUFFIX_LENGTH 6
 #define ATTEMPTS 100
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 static const char temp_alphabet[] = "0123456789abcdefghijklmnopqrstuvwxyz";
 

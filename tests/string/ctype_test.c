@@ -1,15 +1,7 @@
+#include "support/check.h"
+
 #include <ctype.h>
 #include <stdio.h>
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 static void test_classes(void) {
     CHECK(isdigit('0') && isdigit('9') && !isdigit('/') && !isdigit(':'));

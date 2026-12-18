@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 
+#include "support/check.h"
 #include <sys/stat.h>
 #include <sys/syscall.h>
 
@@ -11,17 +12,7 @@
 #include <string.h>
 #include <unistd.h>
 
-static int fails;
-
 extern long syscall(long number, ...);
-
-#define CHECK(x)                                                \
-    do {                                                        \
-        if (!(x)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #x); \
-            ++fails;                                            \
-        }                                                       \
-    } while (0)
 
 static const char* const directory = "astia_dirent_test_dir";
 static const char* const renamed   = "astia_dirent_test_renamed";

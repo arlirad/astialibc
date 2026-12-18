@@ -1,18 +1,9 @@
+#include "support/check.h"
 #include <sys/time.h>
 
 #include <errno.h>
 #include <stdio.h>
 #include <time.h>
-
-static int fails;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++fails;                                                    \
-        }                                                               \
-    } while (0)
 
 extern int     __astia_time_host_set_clock_id;
 extern int64_t __astia_time_host_set_sec;

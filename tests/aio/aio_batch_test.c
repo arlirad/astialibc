@@ -9,6 +9,7 @@
 
 #include "internal/aio_ring_port.h"
 #include "internal/file_port.h"
+#include "support/check.h"
 
 #include <errno.h>
 #include <stdint.h>
@@ -47,15 +48,6 @@ struct test_completion {
 static struct test_ring       g_ring;
 static struct test_kick       g_kick;
 static struct test_completion g_completions[test_ring_entries];
-static int                    g_failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++g_failures;                                               \
-        }                                                               \
-    } while (0)
 
 static int32_t test_result(const astia_sqe* sqe) {
     return (int32_t) (1000 + (long) sqe->offset);
@@ -289,5 +281,5 @@ int main(void) {
     test_completion_mapping();
     test_foreign_completion_deferred();
 
-    return g_failures != 0;
+    return fails != 0;
 }

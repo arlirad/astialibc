@@ -15,19 +15,11 @@
 #else
 #include <pthread.h>
 #endif
+#include "support/check.h"
+
 #include <stdio.h>
 
 extern _Thread_local int __astia_errno; /* <errno.h>'s object */
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 static void* setter(void* arg) {
     int want = (int) (long) arg;

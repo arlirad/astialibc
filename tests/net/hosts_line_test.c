@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
@@ -7,17 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(condition)                                                           \
-    do {                                                                           \
-        if (!(condition)) {                                                        \
-            fprintf(stderr, "hosts check failed: %s:%d: %s\n", __FILE__, __LINE__, \
-                    #condition);                                                   \
-            ++failures;                                                            \
-        }                                                                          \
-    } while (0)
 
 static const char* hosts_path;
 
@@ -229,8 +219,8 @@ int main(void) {
     test_hosts_reverse_lookup();
     test_long_line_resynchronises();
 
-    if ((unsigned int) failures != 0) {
-        printf("hosts_line_test: %d failure(s)\n", failures);
+    if ((unsigned int) fails != 0) {
+        printf("hosts_line_test: %d failure(s)\n", fails);
 
         return 1;
     }

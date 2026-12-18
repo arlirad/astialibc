@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <sys/wait.h>
 
 #include <errno.h>
@@ -8,17 +9,8 @@
 
 static char   trace[16];
 static size_t trace_count;
-static int    failures;
 static int    late_registration_result;
 static int    late_registered;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            failures++;                                                 \
-        }                                                               \
-    } while (0)
 
 static void register_during_prepare(void);
 
@@ -113,8 +105,8 @@ int main(void) {
 
     CHECK(result == ENOMEM);
 
-    if (failures != 0)
-        printf("atfork_test: %d failure(s)\n", failures);
+    if (fails != 0)
+        printf("atfork_test: %d failure(s)\n", fails);
 
-    return failures != 0;
+    return fails != 0;
 }

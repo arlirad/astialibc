@@ -1,3 +1,5 @@
+#include "support/check.h"
+
 #include <errno.h>
 #include <float.h>
 #include <limits.h>
@@ -8,8 +10,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
-
-static int fails;
 
 static void check_fmt(const char* got, int got_ret, const char* want, int want_ret,
                       int line) {
@@ -23,10 +23,13 @@ static void check_fmt(const char* got, int got_ret, const char* want, int want_r
 
 static int wrap_vasprintf(char** out, const char* format, ...) {
     va_list ap;
-    int     result;
+
+    int result;
 
     va_start(ap, format);
+
     result = vasprintf(out, format, ap);
+
     va_end(ap);
 
     return result;
@@ -38,14 +41,6 @@ static int wrap_vasprintf(char** out, const char* format, ...) {
         char buf_[256];                                       \
         int  ret_ = snprintf(buf_, sizeof buf_, __VA_ARGS__); \
         check_fmt(buf_, ret_, (want), (want_ret), __LINE__);  \
-    } while (0)
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
     } while (0)
 
 struct guarded_text {
@@ -912,19 +907,23 @@ static void test_long(void) {
 
 static void test_asprintf(void) {
     char* text = NULL;
-    int   r;
+
+    int r;
 
     r = asprintf(&text, "%s %d", "abc", 42);
+
     CHECK(r == 6 && text != NULL && strcmp(text, "abc 42") == 0);
     free(text);
 
     text = NULL;
     r    = wrap_vasprintf(&text, "%08.3f", 1.5);
+
     CHECK(r == 8 && text != NULL && strcmp(text, "0001.500") == 0);
     free(text);
 
     text = NULL;
     r    = asprintf(&text, "%s", "a string that is longer than any small stack buffer");
+
     CHECK(r == 51 && text != NULL &&
           strcmp(text, "a string that is longer than any small stack buffer") == 0);
     free(text);
