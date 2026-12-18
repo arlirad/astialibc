@@ -138,6 +138,8 @@ void        funlockfile(FILE* stream);
 int         fgetpos(FILE* stream, fpos_t* pos);
 int         fsetpos(FILE* stream, const fpos_t* pos);
 char*       fgets(char* s, int n, FILE* stream);
+ssize_t     getline(char** restrict lineptr, size_t* restrict n, FILE* restrict stream);
+ssize_t     getdelim(char** restrict lineptr, size_t* restrict n, int delimiter, FILE* restrict stream);
 int         fputs(const char* s, FILE* stream);
 FILE*       tmpfile(void);
 char*       tmpnam(char* s);

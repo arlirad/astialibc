@@ -41,6 +41,7 @@ size_t strspn(const char* s, const char* accept);
 size_t strcspn(const char* s, const char* reject);
 char*  strpbrk(const char* s, const char* accept);
 char*  strtok(char* s, const char* delim); /* per-thread state (see source) */
+char*  strsep(char** stringp, const char* delim); /* BSD/POSIX.1-2008 */
 char*  strtok_r(char* s, const char* delim, char** saveptr); /* POSIX */
 char*  strdup(const char* s);                                /* POSIX */
 char*  strndup(const char* s, size_t n);                     /* POSIX */

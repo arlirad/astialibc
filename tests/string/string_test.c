@@ -142,6 +142,19 @@ static void test_strtok(void) {
     CHECK(strtok(NULL, ",") == NULL); /* stays exhausted */
 }
 
+static void test_strsep(void) {
+    char  t[] = "a,b,,c";
+    char* cursor = t;
+
+    CHECK(strcmp(strsep(&cursor, ","), "a") == 0);
+    CHECK(strcmp(strsep(&cursor, ","), "b") == 0);
+    /* strsep keeps empty fields, unlike strtok */
+    CHECK(strcmp(strsep(&cursor, ","), "") == 0);
+    CHECK(strcmp(strsep(&cursor, ","), "c") == 0);
+    CHECK(strsep(&cursor, ",") == NULL); /* stays exhausted */
+    CHECK(strsep(NULL, ",") == NULL);
+}
+
 static void test_strings_aliases(void) {
     char buffer[8] = "abc";
 
@@ -285,6 +298,7 @@ int main(void) {
     test_mem();
     test_cstrings();
     test_strtok();
+    test_strsep();
     test_strings_aliases();
     test_strerror();
     test_strerror_all_errnos();

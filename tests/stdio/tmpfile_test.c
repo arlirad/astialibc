@@ -9,6 +9,7 @@
 
 #include <setjmp.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -93,8 +94,38 @@ static void test_setjmp_aliases(void) {
     CHECK(value == 2);
 }
 
+static void test_getline(void) {
+    FILE* stream = tmpfile();
+
+    CHECK(stream != NULL);
+
+    if (stream == NULL)
+        return;
+
+    CHECK(fputs("alpha\nbeta\nlonger line\n", stream) >= 0);
+    rewind(stream);
+
+    char*  line = NULL;
+    size_t cap  = 0;
+
+    CHECK(getline(&line, &cap, stream) == 6);
+    CHECK(line != NULL && strcmp(line, "alpha\n") == 0);
+
+    CHECK(getline(&line, &cap, stream) == 5);
+    CHECK(line != NULL && strcmp(line, "beta\n") == 0);
+
+    CHECK(getdelim(&line, &cap, '\n', stream) == 12);
+    CHECK(line != NULL && strcmp(line, "longer line\n") == 0);
+
+    CHECK(getline(&line, &cap, stream) == -1); /* EOF, nothing read */
+
+    free(line);
+    fclose(stream);
+}
+
 int main(void) {
     test_tmpfile_roundtrip();
+    test_getline();
     test_tmpnam();
     test_unlocked_stdio();
     test_setjmp_aliases();

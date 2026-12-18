@@ -47,6 +47,7 @@ set(ASTIA_LIBC_CORE_SOURCES
   src/regex/regerror.c
   src/regex/tre-mem.c
   src/stdio/file.c
+  src/stdio/getline.c
   src/stdio/printf.c
   src/stdio/tmpfile.c
   src/stdio/scanf.c
