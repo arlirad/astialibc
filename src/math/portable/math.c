@@ -11,6 +11,12 @@
  *
  * sqrt uses Newton iteration and rint/nearbyint the round-to-nearest-even C
  * implementation, so the file makes no hardware assumption at all.
+ *
+ * The single-precision entry points at the end evaluate the double algorithm
+ * and round once to float.  For the transcendental functions that is a
+ * double rounding: the exact result is rounded to double and then to float,
+ * which can differ from the correctly rounded float in the last bit.  The C
+ * standard allows this; fmaf is per-arch because a wrapper cannot be fused.
  */
 #include <float.h>
 #include <math.h>
@@ -1443,8 +1449,8 @@ float remainderf(float x, float y) {
     return (float) remainder((double) x, (double) y);
 }
 
-int remquof(float x, float y, int* quotient) {
-    return remquo((double) x, (double) y, quotient);
+float remquof(float x, float y, int* quotient) {
+    return (float) remquo((double) x, (double) y, quotient);
 }
 
 float frexpf(float value, int* exponent) {
@@ -1456,7 +1462,7 @@ float ldexpf(float value, int exponent) {
 }
 
 float modff(float value, float* integral) {
-    double whole = 0.0;
+    double      whole    = 0.0;
     const float fraction = (float) modf((double) value, &whole);
 
     *integral = (float) whole;

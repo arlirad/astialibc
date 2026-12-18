@@ -652,6 +652,15 @@ else ()
   message(STATUS "llvm-nm not found: skipping the portable math check")
 endif ()
 
+# Behavioural checks for the shared portable math set (it includes the
+# source, so the host libm cannot answer instead).
+add_executable(libc_portable_math_behaviour_test math/portable_math_behaviour_test.c)
+target_compile_options(libc_portable_math_behaviour_test PRIVATE -fno-builtin)
+# fma stays per-arch; the host libm supplies it for this test.
+target_link_libraries(libc_portable_math_behaviour_test PRIVATE m)
+add_test(NAME libc_portable_math_behaviour_test
+  COMMAND libc_portable_math_behaviour_test)
+
 astia_append_test_label("libc;host;deterministic")
 astia_append_test_label("sanitizer-unsupported-libc")
 astia_remove_test_label(libc_signal_cache_test "sanitizer-unsupported-libc")
