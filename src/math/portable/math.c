@@ -1489,3 +1489,104 @@ long lroundf(float value) {
 long long llroundf(float value) {
     return llround((double) value);
 }
+
+/* Long double entry points.  The format-independent ones are implemented
+ * directly; everything else evaluates the double algorithm, so its precision
+ * is that of double.  A quad-precision slice can replace the wrappers per
+ * arch using that port's long double runtime.  fmal stays per-arch like fma. */
+long double fabsl(long double value) {
+    return value < 0.0L ? -value : value;
+}
+
+long double copysignl(long double x, long double y) {
+    return signbit(y) ? -fabsl(x) : fabsl(x);
+}
+
+long double fmaxl(long double x, long double y) {
+    if (isnan(x))
+        return y;
+    if (isnan(y))
+        return x;
+    return x > y ? x : y;
+}
+
+long double fminl(long double x, long double y) {
+    if (isnan(x))
+        return y;
+    if (isnan(y))
+        return x;
+    return x < y ? x : y;
+}
+
+long double ceill(long double value) {
+    return (long double) ceil((double) value);
+}
+
+long double cosl(long double value) {
+    return (long double) cos((double) value);
+}
+
+long double expl(long double value) {
+    return (long double) exp((double) value);
+}
+
+long double floorl(long double value) {
+    return (long double) floor((double) value);
+}
+
+long double fmodl(long double x, long double y) {
+    return (long double) fmod((double) x, (double) y);
+}
+
+long double frexpl(long double value, int* exponent) {
+    return (long double) frexp((double) value, exponent);
+}
+
+long double ldexpl(long double value, int exponent) {
+    return (long double) ldexp((double) value, exponent);
+}
+
+long long llroundl(long double value) {
+    return llround((double) value);
+}
+
+long double logl(long double value) {
+    return (long double) log((double) value);
+}
+
+long lroundl(long double value) {
+    return lround((double) value);
+}
+
+long double modfl(long double value, long double* integral) {
+    double            whole    = 0.0;
+    const long double fraction = (long double) modf((double) value, &whole);
+
+    *integral = (long double) whole;
+
+    return fraction;
+}
+
+long double powl(long double x, long double y) {
+    return (long double) pow((double) x, (double) y);
+}
+
+long double roundl(long double value) {
+    return (long double) round((double) value);
+}
+
+long double sinl(long double value) {
+    return (long double) sin((double) value);
+}
+
+long double sqrtl(long double value) {
+    return (long double) sqrt((double) value);
+}
+
+long double tanl(long double value) {
+    return (long double) tan((double) value);
+}
+
+long double truncl(long double value) {
+    return (long double) trunc((double) value);
+}
