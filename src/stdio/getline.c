@@ -11,12 +11,14 @@ ssize_t getdelim(char** restrict lineptr, size_t* restrict n, int delimiter,
         return -1;
 
     char*  line = *lineptr;
+
     size_t cap  = *n;
     size_t used = 0;
 
     for (;;) {
         if (line == NULL || used + 1 >= cap) {
             const size_t grow = cap == 0 ? 120 : cap * 2;
+
             char*        next = realloc(line, grow);
 
             if (next == NULL)
@@ -29,7 +31,6 @@ ssize_t getdelim(char** restrict lineptr, size_t* restrict n, int delimiter,
         }
 
         const int c = getc(stream);
-
         if (c == EOF) {
             if (used == 0)
                 return -1;
