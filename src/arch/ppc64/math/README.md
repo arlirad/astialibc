@@ -5,7 +5,7 @@ for repository formatting:
 
 <https://github.com/llvm/llvm-project/tree/main/compiler-rt/lib/builtins/>
 
-Imported on 2026-12-17 from `main` via raw.githubusercontent.com.
+Imported on 2026-12-17 from `main` via raw.githubusercontent.com; every file matched llvm-project `main` at import (the earlier per-file blob table was dropped as the set grew).
 
 ## PowerPC-specific (`builtins/ppc/`)
 
@@ -17,6 +17,7 @@ Imported on 2026-12-17 from `main` via raw.githubusercontent.com.
 | `fixunstfti.c`   | `ppc/fixunstfti.c`        |
 | `floatditf.c`    | `ppc/floatditf.c`         |
 | `floattitf.c`    | `ppc/floattitf.c`         |
+| `fixtfti.c`      | `ppc/fixtfti.c`           |
 | `floatunditf.c`  | `ppc/floatunditf.c`       |
 | `gcc_qadd.c`     | `ppc/gcc_qadd.c`          |
 | `gcc_qdiv.c`     | `ppc/gcc_qdiv.c`          |
