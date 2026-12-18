@@ -42,8 +42,9 @@ set(_astia_user_flags
         -mbig-endian
         -mno-altivec
         -mno-vsx
-        # SysV ppc32 long double is IBM double-double, not IEEE binary128:
-        # the latter makes libc reference __floatditf and friends.
+        # Pin the SysV ppc32 IBM double-double ABI explicitly (it is already
+        # the default for powerpc-unknown-elf); the TF-mode integer
+        # conversions still need the ppc32 softfp archive.
         -mabi=ibmlongdouble
         -ffreestanding
         -fno-builtin
