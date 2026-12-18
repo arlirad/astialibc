@@ -42,6 +42,10 @@ set(_astia_user_flags
         -mbig-endian
         -mno-altivec
         -mno-vsx
+        # Pin the SysV ppc32 IBM double-double ABI explicitly (it is already
+        # the default for powerpc-unknown-elf); the TF-mode integer
+        # conversions still need the ppc32 softfp archive.
+        -mabi=ibmlongdouble
         -ffreestanding
         -fno-builtin
         -fno-stack-protector
