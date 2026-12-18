@@ -1,4 +1,7 @@
 set(ASTIA_LIBC_ARCH_SOURCES
+    # SPARC V9 has no arch-specialised math implementation: it uses the
+    # shared portable C set.
+    ${PROJECT_SOURCE_DIR}/src/math/portable/math.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/setjmp.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/signal_trampoline.c
     PARENT_SCOPE)
