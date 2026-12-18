@@ -42,6 +42,9 @@ set(_astia_user_flags
         -mbig-endian
         -mno-altivec
         -mno-vsx
+        # SysV ppc32 long double is IBM double-double, not IEEE binary128:
+        # the latter makes libc reference __floatditf and friends.
+        -mabi=ibmlongdouble
         -ffreestanding
         -fno-builtin
         -fno-stack-protector
