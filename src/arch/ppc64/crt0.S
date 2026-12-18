@@ -80,9 +80,9 @@ __astia_run_init_array:
     mflr 12
     std 12, 16(1)
     std 0, 24(1)
-    stdu 1, -64(1)
-    std 27, 32(1)
-    std 28, 40(1)
+    stdu 1, -128(1)
+    std 27, 104(1)
+    std 28, 112(1)
 
     addis 27, 2, __preinit_array_start@toc@ha
     addi 27, 27, __preinit_array_start@toc@l
@@ -93,11 +93,11 @@ __astia_run_init_array:
     mr 3, 29
     mr 4, 30
     mr 5, 31
-    std 2, 48(1)
+    std 2, 120(1)
     ld 12, 0(27)
     mtctr 12
     bctrl
-    ld 2, 48(1)
+    ld 2, 120(1)
     addi 27, 27, 8
     b 1b
 
@@ -110,17 +110,17 @@ __astia_run_init_array:
     mr 3, 29
     mr 4, 30
     mr 5, 31
-    std 2, 48(1)
+    std 2, 120(1)
     ld 12, 0(27)
     mtctr 12
     bctrl
-    ld 2, 48(1)
+    ld 2, 120(1)
     addi 27, 27, 8
     b 3b
 
-4:  ld 27, 32(1)
-    ld 28, 40(1)
-    addi 1, 1, 64
+4:  ld 27, 104(1)
+    ld 28, 112(1)
+    addi 1, 1, 128
     ld 0, 16(1)
     mtlr 0
     ld 2, 24(1)
@@ -143,9 +143,9 @@ __astia_run_fini_array:
     mflr 12
     std 12, 16(1)
     std 0, 24(1)
-    stdu 1, -64(1)
-    std 27, 32(1)
-    std 28, 40(1)
+    stdu 1, -128(1)
+    std 27, 104(1)
+    std 28, 112(1)
 
     addis 27, 2, __fini_array_end@toc@ha
     addi 27, 27, __fini_array_end@toc@l
@@ -154,17 +154,17 @@ __astia_run_fini_array:
     addi 28, 28, __fini_array_start@toc@l
 1: cmpld 27, 28
     blt 2f
-    std 2, 48(1)
+    std 2, 120(1)
     ld 12, 0(27)
     mtctr 12
     bctrl
-    ld 2, 48(1)
+    ld 2, 120(1)
     addi 27, 27, -8
     b 1b
 
-2:  ld 27, 32(1)
-    ld 28, 40(1)
-    addi 1, 1, 64
+2:  ld 27, 104(1)
+    ld 28, 112(1)
+    addi 1, 1, 128
     ld 0, 16(1)
     mtlr 0
     ld 2, 24(1)
