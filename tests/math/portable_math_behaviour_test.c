@@ -58,6 +58,11 @@ int main(void) {
     expect(copysignl(3.0L, -0.0L) == -3.0L, "copysignl takes the sign");
     expect(fmaxl(NAN, 1.0L) == 1.0L, "fmaxl ignores NaN");
     expect(sqrtl(9.0L) == 3.0L, "sqrtl evaluates the double algorithm");
+    expect(fabsl(-0.0L) == 0.0L && !signbit(fabsl(-0.0L)), "fabsl(-0) is +0");
+    expect(!signbit(fabsl(-NAN)), "fabsl(-NaN) clears the sign");
+    expect(!signbit(copysignl(-0.0L, 0.0L)), "copysignl(-0, +0) is +0");
+    expect(!signbit(fmaxl(0.0L, -0.0L)), "fmaxl prefers +0");
+    expect(signbit(fminl(0.0L, -0.0L)), "fminl prefers -0");
 
     if (failures == 0)
         printf("all portable math behaviour checks passed\n");
