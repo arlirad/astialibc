@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <sys/ioctl.h>
 
 #include <errno.h>
@@ -6,16 +7,6 @@
 #include <string.h>
 #include <termios.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 static void check_speed_setters(void) {
     static const speed_t supported_speeds[] = {
@@ -274,14 +265,14 @@ int main(void) {
         CHECK(memcmp(intact, "ok", 2) == 0);
 
         if (close(slave) != 0 || close(master) != 0)
-            ++failures;
+            ++fails;
     }
     else {
         printf("SKIP host pty: %s\n", strerror(errno));
     }
 
     if (close(null_fd) != 0)
-        ++failures;
+        ++fails;
 
-    return failures != 0;
+    return fails != 0;
 }

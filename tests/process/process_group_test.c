@@ -1,16 +1,8 @@
+#include "support/check.h"
+
 #include <errno.h>
 #include <stdio.h>
 #include <unistd.h>
-
-static int fails;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++fails;                                                    \
-        }                                                               \
-    } while (0)
 
 int main(void) {
     const int pid            = getpid();

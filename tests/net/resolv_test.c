@@ -1,20 +1,10 @@
 #include "internal/resolv.h"
+#include "support/check.h"
 #include <arpa/inet.h>
 
 #include <resolv.h>
 #include <stdio.h>
 #include <string.h>
-
-static int failures;
-
-#define CHECK(condition)                                                            \
-    do {                                                                            \
-        if (!(condition)) {                                                         \
-            fprintf(stderr, "resolv check failed: %s:%d: %s\n", __FILE__, __LINE__, \
-                    #condition);                                                    \
-            ++failures;                                                             \
-        }                                                                           \
-    } while (0)
 
 static void check_name_codec(void) {
     unsigned char encoded[64];
@@ -165,5 +155,5 @@ int main(void) {
     check_answer();
     check_config();
 
-    return failures != 0;
+    return fails != 0;
 }

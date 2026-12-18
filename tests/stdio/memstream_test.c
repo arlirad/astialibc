@@ -8,21 +8,13 @@
  * publication on fflush/fclose.
  */
 
+#include "support/check.h"
+
 #include <errno.h>
 #include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 /* POSIX: both outputs are usable as soon as open_memstream returns; the
  * published buffer is a valid empty string holding no bytes. */

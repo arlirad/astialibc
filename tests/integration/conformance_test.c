@@ -11,6 +11,7 @@
 /* <unistd.h> is ours now (getpid/gettid); the one host call this test
  * needs is declared by hand, like every other host port here. */
 extern int unlink(const char* path);
+#include "support/check.h"
 #include <sys/time.h>
 
 #include <time.h>
@@ -19,14 +20,7 @@ extern int unlink(const char* path);
 
 extern int __astia_time_host_clock_id;
 
-static int fails;
 static int exit_order;
-
-#define CHECK(x)     \
-    do {             \
-        if (!(x))    \
-            fails++; \
-    } while (0)
 
 static void exit_first(void) {
     exit_order = exit_order * 10 + 1;

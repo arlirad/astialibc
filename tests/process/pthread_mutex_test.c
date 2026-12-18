@@ -12,6 +12,8 @@
  * in CLOCK_MONOTONIC is rejected instead of wrapping into the past.
  */
 
+#include "support/check.h"
+
 #include <errno.h>
 #include <pthread.h>
 #include <stdint.h>
@@ -19,16 +21,6 @@
 #include <time.h>
 
 enum { past_deadline_bound_ns = 250 * 1000 * 1000 };
-
-static int fails;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++fails;                                                    \
-        }                                                               \
-    } while (0)
 
 struct timed_call {
     pthread_mutex_t* mutex;

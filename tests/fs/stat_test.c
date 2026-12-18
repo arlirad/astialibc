@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 
+#include "support/check.h"
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/time.h>
@@ -10,7 +11,6 @@
 #include <string.h>
 #include <unistd.h>
 
-static int  fails;
 extern long syscall(long number, ...);
 
 static unsigned int host_uid(void) {
@@ -24,14 +24,6 @@ static unsigned int host_gid(void) {
 static void poison_stat(struct stat* value) {
     memset(value, 0xA5, sizeof *value);
 }
-
-#define CHECK(x)                                                \
-    do {                                                        \
-        if (!(x)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #x); \
-            ++fails;                                            \
-        }                                                       \
-    } while (0)
 
 int main(void) {
     const char* dir  = "astia_stat_test_dir";

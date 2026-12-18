@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <sys/socket.h>
@@ -13,17 +14,6 @@
 #include <unistd.h>
 
 extern long syscall(long number, ...);
-
-static int failures;
-
-#define CHECK(condition)                                                            \
-    do {                                                                            \
-        if (!(condition)) {                                                         \
-            fprintf(stderr, "socket check failed: %s:%d: %s\n", __FILE__, __LINE__, \
-                    #condition);                                                    \
-            ++failures;                                                             \
-        }                                                                           \
-    } while (0)
 
 static void sendto_null_destination_connected(void) {
     int stream[2] = {-1, -1};
@@ -1199,5 +1189,5 @@ int main(void) {
     if (fds[1] >= 0)
         close(fds[1]);
 
-    return failures != 0;
+    return fails != 0;
 }

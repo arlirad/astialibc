@@ -9,6 +9,7 @@
 #define ASTIA_AIO_DEFERRED_YIELD() sched_yield()
 
 #include "internal/aio_cq.h"
+#include "support/check.h"
 
 enum {
     roundtrip_threads    = 4,
@@ -16,16 +17,6 @@ enum {
     handoff_entries      = 32,
     handoff_rings        = 2,
 };
-
-static _Atomic int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            atomic_fetch_add(&failures, 1);                             \
-        }                                                               \
-    } while (0)
 
 static const int ring_storage[roundtrip_threads];
 
@@ -179,5 +170,5 @@ int main(void) {
     test_cross_thread_handoff(&state);
     test_capacity_backpressure(&state);
 
-    return atomic_load(&failures) != 0;
+    return atomic_load(&fails) != 0;
 }

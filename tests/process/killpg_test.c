@@ -1,21 +1,13 @@
 #include "internal/process_port.h"
+#include "support/check.h"
 
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
 
-static int  failures;
 static int  observed_pid;
 static int  observed_signal;
 static long kill_result;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 long __astia_process_kill(int pid, int signal) {
     observed_pid    = pid;
@@ -60,5 +52,5 @@ int main(void) {
     CHECK(killpg(-1, SIGTERM) == -1 && errno == EINVAL);
     CHECK(observed_pid == -37 && observed_signal == SIGTERM);
 
-    return failures != 0;
+    return fails != 0;
 }

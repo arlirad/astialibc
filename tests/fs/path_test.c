@@ -1,4 +1,5 @@
 #include "internal/path.h"
+#include "support/check.h"
 #include <sys/stat.h>
 
 #include <errno.h>
@@ -7,16 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 enum { canary_size = 16 };
 

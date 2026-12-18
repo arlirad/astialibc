@@ -5,19 +5,11 @@
  * through the TRE engine.
  */
 
+#include "support/check.h"
+
 #include <regex.h>
 #include <stdio.h>
 #include <string.h>
-
-static int fails;
-
-#define CHECK(cond)                                                         \
-    do {                                                                    \
-        if (!(cond)) {                                                      \
-            fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                                        \
-        }                                                                   \
-    } while (0)
 
 static int matches(const char* pattern, int flags, const char* text) {
     regex_t regex;

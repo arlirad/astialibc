@@ -1,4 +1,5 @@
 #undef NDEBUG
+#include "support/check.h"
 #include <sys/wait.h>
 
 #include <assert.h>
@@ -10,16 +11,6 @@
 #include <unistd.h>
 
 enum { capture_capacity = 512 };
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 struct capture {
     char output[capture_capacity];

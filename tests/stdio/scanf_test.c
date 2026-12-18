@@ -1,3 +1,5 @@
+#include "support/check.h"
+
 #include <errno.h>
 #include <float.h>
 #include <limits.h>
@@ -6,16 +8,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <wchar.h>
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 #define CANARY 0xA5A5A5A5u
 

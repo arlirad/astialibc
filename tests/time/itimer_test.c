@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <sys/time.h>
 
 #include <errno.h>
@@ -15,16 +16,6 @@ extern int64_t itimer_host_last_interval_usec;
 
 void itimer_host_advance_usec(int64_t usec);
 int  itimer_host_fire(void);
-
-static int fails;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++fails;                                                    \
-        }                                                               \
-    } while (0)
 
 static int64_t usec(const struct timeval* value) {
     return (int64_t) value->tv_sec * 1000000 + value->tv_usec;

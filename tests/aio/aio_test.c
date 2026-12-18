@@ -1,5 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 
+#include "support/check.h"
+
 #include <aio.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -8,16 +10,6 @@
 #include <unistd.h>
 
 extern ssize_t pread(int fd, void* buffer, size_t length, off_t offset);
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 int main(void) {
     const char* path = "/tmp/astia_aio_test.dat";
@@ -94,7 +86,7 @@ int main(void) {
     CHECK(fd >= 0);
 
     if (fd < 0)
-        return failures != 0;
+        return fails != 0;
 
     write_cb.aio_fildes = fd;
     write_cb.aio_buf    = input;
@@ -279,5 +271,5 @@ int main(void) {
 
     CHECK(unlink(path) == 0);
 
-    return failures != 0;
+    return fails != 0;
 }

@@ -9,6 +9,8 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/AstiaCTest.cmake)
 
 # Private libc headers (src/internal) are included by name from the tests.
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/../src)
+# Test support headers (support/check.h) are included by name as well.
+include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
 add_library(libc_syscalls_header_alone OBJECT headers/syscalls_header_alone.c)
 add_library(libc_syscalls_header_libc OBJECT headers/syscalls_header_libc.c)

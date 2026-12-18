@@ -1,18 +1,10 @@
+#include "support/check.h"
+
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 static int open_pty_pair(int* master, int* slave) {
     char name[64];
@@ -71,14 +63,14 @@ int main(void) {
         CHECK(ttyname_r(slave, slave_name, strlen(master_name)) == ERANGE);
 
         if (close(slave) != 0 || close(master) != 0)
-            ++failures;
+            ++fails;
     }
     else {
         printf("SKIP host pty: %s\n", strerror(errno));
     }
 
     if (close(null_fd) != 0)
-        ++failures;
+        ++fails;
 
-    return failures != 0;
+    return fails != 0;
 }

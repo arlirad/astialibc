@@ -1,4 +1,5 @@
 #include "internal/path.h"
+#include "support/check.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -7,19 +8,10 @@
 
 enum { chdir_canary = 'C' };
 
-static int  failures;
 static int  chdir_calls;
 static long chdir_result;
 static char chdir_path[astia_path_buffer_capacity + 1];
 static char fake_cwd[astia_path_buffer_capacity] = "/bin";
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 long __astia_getcwd_call(char* buffer, unsigned long length) {
     const size_t needed = strlen(fake_cwd) + 1;
@@ -202,8 +194,8 @@ int main(void) {
     test_long_relative_paths();
     test_kernel_nametoolong_is_propagated();
 
-    if (failures != 0) {
-        printf("%d failure(s)\n", failures);
+    if (fails != 0) {
+        printf("%d failure(s)\n", fails);
 
         return 1;
     }

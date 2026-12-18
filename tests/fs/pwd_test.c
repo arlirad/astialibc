@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <sys/types.h>
 
 #include <pwd.h>
@@ -10,16 +11,6 @@ enum {
     PASSWD_BUFFER_CAPACITY = 1024,
     PASSWD_BOUNDARY_LENGTH = PASSWD_BUFFER_CAPACITY - 1
 };
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 static const char* database_path;
 
@@ -366,7 +357,7 @@ int main(void) {
     if (create_fixture(path, fixture) != 0) {
         CHECK(0);
 
-        return failures != 0;
+        return fails != 0;
     }
 
     use_database(path);
@@ -379,5 +370,5 @@ int main(void) {
     test_database_failures();
     unlink(path);
 
-    return failures != 0;
+    return fails != 0;
 }

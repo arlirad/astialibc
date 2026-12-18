@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <sys/syscall.h>
 
 #include <errno.h>
@@ -9,14 +10,6 @@
 #include <unistd.h>
 
 extern long syscall(long number, ...);
-
-static int fails;
-
-#define CHECK(x)     \
-    do {             \
-        if (!(x))    \
-            fails++; \
-    } while (0)
 
 static void report(const char* text) {
     (void) syscall(SYS_write, STDERR_FILENO, text, strlen(text));

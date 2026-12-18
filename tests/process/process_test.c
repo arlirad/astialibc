@@ -4,6 +4,7 @@
  * rejection, status forwarding, ECHILD when no child is left.  The
  * port raw-syscalls the host; the wrapper layer under test is ours.
  */
+#include "support/check.h"
 #include <sys/stat.h>
 #include <sys/wait.h>
 
@@ -17,16 +18,6 @@
 #include <unistd.h>
 
 extern int fork(void); /* host libc: ours has no fork */
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 int main(int argc, char** argv) {
     /* A spawnve child re-enters here with the marker and stops before

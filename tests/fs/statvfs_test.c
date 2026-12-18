@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <sys/statfs.h>
 #include <sys/statvfs.h>
 
@@ -6,16 +7,6 @@
 #include <limits.h>
 #include <stdio.h>
 #include <unistd.h>
-
-static int failures;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++failures;                                                 \
-        }                                                               \
-    } while (0)
 
 int main(void) {
     struct statvfs value;
@@ -58,8 +49,8 @@ int main(void) {
 
     CHECK(fstatvfs(-1, &value) == -1 && errno == EBADF);
 
-    if (failures != 0) {
-        printf("statvfs: %d failure(s)\n", failures);
+    if (fails != 0) {
+        printf("statvfs: %d failure(s)\n", fails);
 
         return 1;
     }

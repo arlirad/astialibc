@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <sys/resource.h>
 #include <sys/wait.h>
 
@@ -7,16 +8,6 @@
 #include <stdlib.h>
 #include <time.h>
 #include <unistd.h>
-
-static int fails;
-
-#define CHECK(cond)                                                \
-    do {                                                           \
-        if (!(cond)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond); \
-            fails++;                                               \
-        }                                                          \
-    } while (0)
 
 static int64_t wall_ticks(const struct timespec* start, const struct timespec* end) {
     const int64_t seconds = (int64_t) end->tv_sec - (int64_t) start->tv_sec;
@@ -50,6 +41,7 @@ static void test_getrusage(void) {
     struct rusage usage;
 
     errno = 0;
+
     CHECK(getrusage(RUSAGE_SELF, &usage) == 0);
     CHECK(usage.ru_utime.tv_sec >= 0 && usage.ru_utime.tv_usec >= 0);
     CHECK(usage.ru_stime.tv_sec >= 0 && usage.ru_stime.tv_usec >= 0);

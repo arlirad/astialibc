@@ -1,23 +1,15 @@
 #include "internal/process_port.h"
+#include "support/check.h"
 
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
 
-static int              fails;
 static int              observed_signal;
 static struct sigaction observed_action;
 static int              observed_how;
 static sigset_t         observed_set;
 static sigset_t         suspend_mask;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++fails;                                                    \
-        }                                                               \
-    } while (0)
 
 long __astia_process_sigaction(int signal, const astia_sigaction_t* action,
                                astia_sigaction_t* old_action) {

@@ -1,4 +1,5 @@
 #include "internal/file_port.h"
+#include "support/check.h"
 #include <sys/ioctl.h>
 #include <sys/syscall.h>
 
@@ -28,7 +29,6 @@ _Static_assert(TCIOFLUSH == 2, "TCIOFLUSH must match the termios ABI");
 _Static_assert(sizeof(struct termios) == 60,
                "struct termios size defines the TCGETS/TCSETS payload");
 
-static int           failures;
 static unsigned      backend_calls;
 static int           last_fd;
 static uint64_t      last_request;
@@ -102,14 +102,6 @@ static void report_failure(const char* file, int line, const char* expression) {
 
     syscall(SYS_write, 2, message, count);
 }
-
-#define CHECK(condition)                                    \
-    do {                                                    \
-        if (!(condition)) {                                 \
-            report_failure(__FILE__, __LINE__, #condition); \
-            ++failures;                                     \
-        }                                                   \
-    } while (0)
 
 static void reset_mock(long result) {
     backend_calls          = 0;
@@ -521,5 +513,5 @@ int main(void) {
     check_ioctl_rejects_unknown_request();
     check_ioctl_rejects_negative_fd();
 
-    return failures != 0;
+    return fails != 0;
 }

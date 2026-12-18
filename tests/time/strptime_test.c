@@ -1,14 +1,8 @@
+#include "support/check.h"
+
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
-
-static int fails;
-
-#define CHECK(x)     \
-    do {             \
-        if (!(x))    \
-            fails++; \
-    } while (0)
 
 static void test_full_timestamp(void) {
     struct tm value;

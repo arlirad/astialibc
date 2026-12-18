@@ -7,6 +7,7 @@
 
 #include "internal/aio_ring_port.h"
 #include "internal/file_port.h"
+#include "support/check.h"
 #include <sys/syscall.h>
 
 #include <poll.h>
@@ -43,7 +44,6 @@ static struct test_kick g_kick;
 static uint32_t         g_seen_op[test_submission_cap];
 static int              g_seen_fd[test_submission_cap];
 static size_t           g_seen_count;
-static int              g_failures;
 
 static void report_failure(const char* file_line, const char* condition) {
     const char* parts[4];
@@ -69,14 +69,6 @@ static void report_failure(const char* file_line, const char* condition) {
         (void) syscall(SYS_write, 2, &newline, 1);
     }
 }
-
-#define CHECK(condition)                                                  \
-    do {                                                                  \
-        if (!(condition)) {                                               \
-            report_failure(__FILE__ ":" STRINGIFY(__LINE__), #condition); \
-            ++g_failures;                                                 \
-        }                                                                 \
-    } while (0)
 
 static int32_t test_result(const astia_sqe* sqe) {
     if (sqe->op == OP_POLL_ADD)
@@ -291,5 +283,5 @@ int main(void) {
     test_all_negative_timeout_sleeps();
     test_closed_descriptor_still_reports_nval();
 
-    return g_failures != 0;
+    return fails != 0;
 }

@@ -1,4 +1,5 @@
 #include "internal/process_port.h"
+#include "support/check.h"
 #include <sys/syscall.h>
 
 #include <errno.h>
@@ -9,21 +10,12 @@
 
 extern long syscall(long number, ...);
 
-static int           fails;
 static volatile int  worker_ready;
 static volatile int  worker_release;
 static volatile long worker_tid;
 static long          observed_tid;
 static int           observed_signal;
 static int           kill_calls;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++fails;                                                    \
-        }                                                               \
-    } while (0)
 
 static long host_tid(void) {
     return syscall(SYS_gettid);

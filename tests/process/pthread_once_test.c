@@ -23,22 +23,14 @@
 #include <pthread.h>
 #endif
 
+#include "support/check.h"
+
 #include <errno.h>
 #include <sched.h>
 #include <stdint.h>
 #include <stdio.h>
 
 extern int pthread_once(uint64_t* once_control, void (*init_routine)(void));
-
-static int fails;
-
-#define CHECK(condition)                                                \
-    do {                                                                \
-        if (!(condition)) {                                             \
-            printf("FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); \
-            ++fails;                                                    \
-        }                                                               \
-    } while (0)
 
 enum {
     once_threads       = 4,

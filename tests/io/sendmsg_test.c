@@ -1,3 +1,4 @@
+#include "support/check.h"
 #include <sys/socket.h>
 #include <sys/uio.h>
 #include <sys/un.h>
@@ -10,18 +11,8 @@
 #include <string.h>
 #include <unistd.h>
 
-static int  failures;
 static char iovec_pattern[IOV_MAX];
 static char iovec_probe;
-
-#define CHECK(condition)                                                             \
-    do {                                                                             \
-        if (!(condition)) {                                                          \
-            fprintf(stderr, "sendmsg check failed: %s:%d: %s\n", __FILE__, __LINE__, \
-                    #condition);                                                     \
-            ++failures;                                                              \
-        }                                                                            \
-    } while (0)
 
 static int new_pair(int fds[2]) {
     if (socketpair(AF_UNIX, SOCK_STREAM, 0, fds) != 0)
@@ -575,5 +566,5 @@ int main(void) {
     datagram_invalid_destination_length();
     datagram_connected_null_destination();
 
-    return failures != 0;
+    return fails != 0;
 }
