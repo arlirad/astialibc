@@ -57,18 +57,30 @@ _start:
 /* Walk this executable's linker-provided init arrays.  The walkers live in
    crt0, not libc: the array bounds are absolute linker symbols of the
    executable, and a shared libc.so cannot reference them.  The init walker
-   passes (argc, argv, envp) to every constructor, as the ABI specifies. */
+   passes (argc, argv, envp) to every constructor, as the ABI specifies.
+
+   Both walkers can be entered at their global entry (indirect calls set
+   r12) or local entry (direct calls).  Each stashes the caller's TOC in r0
+   before touching r2, keeps it in the caller's linkage-area slot at 24(1),
+   and restores it before returning; 24(1) is also reloaded after every
+   constructor because a global-entry callee does not restore the caller's
+   TOC itself. */
     .globl __astia_run_init_array
     .type __astia_run_init_array, @function
 __astia_run_init_array:
 .Linit_gep:
+    mr 0, 2
     addis 2, 12, .TOC.-.Linit_gep@ha
     addi 2, 2, .TOC.-.Linit_gep@l
+    b .Linit_frame
 .Linit_lep:
     .localentry __astia_run_init_array, .Linit_lep-.Linit_gep
-    mflr 0
-    std 0, 16(1)
-    stdu 1, -48(1)
+    mr 0, 2
+.Linit_frame:
+    mflr 12
+    std 12, 16(1)
+    std 0, 24(1)
+    stdu 1, -64(1)
     std 27, 32(1)
     std 28, 40(1)
 
@@ -81,9 +93,11 @@ __astia_run_init_array:
     mr 3, 29
     mr 4, 30
     mr 5, 31
+    std 2, 48(1)
     ld 12, 0(27)
     mtctr 12
     bctrl
+    ld 2, 48(1)
     addi 27, 27, 8
     b 1b
 
@@ -96,17 +110,20 @@ __astia_run_init_array:
     mr 3, 29
     mr 4, 30
     mr 5, 31
+    std 2, 48(1)
     ld 12, 0(27)
     mtctr 12
     bctrl
+    ld 2, 48(1)
     addi 27, 27, 8
     b 3b
 
 4:  ld 27, 32(1)
     ld 28, 40(1)
-    addi 1, 1, 48
+    addi 1, 1, 64
     ld 0, 16(1)
     mtlr 0
+    ld 2, 24(1)
     blr
     .size __astia_run_init_array, .-__astia_run_init_array
 
@@ -115,13 +132,18 @@ __astia_run_init_array:
     .type __astia_run_fini_array, @function
 __astia_run_fini_array:
 .Lfini_gep:
+    mr 0, 2
     addis 2, 12, .TOC.-.Lfini_gep@ha
     addi 2, 2, .TOC.-.Lfini_gep@l
+    b .Lfini_frame
 .Lfini_lep:
     .localentry __astia_run_fini_array, .Lfini_lep-.Lfini_gep
-    mflr 0
-    std 0, 16(1)
-    stdu 1, -48(1)
+    mr 0, 2
+.Lfini_frame:
+    mflr 12
+    std 12, 16(1)
+    std 0, 24(1)
+    stdu 1, -64(1)
     std 27, 32(1)
     std 28, 40(1)
 
@@ -132,16 +154,19 @@ __astia_run_fini_array:
     addi 28, 28, __fini_array_start@toc@l
 1: cmpld 27, 28
     blt 2f
+    std 2, 48(1)
     ld 12, 0(27)
     mtctr 12
     bctrl
+    ld 2, 48(1)
     addi 27, 27, -8
     b 1b
 
 2:  ld 27, 32(1)
     ld 28, 40(1)
-    addi 1, 1, 48
+    addi 1, 1, 64
     ld 0, 16(1)
     mtlr 0
+    ld 2, 24(1)
     blr
     .size __astia_run_fini_array, .-__astia_run_fini_array
