@@ -10,7 +10,7 @@ ssize_t getdelim(char** restrict lineptr, size_t* restrict n, int delimiter,
     if (lineptr == NULL || n == NULL || stream == NULL)
         return -1;
 
-    char*  line = *lineptr;
+    char* line = *lineptr;
 
     size_t cap  = *n;
     size_t used = 0;
@@ -19,7 +19,7 @@ ssize_t getdelim(char** restrict lineptr, size_t* restrict n, int delimiter,
         if (line == NULL || used + 1 >= cap) {
             const size_t grow = cap == 0 ? 120 : cap * 2;
 
-            char*        next = realloc(line, grow);
+            char* next = realloc(line, grow);
 
             if (next == NULL)
                 return -1;
