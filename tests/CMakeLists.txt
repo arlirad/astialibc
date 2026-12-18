@@ -96,6 +96,13 @@ add_executable(libc_headers_test headers/headers_test.c support/time_host.c)
 target_link_libraries(libc_headers_test PRIVATE astia_libc)
 add_test(NAME libc_headers_test COMMAND libc_headers_test)
 
+# The ARMv7 signal frame mirrors the kernel ABI, so check it on every host
+# build, not only in an ARMv7 cross build.
+add_executable(libc_armv7_signal_context_test headers/armv7_signal_context_test.c)
+target_include_directories(libc_armv7_signal_context_test PRIVATE
+  ${PROJECT_SOURCE_DIR}/include)
+add_test(NAME libc_armv7_signal_context_test COMMAND libc_armv7_signal_context_test)
+
 add_executable(libc_inet_test net/inet_test.c support/backend_host.c)
 target_link_libraries(libc_inet_test PRIVATE astia_libc)
 add_test(NAME libc_inet_test COMMAND libc_inet_test)
