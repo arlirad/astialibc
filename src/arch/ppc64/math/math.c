@@ -5,7 +5,7 @@
  * -fno-builtin; the arch layer starts with the ones userland needs today. */
 double fabs(double value) {
     union {
-        double d;
+        double             d;
         unsigned long long bits;
     } v = {value};
 

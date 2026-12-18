@@ -16,6 +16,7 @@ set(ASTIA_LIBC_ARCH_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/math/gcc_qsub.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/math.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/udivmodti4.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/udivti3.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/setjmp.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/signal_trampoline.c
     PARENT_SCOPE)
@@ -54,4 +55,5 @@ set(ASTIA_LIBC_ARCH_NO_BUILTIN_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/math/gcc_qmul.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/gcc_qsub.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/udivmodti4.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/math/udivti3.c
     PARENT_SCOPE)

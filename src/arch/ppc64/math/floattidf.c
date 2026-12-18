@@ -26,6 +26,8 @@
 // seee eeee eeee mmmm mmmm mmmm mmmm mmmm | mmmm mmmm mmmm mmmm mmmm mmmm mmmm
 // mmmm
 
-COMPILER_RT_ABI double __floattidf(ti_int a) { return __floatXiYf__(a); }
+COMPILER_RT_ABI double __floattidf(ti_int a) {
+    return __floatXiYf__(a);
+}
 
 #endif // CRT_HAS_128BIT
