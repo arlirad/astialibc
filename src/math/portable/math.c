@@ -1497,8 +1497,10 @@ long long llroundf(float value) {
 long double fabsl(long double value) {
     if (value == 0.0L)
         return 0.0L;
+
     if (isnan(value))
         return signbit(value) ? -value : value;
+
     return value < 0.0L ? -value : value;
 }
 
@@ -1509,20 +1511,26 @@ long double copysignl(long double x, long double y) {
 long double fmaxl(long double x, long double y) {
     if (isnan(x))
         return y;
+
     if (isnan(y))
         return x;
+
     if (x == y)
         return signbit(x) ? y : x;
+
     return x > y ? x : y;
 }
 
 long double fminl(long double x, long double y) {
     if (isnan(x))
         return y;
+
     if (isnan(y))
         return x;
+
     if (x == y)
         return signbit(x) ? x : y;
+
     return x < y ? x : y;
 }
 
