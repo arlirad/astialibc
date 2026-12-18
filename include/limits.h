@@ -14,17 +14,26 @@
 #define IOV_MAX 128
 #define ARG_MAX 131072
 #define OPEN_MAX 64
-#define LONG_MAX 0x7fffffffffffffffL
-#define LONG_MIN (-LONG_MAX - 1L)
-#define ULONG_MAX 0xffffffffffffffffUL
-#define SSIZE_MAX 0x7fffffffffffffffL
-#define LLONG_MAX 0x7fffffffffffffffLL
-#define LLONG_MIN (-LLONG_MAX - 1LL)
-#define ULLONG_MAX 0xffffffffffffffffULL
-#define CHAR_BIT 8
-#define INT_MAX 0x7fffffff
+/* Sizes are the compiler's, so ILP32 and LP64 ports are both right. */
+#define CHAR_BIT __CHAR_BIT__
+#define SCHAR_MAX __SCHAR_MAX__
+#define SCHAR_MIN (-SCHAR_MAX - 1)
+#define UCHAR_MAX (SCHAR_MAX * 2 + 1)
+#define CHAR_MAX __CHAR_UNSIGNED__ ? UCHAR_MAX : SCHAR_MAX
+#define CHAR_MIN __CHAR_UNSIGNED__ ? 0 : SCHAR_MIN
+#define SHRT_MAX __SHRT_MAX__
+#define SHRT_MIN (-SHRT_MAX - 1)
+#define USHRT_MAX (SHRT_MAX * 2 + 1)
+#define INT_MAX __INT_MAX__
 #define INT_MIN (-INT_MAX - 1)
-#define UINT_MAX 0xffffffffU
+#define UINT_MAX (INT_MAX * 2U + 1)
+#define LONG_MAX __LONG_MAX__
+#define LONG_MIN (-LONG_MAX - 1L)
+#define ULONG_MAX (LONG_MAX * 2UL + 1)
+#define LLONG_MAX __LONG_LONG_MAX__
+#define LLONG_MIN (-LLONG_MAX - 1LL)
+#define ULLONG_MAX (LLONG_MAX * 2ULL + 1)
+#define SSIZE_MAX LONG_MAX
 #ifndef PTHREAD_STACK_MIN
 #define PTHREAD_STACK_MIN (16 * 1024)
 #endif
