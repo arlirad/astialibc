@@ -549,8 +549,7 @@ typedef int (*strerror_r_signature)(int, char*, size_t);
 _Static_assert(_Generic(&strerror_r, strerror_r_signature: 1, default: 0),
                "strerror_r must keep the POSIX int-returning ABI");
 
-char* strsep(char** stringp, const char* delim)
-{
+char* strsep(char** stringp, const char* delim) {
     if (stringp == NULL || *stringp == NULL)
         return NULL;
 
@@ -559,7 +558,8 @@ char* strsep(char** stringp, const char* delim)
 
     if (span == NULL) {
         *stringp = NULL;
-    } else {
+    }
+    else {
         *span    = '\0';
         *stringp = span + 1;
     }

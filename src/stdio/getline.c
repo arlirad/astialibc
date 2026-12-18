@@ -6,8 +6,7 @@
  * through lineptr/n even on failure, so a caller can reuse or free them. */
 
 ssize_t getdelim(char** restrict lineptr, size_t* restrict n, int delimiter,
-                 FILE* restrict stream)
-{
+                 FILE* restrict stream) {
     if (lineptr == NULL || n == NULL || stream == NULL)
         return -1;
 
@@ -49,7 +48,6 @@ ssize_t getdelim(char** restrict lineptr, size_t* restrict n, int delimiter,
     return (ssize_t) used;
 }
 
-ssize_t getline(char** restrict lineptr, size_t* restrict n, FILE* restrict stream)
-{
+ssize_t getline(char** restrict lineptr, size_t* restrict n, FILE* restrict stream) {
     return getdelim(lineptr, n, '\n', stream);
 }
