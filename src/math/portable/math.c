@@ -1272,3 +1272,214 @@ double tgamma(double value) {
 
     return exp(lgamma(value));
 }
+
+/* Single-precision entry points: the same algorithms in double, then one
+ * rounding to float.  fma stays per-arch (it needs a fused multiply-add). */
+float acosf(float value) {
+    return (float) acos((double) value);
+}
+
+float acoshf(float value) {
+    return (float) acosh((double) value);
+}
+
+float asinf(float value) {
+    return (float) asin((double) value);
+}
+
+float asinhf(float value) {
+    return (float) asinh((double) value);
+}
+
+float atanf(float value) {
+    return (float) atan((double) value);
+}
+
+float atanhf(float value) {
+    return (float) atanh((double) value);
+}
+
+float cbrtf(float value) {
+    return (float) cbrt((double) value);
+}
+
+float ceilf(float value) {
+    return (float) ceil((double) value);
+}
+
+float cosf(float value) {
+    return (float) cos((double) value);
+}
+
+float coshf(float value) {
+    return (float) cosh((double) value);
+}
+
+float erff(float value) {
+    return (float) erf((double) value);
+}
+
+float erfcf(float value) {
+    return (float) erfc((double) value);
+}
+
+float expf(float value) {
+    return (float) exp((double) value);
+}
+
+float exp2f(float value) {
+    return (float) exp2((double) value);
+}
+
+float expm1f(float value) {
+    return (float) expm1((double) value);
+}
+
+float fabsf(float value) {
+    return (float) fabs((double) value);
+}
+
+float floorf(float value) {
+    return (float) floor((double) value);
+}
+
+float logf(float value) {
+    return (float) log((double) value);
+}
+
+float log10f(float value) {
+    return (float) log10((double) value);
+}
+
+float log1pf(float value) {
+    return (float) log1p((double) value);
+}
+
+float logbf(float value) {
+    return (float) logb((double) value);
+}
+
+float rintf(float value) {
+    return (float) rint((double) value);
+}
+
+float roundf(float value) {
+    return (float) round((double) value);
+}
+
+float sinf(float value) {
+    return (float) sin((double) value);
+}
+
+float sinhf(float value) {
+    return (float) sinh((double) value);
+}
+
+float sqrtf(float value) {
+    return (float) sqrt((double) value);
+}
+
+float tanf(float value) {
+    return (float) tan((double) value);
+}
+
+float tanhf(float value) {
+    return (float) tanh((double) value);
+}
+
+float tgammaf(float value) {
+    return (float) tgamma((double) value);
+}
+
+float truncf(float value) {
+    return (float) trunc((double) value);
+}
+
+float lgammaf(float value) {
+    return (float) lgamma((double) value);
+}
+
+float nearbyintf(float value) {
+    return (float) nearbyint((double) value);
+}
+
+float atan2f(float x, float y) {
+    return (float) atan2((double) x, (double) y);
+}
+
+float copysignf(float x, float y) {
+    return (float) copysign((double) x, (double) y);
+}
+
+float fdimf(float x, float y) {
+    return (float) fdim((double) x, (double) y);
+}
+
+float fmaxf(float x, float y) {
+    return (float) fmax((double) x, (double) y);
+}
+
+float fminf(float x, float y) {
+    return (float) fmin((double) x, (double) y);
+}
+
+float fmodf(float x, float y) {
+    return (float) fmod((double) x, (double) y);
+}
+
+float hypotf(float x, float y) {
+    return (float) hypot((double) x, (double) y);
+}
+
+float nextafterf(float x, float y) {
+    return (float) nextafter((double) x, (double) y);
+}
+
+float powf(float x, float y) {
+    return (float) pow((double) x, (double) y);
+}
+
+float remainderf(float x, float y) {
+    return (float) remainder((double) x, (double) y);
+}
+
+int remquof(float x, float y, int* quotient) {
+    return remquo((double) x, (double) y, quotient);
+}
+
+float frexpf(float value, int* exponent) {
+    return (float) frexp((double) value, exponent);
+}
+
+float ldexpf(float value, int exponent) {
+    return (float) ldexp((double) value, exponent);
+}
+
+float modff(float value, float* integral) {
+    double whole = 0.0;
+    const float fraction = (float) modf((double) value, &whole);
+
+    *integral = (float) whole;
+
+    return fraction;
+}
+
+float scalbnf(float value, int exponent) {
+    return (float) scalbn((double) value, exponent);
+}
+
+float scalblnf(float value, long exponent) {
+    return (float) scalbln((double) value, exponent);
+}
+
+int ilogbf(float value) {
+    return ilogb((double) value);
+}
+
+long lroundf(float value) {
+    return lround((double) value);
+}
+
+long long llroundf(float value) {
+    return llround((double) value);
+}
