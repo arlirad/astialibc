@@ -84,6 +84,19 @@ case "$arch" in
         target=${ASTIA_TARGET:-mips64-linux-gnuabi64}
         arch_flags=-mabi=64
         ;;
+    ppc32)
+        toolchain=astia-ppc32-clang.cmake
+        crt0=src/arch/ppc32/crt0.S
+        target=${ASTIA_TARGET:-powerpc-unknown-elf}
+        arch_flags="-m32 -mbig-endian -mno-altivec -mno-vsx"
+        # libc.so must carry the 64-bit integer helpers itself: there is no
+        # libgcc_s for this target.
+        if [ -z "${ASTIA_LIBC_SHARED_BUILTINS:-}" ] &&
+            command -v powerpc-elf-gcc >/dev/null 2>&1; then
+            ASTIA_LIBC_SHARED_BUILTINS=$(powerpc-elf-gcc -print-libgcc-file-name)
+            export ASTIA_LIBC_SHARED_BUILTINS
+        fi
+        ;;
     ppc64)
         toolchain=astia-ppc64-clang.cmake
         crt0=src/arch/ppc64/crt0.S

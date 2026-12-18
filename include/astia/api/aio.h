@@ -288,7 +288,7 @@ typedef struct astia_reg_buf {
 ASTIA_STATIC_ASSERT(sizeof(astia_timespec) == 16, "timespec ABI");
 ASTIA_STATIC_ASSERT(sizeof(astia_dirent) == 272, "dirent ABI");
 #if UINTPTR_MAX == UINT64_MAX || defined(__mips__) || defined(__arm__) || \
-    defined(__sparc__)
+    defined(__sparc__) || defined(__powerpc__)
 ASTIA_STATIC_ASSERT(sizeof(astia_iovec) == 16, "iovec ABI");
 #else
 ASTIA_STATIC_ASSERT(sizeof(astia_iovec) == 12, "iovec ABI");
@@ -297,8 +297,8 @@ ASTIA_STATIC_ASSERT(sizeof(astia_stat) == 128, "stat ABI");
 ASTIA_STATIC_ASSERT(offsetof(astia_stat, rdev) == 96, "stat rdev ABI");
 #if UINTPTR_MAX == UINT64_MAX
 ASTIA_STATIC_ASSERT(sizeof(astia_spawn) == 40, "spawn ABI");
-#elif defined(__mips__) || defined(__arm__) || defined(__sparc__)
-/* 32-bit pointers with 8-byte-aligned u64 (MIPS O32, ARM, SPARC). */
+#elif defined(__mips__) || defined(__arm__) || defined(__sparc__) || defined(__powerpc__)
+/* 32-bit pointers with 8-byte-aligned u64 (MIPS O32, ARM, SPARC, PowerPC). */
 ASTIA_STATIC_ASSERT(sizeof(astia_spawn) == 32, "spawn ABI");
 #else
 /* 32-bit pointers with the i386 SysV 4-byte u64 alignment. */

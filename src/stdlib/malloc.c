@@ -41,7 +41,11 @@
 #define ALIGN_UP(x) (((x) + (size_t) (ALIGN_MIN - 1)) & ~(size_t) (ALIGN_MIN - 1))
 
 struct blk {
-    size_t      size; /* payload bytes, a multiple of ALIGN_MIN */
+    /* _Alignas(max_align_t) rounds sizeof(struct blk) up to a multiple of
+       ALIGN_MIN: the header sits in front of every payload, so its size
+       must not break the allocator's alignment promise (ppc32's long
+       double aligns to 16, where i686's max_align_t is 8). */
+    _Alignas(max_align_t) size_t size;
     int         free; /* on the free list? */
     struct blk* prev; /* address-order neighbours ... */
     struct blk* next;
