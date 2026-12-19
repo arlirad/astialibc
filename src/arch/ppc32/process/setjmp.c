@@ -3,10 +3,13 @@
 /* ppc32 SysV callee-saved state; see <astia/arch/setjmp.h> for the slot
  * layout.  r13 is the Astia thread pointer (TCB base, Variant I) and r2 is
  * the compiler TLS base the kernel derives from it (r13 + 0x7010); both are
- * non-volatile in practice and round-trip through the buffer.  The classic
- * FPU's f14-f31 are non-volatile too, so a C prologue that parks a value in
- * them across setjmp must see it restored by longjmp; the e500v2 has that
- * FPU and no Altivec/VSX is targeted.  setjmp returns 0; longjmp restores
+ * non-volatile in practice and round-trip through the buffer.  In a
+ * hard-float build the classic FPU's f14-f31 are non-volatile too, so a C
+ * prologue that parks a value in them across setjmp must see it restored by
+ * longjmp.  A soft-float build never uses them, and the ppc32 kernel keeps
+ * MSR[FP] clear for user mode, so touching an FPR would raise an exception:
+ * the save/restore is compiled only when the compiler reports a hard-float
+ * ABI.  setjmp returns 0; longjmp restores
  * the frame and returns VALUE through the saved LR, with the value also
  * parked in slot 23 for the setjmp macro.  r0 is volatile scratch in both
  * bodies. */
@@ -36,6 +39,7 @@ __attribute__((naked, returns_twice)) int __astia_setjmp_ppc32(jmp_buf environme
             "stw 0, 84(3)\n\t"
             "mfcr 0\n\t"
             "stw 0, 88(3)\n\t"
+#if !defined(_SOFT_FLOAT) && !defined(__SOFTFP__)
             "stfd 14, 96(3)\n\t"
             "stfd 15, 104(3)\n\t"
             "stfd 16, 112(3)\n\t"
@@ -54,6 +58,7 @@ __attribute__((naked, returns_twice)) int __astia_setjmp_ppc32(jmp_buf environme
             "stfd 29, 216(3)\n\t"
             "stfd 30, 224(3)\n\t"
             "stfd 31, 232(3)\n\t"
+#endif
             "li 3, 0\n\t"
             "blr");
 }
@@ -64,6 +69,7 @@ __attribute__((naked, noreturn)) static void astia_longjmp_ppc32(jmp_buf environ
             "bne 1f\n\t"
             "li 4, 1\n"
             "1:\n\t"
+#if !defined(_SOFT_FLOAT) && !defined(__SOFTFP__)
             "lfd 14, 96(3)\n\t"
             "lfd 15, 104(3)\n\t"
             "lfd 16, 112(3)\n\t"
@@ -82,6 +88,7 @@ __attribute__((naked, noreturn)) static void astia_longjmp_ppc32(jmp_buf environ
             "lfd 29, 216(3)\n\t"
             "lfd 30, 224(3)\n\t"
             "lfd 31, 232(3)\n\t"
+#endif
             "lwz 2, 4(3)\n\t"
             "lwz 13, 8(3)\n\t"
             "lwz 14, 12(3)\n\t"
