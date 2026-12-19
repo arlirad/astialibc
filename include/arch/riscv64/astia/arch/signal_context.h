@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-/* Matches the kernel's 22-word syscall_return prefix plus the RISC-V signal
+/* Matches the kernel's 25-word syscall_return prefix plus the RISC-V signal
  * bookkeeping (same shape as the kernel's riscv64 signal context). */
 typedef struct astia_riscv64_signal_context {
     uint64_t mode;
