@@ -219,8 +219,9 @@ out:
 
 static int poll_two_fds_only_second_is_ready(void) {
     struct pollfd fds[2];
-    int           idle[2], ready[2];
-    int           result = -1;
+
+    int idle[2], ready[2];
+    int result = -1;
 
     if (pipe(idle) != 0 || pipe(ready) != 0)
         return -1;
@@ -239,13 +240,15 @@ out:
     close(idle[1]);
     close(ready[0]);
     close(ready[1]);
+
     return result;
 }
 
 static int poll_two_fds_only_first_is_ready(void) {
     struct pollfd fds[2];
-    int           first[2], idle[2];
-    int           result = -1;
+
+    int first[2], idle[2];
+    int result = -1;
 
     if (pipe(first) != 0 || pipe(idle) != 0)
         return -1;
@@ -264,6 +267,7 @@ out:
     close(first[1]);
     close(idle[0]);
     close(idle[1]);
+
     return result;
 }
 
