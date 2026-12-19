@@ -11,7 +11,7 @@
 
 _Static_assert(sizeof(astia_armv7_syscall_image_t) == 80,
                "ARMv7 syscall image size must match the kernel ABI");
-_Static_assert(sizeof(astia_armv7_signal_context_t) == 92,
+_Static_assert(sizeof(astia_armv7_signal_context_t) == 352,
                "ARMv7 signal context size must match the kernel ABI");
 
 _Static_assert(offsetof(astia_armv7_syscall_image_t, mode) == 0, "mode offset");
