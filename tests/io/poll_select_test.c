@@ -231,8 +231,7 @@ static int poll_two_fds_only_second_is_ready(void) {
     fds[0] = (struct pollfd){.fd = idle[0], .events = POLLIN, .revents = 0};
     fds[1] = (struct pollfd){.fd = ready[0], .events = POLLIN, .revents = 0};
 
-    if (poll(fds, 2, 0) == 1 && fds[0].revents == 0 &&
-        (fds[1].revents & POLLIN) != 0)
+    if (poll(fds, 2, 0) == 1 && fds[0].revents == 0 && (fds[1].revents & POLLIN) != 0)
         result = 0;
 
 out:
@@ -257,8 +256,7 @@ static int poll_two_fds_only_first_is_ready(void) {
     fds[0] = (struct pollfd){.fd = first[0], .events = POLLIN, .revents = 0};
     fds[1] = (struct pollfd){.fd = idle[0], .events = POLLIN, .revents = 0};
 
-    if (poll(fds, 2, 0) == 1 && (fds[0].revents & POLLIN) != 0 &&
-        fds[1].revents == 0)
+    if (poll(fds, 2, 0) == 1 && (fds[0].revents & POLLIN) != 0 && fds[1].revents == 0)
         result = 0;
 
 out:
