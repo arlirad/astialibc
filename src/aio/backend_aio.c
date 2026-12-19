@@ -139,6 +139,57 @@ static long ring_ensure(void) {
     return 0;
 }
 
+enum { FIO_WAIT_MIN_NS = 1000000 };
+
+#ifdef ASTIA_FIO_RING_TEST
+static unsigned g_test_waits;
+#endif
+
+/* Park between ring kicks.
+ *
+ * The ring is asynchronous: once the SQEs are kicked there is nothing to do
+ * in userspace until a CQE appears, and several backends only look for
+ * readiness while io_submit() runs.  Spinning on io_submit() + yield keeps
+ * every waiter runnable and burns a full CPU each (the SSH stall).  Instead
+ * park on a private futex word that never changes: the thread leaves the run
+ * queue and costs nothing until the timeout expires or a delivered signal
+ * interrupts it.  The timeout is the backstop that re-enters the kernel for
+ * poll-driven backends, and it backs off while nothing completes, so an idle
+ * waiter wakes a few hundred times a second instead of several hundred
+ * thousand.  A completion or other progress resets the backoff. */
+static void fio_ring_wait(unsigned* idle) {
+#ifdef ASTIA_FIO_RING_TEST
+    (void) idle;
+    ++g_test_waits;
+    (void) FIO_RING_YIELD();
+#else
+    static _Thread_local uint32_t wait_word;
+
+    astia_timespec deadline;
+
+    const unsigned shift = *idle < 2 ? *idle : 2;
+
+    if (*idle < 2)
+        ++*idle;
+
+    if (astia_clock_gettime(CLOCK_MONOTONIC, &deadline) < 0) {
+        (void) FIO_RING_YIELD();
+
+        return;
+    }
+
+    deadline.tv_nsec += (int64_t) (FIO_WAIT_MIN_NS << shift);
+
+    while (deadline.tv_nsec >= 1000000000) {
+        deadline.tv_nsec -= 1000000000;
+
+        ++deadline.tv_sec;
+    }
+
+    (void) astia_futex((uint64_t*) &wait_word, FUTEX_WAIT_PRIVATE, 0, &deadline, 0, NULL);
+#endif
+}
+
 /* Settle an operation with an unknown fate: reap its completion, kicking
  * with to_submit=1 when the queue looks empty — resubmission is
  * idempotent (an entry the kernel already consumed is not consumed
@@ -1192,14 +1243,15 @@ long __astia_fio_poll(struct pollfd* fds, size_t count, int timeout_ms) {
 
     uint64_t sleep_tag = 0;
 
-    size_t submitted = 0, pending_count = 0, ready_count = 0;
-    size_t cancel_count = 0, cancel_submitted = 0, cancel_acks = 0;
-    size_t active        = 0;
-    long   rc            = 0;
-    long   wait_error    = 0;
-    int    sleep_pending = 0;
-    int    stop          = 0;
-    int    probe         = timeout_ms == 0;
+    size_t   submitted = 0, pending_count = 0, ready_count = 0;
+    size_t   cancel_count = 0, cancel_submitted = 0, cancel_acks = 0;
+    size_t   active        = 0;
+    long     rc            = 0;
+    long     wait_error    = 0;
+    int      sleep_pending = 0;
+    int      stop          = 0;
+    int      probe         = timeout_ms == 0;
+    unsigned idle          = 0;
 
     if ((count != 0 && fds == NULL) || count > IO_MAX_ENTRIES || timeout_ms < -1)
         return -EINVAL;
@@ -1352,6 +1404,8 @@ long __astia_fio_poll(struct pollfd* fds, size_t count, int timeout_ms) {
             }
 
             astia_cq_consume(r, 1);
+
+            idle = 0;
         }
 
         fio_cq_unlock(state);
@@ -1368,7 +1422,7 @@ long __astia_fio_poll(struct pollfd* fds, size_t count, int timeout_ms) {
             if (rc < 0)
                 goto cancel;
 
-            (void) FIO_RING_YIELD();
+            fio_ring_wait(&idle);
         }
     }
 
@@ -1396,7 +1450,7 @@ cancel:
             if (rc < 0)
                 goto cancel_wait;
 
-            (void) FIO_RING_YIELD();
+            fio_ring_wait(&idle);
         }
     }
 
@@ -1419,7 +1473,7 @@ cancel:
             if (rc < 0)
                 goto cancel_wait;
 
-            (void) FIO_RING_YIELD();
+            fio_ring_wait(&idle);
         }
     }
 
@@ -1495,6 +1549,8 @@ cancel_wait:
             }
 
             astia_cq_consume(r, 1);
+
+            idle = 0;
         }
 
         fio_cq_unlock(state);
@@ -1504,7 +1560,7 @@ cancel_wait:
             break;
 
         (void) FIO_RING_SUBMIT(r, 0);
-        (void) FIO_RING_YIELD();
+        fio_ring_wait(&idle);
     }
 
     if (rc < 0 && ready_count == 0)
@@ -1578,6 +1634,14 @@ void __astia_fio_test_deferred_reset(void) {
     g_cq_state.count = 0;
 
     fio_cq_unlock(&g_cq_state);
+}
+
+unsigned __astia_fio_test_wait_count(void) {
+    return g_test_waits;
+}
+
+void __astia_fio_test_wait_reset(void) {
+    g_test_waits = 0;
 }
 
 #endif

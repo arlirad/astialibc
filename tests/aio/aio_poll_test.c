@@ -41,6 +41,9 @@ struct test_kick {
 
 static struct test_ring g_ring;
 static struct test_kick g_kick;
+static astia_sqe        g_deferred[test_submission_cap];
+static size_t           g_deferred_count;
+static int              g_defer_kick;
 static uint32_t         g_seen_op[test_submission_cap];
 static int              g_seen_fd[test_submission_cap];
 static size_t           g_seen_count;
@@ -93,12 +96,15 @@ static void test_reset(void) {
 
     g_kick = (struct test_kick){.fd = -1};
 
-    g_seen_count = 0;
+    g_seen_count     = 0;
+    g_deferred_count = 0;
+    g_defer_kick     = 0;
 
     memset(g_seen_op, 0, sizeof g_seen_op);
     memset(g_seen_fd, 0, sizeof g_seen_fd);
 
     __astia_fio_test_deferred_reset();
+    __astia_fio_test_wait_reset();
 }
 
 long fio_test_ring_setup(uint32_t entries, astia_rings** out) {
@@ -143,6 +149,29 @@ long fio_test_ring_submit(astia_rings* ring, uint32_t entries) {
     uint32_t       tail = __atomic_load_n(&sq->tail, __ATOMIC_ACQUIRE);
 
     size_t count = 0;
+
+    /* A deferred kick consumes its SQEs but withholds the completions until
+       the next submit, forcing the poll loop through its wait path. */
+    if (g_defer_kick) {
+        g_defer_kick = 0;
+
+        while (count < entries && head != tail) {
+            g_deferred[g_deferred_count++] = astia_rings_sqes(ring)[head & sq->mask];
+
+            __atomic_store_n(&sq->head, head + 1, __ATOMIC_RELEASE);
+            ++head;
+
+            ++count;
+        }
+
+        return (long) count;
+    }
+
+    for (size_t i = 0; i < g_deferred_count; ++i) {
+        test_post(ring, g_deferred[i].user_data, test_result(&g_deferred[i]));
+    }
+
+    g_deferred_count = 0;
 
     while (count < entries && head != tail) {
         const astia_sqe sqe = astia_rings_sqes(ring)[head & sq->mask];
@@ -276,12 +305,34 @@ static void test_closed_descriptor_still_reports_nval(void) {
     CHECK(g_seen_fd[0] == 7);
 }
 
+/* A poll that has to wait must park through the blocking wait hook instead
+   of retrying the kick in a tight yield loop.  The fixture withholds the
+   first kick's completions, so the only way to finish is to wait once and
+   retry. */
+static void test_poll_parks_while_waiting(void) {
+    struct pollfd fd = {0};
+
+    test_reset();
+
+    g_kick.fd     = 7;
+    g_kick.result = POLLIN;
+    g_defer_kick  = 1;
+
+    fd.fd     = 7;
+    fd.events = POLLIN;
+
+    CHECK(__astia_fio_poll(&fd, 1, 100) == 1);
+    CHECK(fd.revents == POLLIN);
+    CHECK(__astia_fio_test_wait_count() >= 1);
+}
+
 int main(void) {
     test_negative_descriptor_is_filtered();
     test_negative_descriptors_do_not_consume_slots();
     test_all_negative_probe_submits_nothing();
     test_all_negative_timeout_sleeps();
     test_closed_descriptor_still_reports_nval();
+    test_poll_parks_while_waiting();
 
     return fails != 0;
 }
