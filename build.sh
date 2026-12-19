@@ -60,7 +60,8 @@ case "$arch" in
         toolchain=astia-sparc-clang.cmake
         crt0=src/arch/sparc/crt0.S
         target=${ASTIA_TARGET:-sparc-linux-gnu}
-        arch_flags=
+        # SPARC V8 only: V9 encodings (BPcc) trap on microSPARC-II.
+        arch_flags="-mcpu=v8"
         # libc.so must carry the libgcc soft-arithmetic helpers itself:
         # there is no libgcc_s for this target.
         if [ -z "${ASTIA_LIBC_SHARED_BUILTINS:-}" ] &&

@@ -58,7 +58,7 @@ set(_astia_user_flags
 
 string(JOIN " " _astia_user_flags_string ${_astia_user_flags})
 set(CMAKE_C_FLAGS_INIT "${_astia_user_flags_string}")
-set(CMAKE_ASM_FLAGS_INIT "-target sparc-linux-gnu")
+set(CMAKE_ASM_FLAGS_INIT "-target sparc-linux-gnu -mcpu=v8")
 set(CMAKE_EXE_LINKER_FLAGS_INIT
         "${_astia_sparc_ld} -target sparc-linux-gnu -no-pie -nostdlib -nostartfiles -nodefaultlibs -static"
 )
