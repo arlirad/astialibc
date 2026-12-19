@@ -8,9 +8,10 @@
  * The kernel thread pointer is r13 (TCB base, TLS image at r13 + 16) and r2
  * is the compiler TLS base derived from it (r13 + 0x7010); both are
  * non-volatile in practice, so setjmp/longjmp round-trip them.  f14-f31 are
- * non-volatile under the SysV ABI and are saved with stfd/lfd: the e500v2
- * has the classic double-precision FPU and this port targets no Altivec or
- * VSX, so there is no vector state to preserve.
+ * non-volatile under the SysV ABI and are saved with stfd/lfd in hard-float
+ * builds; a soft-float build never uses them, and the kernel keeps MSR[FP]
+ * clear for user mode, so touching an FPR there would raise an exception.
+ * No Altivec or VSX is targeted, so there is no vector state to preserve.
  *
  * The compiler has no __builtin_setjmp for PowerPC, so the port owns the
  * primitive (src/arch/ppc32/process/setjmp.c). */
