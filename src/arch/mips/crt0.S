@@ -4,6 +4,11 @@
    arguments, publish environ, and leave through libc exit() so atexit
    handlers run and the stdio streams flush. */
     .text
+    /* This entry code establishes $gp with absolute %hi/%lo and then calls
+       through $25, so it must not be assembled in abicalls mode: there
+       `la $gp, _gp` becomes a self-referential GOT load.  Pin the file to
+       the non-PIC expansion instead of relying on the command line. */
+    .option pic0
     .globl _start
     .type _start, @function
 _start:
