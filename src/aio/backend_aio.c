@@ -1456,9 +1456,8 @@ cancel_wait:
                      * cancellation of the remaining POLL_ADD operations; it
                      * belongs to the canceled wait, not to this poll call.
                      */
-                    if (c->result < 0 && c->result != -ECANCELED && wait_error == 0) {
+                    if (c->result < 0 && c->result != -ECANCELED && wait_error == 0)
                         wait_error = c->result;
-                    }
 
                     matched = 1;
 
