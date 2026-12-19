@@ -42,6 +42,9 @@ set(_astia_user_flags
         -mbig-endian
         -mno-altivec
         -mno-vsx
+        # The ppc32 kernel keeps MSR[FP] clear for user mode and saves no
+        # FPRs: every userspace payload must be soft-float.
+        -msoft-float
         # Pin the SysV ppc32 IBM double-double ABI explicitly (it is already
         # the default for powerpc-unknown-elf); the TF-mode integer
         # conversions still need the ppc32 softfp archive.
