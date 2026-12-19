@@ -18,9 +18,11 @@ long fio_test_ring_submit(astia_rings* ring, uint32_t entries);
 long fio_test_ring_destroy(astia_rings* ring);
 long fio_test_ring_yield(void);
 
-size_t __astia_fio_test_deferred_count(void);
-int    __astia_fio_test_deferred_take(astia_rings* ring, uint64_t tag, long* result);
-void   __astia_fio_test_deferred_reset(void);
+size_t   __astia_fio_test_deferred_count(void);
+int      __astia_fio_test_deferred_take(astia_rings* ring, uint64_t tag, long* result);
+void     __astia_fio_test_deferred_reset(void);
+unsigned __astia_fio_test_wait_count(void);
+void     __astia_fio_test_wait_reset(void);
 
 #define ASTIA_AIO_DEFERRED_YIELD() fio_test_ring_yield()
 
