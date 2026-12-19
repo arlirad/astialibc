@@ -1,5 +1,6 @@
-/* The ring-backed poll path: a negative descriptor must never reach the
-   kernel, must leave revents at zero, and must not consume a ring slot. */
+/* The ring-backed poll path: negative descriptors never reach the kernel and
+   never consume a ring slot; a waiter parks on the CQ notification and is
+   woken by SIGAIO's futex bump, not by the backoff timeout. */
 
 #define _POSIX_C_SOURCE 200809L
 
@@ -44,9 +45,15 @@ static struct test_kick g_kick;
 static astia_sqe        g_deferred[test_submission_cap];
 static size_t           g_deferred_count;
 static int              g_defer_kick;
+static int              g_deliver_on_submit;
 static uint32_t         g_seen_op[test_submission_cap];
 static int              g_seen_fd[test_submission_cap];
 static size_t           g_seen_count;
+
+static size_t   g_park_calls;
+static uint32_t g_park_expected;
+static int      g_park_armed;
+static int      g_park_woken;
 
 static void report_failure(const char* file_line, const char* condition) {
     const char* parts[4];
@@ -96,15 +103,22 @@ static void test_reset(void) {
 
     g_kick = (struct test_kick){.fd = -1};
 
-    g_seen_count     = 0;
-    g_deferred_count = 0;
-    g_defer_kick     = 0;
+    g_seen_count        = 0;
+    g_deferred_count    = 0;
+    g_defer_kick        = 0;
+    g_deliver_on_submit = 0;
+
+    g_park_calls    = 0;
+    g_park_expected = 0;
+    g_park_armed    = 0;
+    g_park_woken    = 0;
 
     memset(g_seen_op, 0, sizeof g_seen_op);
     memset(g_seen_fd, 0, sizeof g_seen_fd);
 
     __astia_fio_test_deferred_reset();
     __astia_fio_test_wait_reset();
+    __astia_fio_test_notify_reset();
 }
 
 long fio_test_ring_setup(uint32_t entries, astia_rings** out) {
@@ -150,8 +164,10 @@ long fio_test_ring_submit(astia_rings* ring, uint32_t entries) {
 
     size_t count = 0;
 
-    /* A deferred kick consumes its SQEs but withholds the completions until
-       the next submit, forcing the poll loop through its wait path. */
+    /* A deferred kick consumes its SQEs but withholds the completions: they
+       are delivered by the next submit when g_deliver_on_submit is set, and
+       otherwise only while the poll loop is parked, like a device
+       completion. */
     if (g_defer_kick) {
         g_defer_kick = 0;
 
@@ -167,11 +183,15 @@ long fio_test_ring_submit(astia_rings* ring, uint32_t entries) {
         return (long) count;
     }
 
-    for (size_t i = 0; i < g_deferred_count; ++i) {
-        test_post(ring, g_deferred[i].user_data, test_result(&g_deferred[i]));
-    }
+    if (g_deliver_on_submit) {
+        g_deliver_on_submit = 0;
 
-    g_deferred_count = 0;
+        for (size_t i = 0; i < g_deferred_count; ++i) {
+            test_post(ring, g_deferred[i].user_data, test_result(&g_deferred[i]));
+        }
+
+        g_deferred_count = 0;
+    }
 
     while (count < entries && head != tail) {
         const astia_sqe sqe = astia_rings_sqes(ring)[head & sq->mask];
@@ -201,6 +221,41 @@ long fio_test_ring_destroy(astia_rings* ring) {
 }
 
 long fio_test_ring_yield(void) {
+    return 0;
+}
+
+long fio_test_ring_park(uint32_t* word, uint32_t expected) {
+    const uint32_t value = __atomic_load_n(word, __ATOMIC_ACQUIRE);
+
+    ++g_park_calls;
+
+    g_park_expected = expected;
+
+    /* Arming acknowledges the drained generation; the kernel only signals a
+       newer completion once that is visible. */
+    g_park_armed = g_ring.cq.notify_ack == g_ring.cq.notify_generation;
+
+    if (value != expected)
+        return -1; /* the wakeup raced the park: the futex compare fails */
+
+    if (g_deferred_count == 0)
+        return -1; /* nothing to complete: a spurious wakeup */
+
+    /* Deliver the withheld completions while parked: the kernel posts the
+       CQEs, bumps the notification generation and raises SIGAIO, whose
+       handler wakes the futex word. */
+    for (size_t i = 0; i < g_deferred_count; ++i) {
+        test_post(&g_ring.header, g_deferred[i].user_data, test_result(&g_deferred[i]));
+    }
+
+    g_deferred_count = 0;
+
+    __atomic_add_fetch(&g_ring.cq.notify_generation, 1, __ATOMIC_ACQ_REL);
+
+    __astia_fio_test_notify();
+
+    g_park_woken = __atomic_load_n(word, __ATOMIC_ACQUIRE) != expected;
+
     return 0;
 }
 
@@ -305,14 +360,37 @@ static void test_closed_descriptor_still_reports_nval(void) {
     CHECK(g_seen_fd[0] == 7);
 }
 
-/* A poll that has to wait must park through the blocking wait hook instead
-   of retrying the kick in a tight yield loop.  The fixture withholds the
-   first kick's completions, so the only way to finish is to wait once and
-   retry. */
-static void test_poll_parks_while_waiting(void) {
+/* A completion already sitting in the CQ when the loop is about to wait is
+   reaped without parking at all. */
+static void test_poll_does_not_park_with_ready_completion(void) {
     struct pollfd fd = {0};
 
     test_reset();
+
+    g_kick.fd           = 7;
+    g_kick.result       = POLLIN;
+    g_defer_kick        = 1;
+    g_deliver_on_submit = 1;
+
+    fd.fd     = 7;
+    fd.events = POLLIN;
+
+    CHECK(__astia_fio_poll(&fd, 1, 100) == 1);
+    CHECK(fd.revents == POLLIN);
+    CHECK(g_park_calls == 0);
+    CHECK(__astia_fio_test_wait_count() == 0);
+}
+
+/* A completion arriving while the waiter is parked must wake it through the
+   CQ notification, not leave it to the 1/2/4 ms backoff timeout. */
+static void test_poll_parks_until_notification(void) {
+    struct pollfd fd = {0};
+
+    test_reset();
+
+    /* An earlier notification was signalled but never drained: parking must
+       acknowledge that generation before it can be woken for the next. */
+    g_ring.cq.notify_generation = 3;
 
     g_kick.fd     = 7;
     g_kick.result = POLLIN;
@@ -323,7 +401,12 @@ static void test_poll_parks_while_waiting(void) {
 
     CHECK(__astia_fio_poll(&fd, 1, 100) == 1);
     CHECK(fd.revents == POLLIN);
-    CHECK(__astia_fio_test_wait_count() >= 1);
+    CHECK(g_park_calls == 1);
+    CHECK(g_park_expected == 0);
+    CHECK(g_park_armed);
+    CHECK(g_park_woken);
+    CHECK(__astia_fio_test_wait_count() == 1);
+    CHECK(g_ring.cq.notify_ack == g_ring.cq.notify_generation);
 }
 
 int main(void) {
@@ -332,7 +415,8 @@ int main(void) {
     test_all_negative_probe_submits_nothing();
     test_all_negative_timeout_sleeps();
     test_closed_descriptor_still_reports_nval();
-    test_poll_parks_while_waiting();
+    test_poll_does_not_park_with_ready_completion();
+    test_poll_parks_until_notification();
 
     return fails != 0;
 }

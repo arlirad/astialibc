@@ -145,32 +145,127 @@ enum { FIO_WAIT_MIN_NS = 1000000 };
 static unsigned g_test_waits;
 #endif
 
+/* CQ notification.
+ *
+ * The kernel bumps cq->notify_generation and raises SIGAIO when it posts a
+ * completion while the current generation is unacknowledged.  SIGAIO's
+ * default disposition is ignore, so without a handler a parked waiter would
+ * only wake on its backoff timeout.  The handler below turns the signal into
+ * a futex wake on one process-wide word; every waiter samples that word
+ * after arming the notification, so a completion posted while it sleeps
+ * wakes it immediately instead of after the 1/2/4 ms backoff. */
+static uint32_t g_aio_notify_word;
+
+static void fio_aio_notify(void) {
+    __atomic_fetch_add(&g_aio_notify_word, 1, __ATOMIC_RELEASE);
+
+#ifdef ASTIA_FIO_RING_TEST
+    /* The host fixture has no futex to wake; it observes the word instead. */
+#else
+    (void) astia_futex((uint64_t*) &g_aio_notify_word, FUTEX_WAKE_PRIVATE, INT_MAX, NULL,
+                       0, NULL);
+#endif
+}
+
+#ifndef ASTIA_FIO_RING_TEST
+
+enum {
+    FIO_NOTIFY_UNKNOWN = 0,
+    FIO_NOTIFY_INSTALLING,
+    FIO_NOTIFY_OURS,
+    FIO_NOTIFY_FOREIGN,
+};
+
+static int g_aio_notify_owner;
+
+static void fio_aio_notify_handler(int signal_number) {
+    (void) signal_number;
+
+    const int saved = errno;
+
+    fio_aio_notify();
+
+    errno = saved;
+}
+
+/* Install the completion handler once per process, and only when the
+ * application has not claimed SIGAIO itself: an application handler is
+ * never replaced.  A foreign owner keeps the bounded backoff as the only
+ * wakeup, which is still correct, just not immediate. */
+static void fio_aio_notify_install(void) {
+    int expected = FIO_NOTIFY_UNKNOWN;
+
+    if (!__atomic_compare_exchange_n(&g_aio_notify_owner, &expected,
+                                     FIO_NOTIFY_INSTALLING, 0, __ATOMIC_ACQ_REL,
+                                     __ATOMIC_ACQUIRE))
+        return;
+
+    struct sigaction current;
+
+    if (sigaction(SIGAIO, NULL, &current) != 0 ||
+        (current.sa_handler != SIG_DFL && current.sa_handler != SIG_IGN)) {
+        __atomic_store_n(&g_aio_notify_owner, FIO_NOTIFY_FOREIGN, __ATOMIC_RELEASE);
+
+        return;
+    }
+
+    struct sigaction action;
+
+    memset(&action, 0, sizeof action);
+
+    action.sa_handler = fio_aio_notify_handler;
+    action.sa_flags   = SA_RESTART;
+
+    const int rc = sigaction(SIGAIO, &action, NULL);
+
+    __atomic_store_n(&g_aio_notify_owner, rc == 0 ? FIO_NOTIFY_OURS : FIO_NOTIFY_FOREIGN,
+                     __ATOMIC_RELEASE);
+}
+
+#endif
+
 /* Park between ring kicks.
  *
  * The ring is asynchronous: once the SQEs are kicked there is nothing to do
  * in userspace until a CQE appears, and several backends only look for
  * readiness while io_submit() runs.  Spinning on io_submit() + yield keeps
- * every waiter runnable and burns a full CPU each (the SSH stall).  Instead
- * park on a private futex word that never changes: the thread leaves the run
- * queue and costs nothing until the timeout expires or a delivered signal
- * interrupts it.  The timeout is the backstop that re-enters the kernel for
- * poll-driven backends, and it backs off while nothing completes, so an idle
- * waiter wakes a few hundred times a second instead of several hundred
- * thousand.  A completion or other progress resets the backoff. */
-static void fio_ring_wait(unsigned* idle) {
-#ifdef ASTIA_FIO_RING_TEST
-    (void) idle;
-    ++g_test_waits;
-    (void) FIO_RING_YIELD();
-#else
-    static _Thread_local uint32_t wait_word;
-
-    astia_timespec deadline;
-
+ * every waiter runnable and burns a full CPU each (the SSH stall).  Park on
+ * the CQ notification instead: arm it, then sleep on the futex word the
+ * SIGAIO handler bumps.  A completion wakes the waiter immediately; the
+ * timeout is only the backstop for a process that blocks SIGAIO or owns the
+ * signal with its own handler, and it backs off while nothing completes.
+ * Progress (a reaped completion) resets the backoff. */
+static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
     const unsigned shift = *idle < 2 ? *idle : 2;
 
     if (*idle < 2)
         ++*idle;
+
+#ifndef ASTIA_FIO_RING_TEST
+    fio_aio_notify_install();
+#endif
+
+    /* Arm the notification: acknowledging the generation already drained
+       lets the kernel signal the next completion.  Sample the futex word
+       before the CQ re-check, so a completion racing this park either shows
+       up in the CQ (no park) or changes the word (the futex compare fails
+       and the wait returns immediately) - the wakeup cannot be lost. */
+    astia_cq_ring* cq = astia_rings_cq(ring);
+
+    __atomic_store_n(&cq->notify_ack,
+                     __atomic_load_n(&cq->notify_generation, __ATOMIC_ACQUIRE),
+                     __ATOMIC_RELEASE);
+
+    const uint32_t expected = __atomic_load_n(&g_aio_notify_word, __ATOMIC_ACQUIRE);
+
+    if (astia_cq_ready(ring) != 0)
+        return;
+
+#ifdef ASTIA_FIO_RING_TEST
+    ++g_test_waits;
+    (void) fio_test_ring_park(&g_aio_notify_word, expected);
+#else
+    astia_timespec deadline;
 
     if (astia_clock_gettime(CLOCK_MONOTONIC, &deadline) < 0) {
         (void) FIO_RING_YIELD();
@@ -186,7 +281,8 @@ static void fio_ring_wait(unsigned* idle) {
         ++deadline.tv_sec;
     }
 
-    (void) astia_futex((uint64_t*) &wait_word, FUTEX_WAIT_PRIVATE, 0, &deadline, 0, NULL);
+    (void) astia_futex((uint64_t*) &g_aio_notify_word, FUTEX_WAIT_PRIVATE, expected,
+                       &deadline, 0, NULL);
 #endif
 }
 
@@ -1422,7 +1518,7 @@ long __astia_fio_poll(struct pollfd* fds, size_t count, int timeout_ms) {
             if (rc < 0)
                 goto cancel;
 
-            fio_ring_wait(&idle);
+            fio_ring_wait(&idle, r);
         }
     }
 
@@ -1450,7 +1546,7 @@ cancel:
             if (rc < 0)
                 goto cancel_wait;
 
-            fio_ring_wait(&idle);
+            fio_ring_wait(&idle, r);
         }
     }
 
@@ -1473,7 +1569,7 @@ cancel:
             if (rc < 0)
                 goto cancel_wait;
 
-            fio_ring_wait(&idle);
+            fio_ring_wait(&idle, r);
         }
     }
 
@@ -1560,7 +1656,7 @@ cancel_wait:
             break;
 
         (void) FIO_RING_SUBMIT(r, 0);
-        fio_ring_wait(&idle);
+        fio_ring_wait(&idle, r);
     }
 
     if (rc < 0 && ready_count == 0)
@@ -1642,6 +1738,28 @@ unsigned __astia_fio_test_wait_count(void) {
 
 void __astia_fio_test_wait_reset(void) {
     g_test_waits = 0;
+}
+
+/* What the SIGAIO handler does, without a signal: the fixture calls this
+   when it delivers a completion while a waiter is parked. */
+void __astia_fio_test_notify(void) {
+    fio_aio_notify();
+}
+
+uint32_t __astia_fio_test_notify_word(void) {
+    return __atomic_load_n(&g_aio_notify_word, __ATOMIC_ACQUIRE);
+}
+
+void __astia_fio_test_notify_reset(void) {
+    __atomic_store_n(&g_aio_notify_word, 0, __ATOMIC_RELEASE);
+}
+
+/* Fixtures that never park need not provide the park hook. */
+__attribute__((weak)) long fio_test_ring_park(uint32_t* word, uint32_t expected) {
+    (void) word;
+    (void) expected;
+
+    return 0;
 }
 
 #endif
