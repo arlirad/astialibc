@@ -217,6 +217,58 @@ out:
     return result;
 }
 
+static int poll_two_fds_only_second_is_ready(void) {
+    struct pollfd fds[2];
+    int           idle[2], ready[2];
+    int           result = -1;
+
+    if (pipe(idle) != 0 || pipe(ready) != 0)
+        return -1;
+
+    if (write(ready[1], "x", 1) != 1)
+        goto out;
+
+    fds[0] = (struct pollfd){.fd = idle[0], .events = POLLIN, .revents = 0};
+    fds[1] = (struct pollfd){.fd = ready[0], .events = POLLIN, .revents = 0};
+
+    if (poll(fds, 2, 0) == 1 && fds[0].revents == 0 &&
+        (fds[1].revents & POLLIN) != 0)
+        result = 0;
+
+out:
+    close(idle[0]);
+    close(idle[1]);
+    close(ready[0]);
+    close(ready[1]);
+    return result;
+}
+
+static int poll_two_fds_only_first_is_ready(void) {
+    struct pollfd fds[2];
+    int           first[2], idle[2];
+    int           result = -1;
+
+    if (pipe(first) != 0 || pipe(idle) != 0)
+        return -1;
+
+    if (write(first[1], "x", 1) != 1)
+        goto out;
+
+    fds[0] = (struct pollfd){.fd = first[0], .events = POLLIN, .revents = 0};
+    fds[1] = (struct pollfd){.fd = idle[0], .events = POLLIN, .revents = 0};
+
+    if (poll(fds, 2, 0) == 1 && (fds[0].revents & POLLIN) != 0 &&
+        fds[1].revents == 0)
+        result = 0;
+
+out:
+    close(first[0]);
+    close(first[1]);
+    close(idle[0]);
+    close(idle[1]);
+    return result;
+}
+
 static int hangup_and_input_count_once(void) {
     struct timeval immediate = {0, 0};
     fd_set         read_set, write_set, except_set;
@@ -760,6 +812,12 @@ int main(void) {
 
     if (zero_timeout_counts_ready_descriptors() != 0)
         return 19;
+
+    if (poll_two_fds_only_second_is_ready() != 0)
+        return 27;
+
+    if (poll_two_fds_only_first_is_ready() != 0)
+        return 28;
 
     if (hangup_and_input_count_once() != 0)
         return 20;
