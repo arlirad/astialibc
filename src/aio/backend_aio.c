@@ -1450,15 +1450,14 @@ cancel_wait:
 
                     --pending_count;
 
-                    if (c->result >= 0 && c->result != 0) {
-                        fds[i].revents = (short) c->result;
-
-                        ++ready_count;
-                    }
-                    else if (c->result < 0 && c->result != -ECANCELED &&
-                             wait_error == 0) {
+                    /*
+                     * The wait already stopped on the first readiness
+                     * completion.  A later positive poll result can race the
+                     * cancellation of the remaining POLL_ADD operations; it
+                     * belongs to the canceled wait, not to this poll call.
+                     */
+                    if (c->result < 0 && c->result != -ECANCELED && wait_error == 0)
                         wait_error = c->result;
-                    }
 
                     matched = 1;
 
