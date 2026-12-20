@@ -78,7 +78,7 @@ enum { IO_MAX_ENTRIES = 4096 };
    values are a read-only capacity contract: exceeding the ring pool returns
    -ENFILE, and exhausting one ring's parked-operation queue posts -EBUSY. */
 enum {
-    ASTIA_AIO_MAX_RING_SLOTS        = 16,
+    ASTIA_AIO_MAX_RING_SLOTS        = 64,
     ASTIA_AIO_MAX_RING_ENTRIES      = 64,
     ASTIA_AIO_MAX_PARKED_OPERATIONS = 64,
     ASTIA_AIO_MAX_OPERATION_BYTES   = 0x7ffff000,
@@ -313,6 +313,13 @@ ASTIA_STATIC_ASSERT(sizeof(astia_msghdr) == 20, "msghdr ABI");
 #endif
 ASTIA_STATIC_ASSERT(sizeof(astia_reg_buf) == 16, "reg_buf ABI");
 ASTIA_STATIC_ASSERT(sizeof(astia_rings) == 64, "rings header ABI");
+ASTIA_STATIC_ASSERT(offsetof(astia_rings, features) == 8, "rings features ABI");
+ASTIA_STATIC_ASSERT(offsetof(astia_rings, sq_entries) == 16, "rings sq_entries ABI");
+ASTIA_STATIC_ASSERT(offsetof(astia_rings, cq_entries) == 20, "rings cq_entries ABI");
+ASTIA_STATIC_ASSERT(offsetof(astia_rings, sq_off) == 24, "rings sq_off ABI");
+ASTIA_STATIC_ASSERT(offsetof(astia_rings, cq_off) == 28, "rings cq_off ABI");
+ASTIA_STATIC_ASSERT(offsetof(astia_rings, sqes_off) == 32, "rings sqes_off ABI");
+ASTIA_STATIC_ASSERT(offsetof(astia_rings, cqes_off) == 36, "rings cqes_off ABI");
 ASTIA_STATIC_ASSERT(sizeof(astia_sq_ring) == 128, "sq ring ABI");
 ASTIA_STATIC_ASSERT(sizeof(astia_cq_ring) == 128, "cq ring ABI");
 ASTIA_STATIC_ASSERT(sizeof(astia_sqe) == 48, "sqe ABI");
