@@ -603,8 +603,12 @@ static void setsockopt_int_options_round_trip(void) {
 static void setsockopt_structured_options_round_trip(void) {
     struct linger  linger;
     struct timeval timeout;
-    struct linger  set_linger  = {1, 4};
-    struct timeval set_timeout = {2, 0};
+    struct linger  set_linger = {1, 4};
+    /* Seconds beyond 32 bits: the libc converts to the kernel's int64
+     * astia_timeval, so nothing may be truncated on the way through.
+     * The kernel stores timeouts in jiffies, so keep tv_usec zero for an
+     * exact round trip. */
+    struct timeval set_timeout = {4102444800, 0};
 
     int fd = socket(AF_INET, SOCK_DGRAM, 0);
 
@@ -635,6 +639,13 @@ static void setsockopt_structured_options_round_trip(void) {
     CHECK(length == sizeof timeout);
     CHECK(timeout.tv_sec == set_timeout.tv_sec);
     CHECK(timeout.tv_usec == set_timeout.tv_usec);
+
+    /* A short caller buffer is truncated but still reports the full
+     * option length, like the raw syscall does. */
+    length = 4;
+
+    CHECK(getsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, &length) == 0);
+    CHECK(length == sizeof timeout);
 
     set_timeout.tv_sec  = 1;
     set_timeout.tv_usec = 0;

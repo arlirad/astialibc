@@ -38,6 +38,22 @@ int main(void) {
     CHECK(__astia_time_host_set_sec == 1767225600);
     CHECK(__astia_time_host_set_nsec == 999999000);
 
+    /* Seconds past the 32-bit range survive the struct and the conversion
+     * to the kernel's int64 timespec: this is the Y2038 shape. */
+    value.tv_sec  = 4102444800; /* 2100-01-01 */
+    value.tv_usec = 123456;
+
+    CHECK(settimeofday(&value, NULL) == 0);
+    CHECK(__astia_time_host_set_sec == 4102444800);
+    CHECK(__astia_time_host_set_nsec == 123456000);
+
+    value.tv_sec  = -1;
+    value.tv_usec = 0;
+
+    errno = 0;
+
+    CHECK(settimeofday(&value, NULL) == -1 && errno == EINVAL);
+
     puts("settimeofday tests ok");
 
     return fails != 0;

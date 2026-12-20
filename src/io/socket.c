@@ -1,3 +1,5 @@
+#include <astia/api/syscalls.h>
+
 #include "../internal/socket_wire.h"
 #include <netinet/in.h>
 #include <netinet/tcp.h>
@@ -69,6 +71,33 @@ int getsockopt(int fd, int level, int option, void* value, socklen_t* length) {
         return -1;
     }
 
+    /* The kernel ABI carries SO_*TIMEO as astia_timeval (two int64 fields);
+       the public struct is time_t/suseconds_t.  Convert here so the two
+       layouts cannot be confused on 32-bit targets. */
+    if (level == SOL_SOCKET && (option == SO_RCVTIMEO || option == SO_SNDTIMEO)) {
+        struct astia_timeval abi;
+        struct timeval       converted;
+        uint32_t             abi_length = sizeof abi;
+
+        size_t copied;
+
+        rc = __astia_fio_getsockopt(fd, level, option, &abi, sizeof abi, &abi_length);
+        if (rc < 0) {
+            errno = (int) -rc;
+
+            return -1;
+        }
+
+        converted = (struct timeval){(time_t) abi.tv_sec, (suseconds_t) abi.tv_usec};
+        copied    = *length < sizeof converted ? *length : sizeof converted;
+
+        memcpy(value, &converted, copied);
+
+        *length = (socklen_t) sizeof converted;
+
+        return 0;
+    }
+
     capacity = *length;
     rc       = __astia_fio_getsockopt(fd, level, option, value, capacity, &capacity);
     if (rc < 0) {
@@ -87,9 +116,6 @@ static socklen_t socket_option_size(int level, int option) {
         switch (option) {
         case SO_LINGER:
             return sizeof(struct linger);
-        case SO_RCVTIMEO:
-        case SO_SNDTIMEO:
-            return sizeof(struct timeval);
         case SO_KEEPALIVE:
         case SO_REUSEADDR:
         case SO_REUSEPORT:
@@ -124,6 +150,23 @@ int setsockopt(int fd, int level, int option, const void* value, socklen_t lengt
         errno = EFAULT;
 
         return -1;
+    }
+
+    if (level == SOL_SOCKET && (option == SO_RCVTIMEO || option == SO_SNDTIMEO)) {
+        const struct timeval* timeout = value;
+        struct astia_timeval  abi;
+
+        if (length != sizeof *timeout || timeout->tv_sec < 0 || timeout->tv_usec < 0 ||
+            timeout->tv_usec >= 1000000) {
+            errno = EINVAL;
+
+            return -1;
+        }
+
+        abi.tv_sec  = (int64_t) timeout->tv_sec;
+        abi.tv_usec = (int64_t) timeout->tv_usec;
+
+        return r(__astia_fio_setsockopt(fd, level, option, &abi, sizeof abi));
     }
 
     if (expected != 0 && length != expected) {

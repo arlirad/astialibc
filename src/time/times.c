@@ -57,11 +57,13 @@ int getrusage(int who, struct rusage* usage) {
 
     if (usage == NULL) {
         errno = EINVAL;
+
         return -1;
     }
 
     if (who != RUSAGE_SELF && who != RUSAGE_CHILDREN && who != RUSAGE_THREAD) {
         errno = EINVAL;
+
         return -1;
     }
 
@@ -74,9 +76,9 @@ int getrusage(int who, struct rusage* usage) {
     memset(usage, 0, sizeof *usage);
 
     usage->ru_utime.tv_sec  = (time_t) (utime / CLK_TCK);
-    usage->ru_utime.tv_usec = (long) ((utime % CLK_TCK) * (1000000L / CLK_TCK));
+    usage->ru_utime.tv_usec = (suseconds_t) ((utime % CLK_TCK) * (1000000L / CLK_TCK));
     usage->ru_stime.tv_sec  = (time_t) (stime / CLK_TCK);
-    usage->ru_stime.tv_usec = (long) ((stime % CLK_TCK) * (1000000L / CLK_TCK));
+    usage->ru_stime.tv_usec = (suseconds_t) ((stime % CLK_TCK) * (1000000L / CLK_TCK));
 
     return 0;
 }

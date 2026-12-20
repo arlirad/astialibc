@@ -4,6 +4,14 @@
 #include <errno.h>
 #include <stdio.h>
 
+/* tv_sec must be wide enough for time_t: on ILP32 the old `long` form was
+ * 32 bits and could not carry the Y2038-safe value gnulib's timeval
+ * replacement requires. */
+_Static_assert(sizeof(((struct timeval*) 0)->tv_sec) == sizeof(time_t),
+               "timeval.tv_sec must hold time_t");
+_Static_assert(sizeof(((struct timeval*) 0)->tv_usec) == sizeof(suseconds_t),
+               "timeval.tv_usec must hold suseconds_t");
+
 extern int __astia_time_host_clock_error;
 extern int __astia_time_host_clock_id;
 
