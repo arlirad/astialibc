@@ -145,7 +145,8 @@ add_executable(libc_posix_gaps_test stdlib/posix_gaps_test.c
 target_link_libraries(libc_posix_gaps_test PRIVATE astia_libc_host)
 add_test(NAME libc_posix_gaps_test COMMAND libc_posix_gaps_test)
 
-add_executable(libc_arc4random_test stdlib/arc4random_test.c support/random_host.c)
+add_executable(libc_arc4random_test stdlib/arc4random_test.c support/random_host.c
+  support/time_host.c support/sleep_host.c)
 target_link_libraries(libc_arc4random_test PRIVATE astia_libc)
 add_test(NAME libc_arc4random_test COMMAND libc_arc4random_test)
 
