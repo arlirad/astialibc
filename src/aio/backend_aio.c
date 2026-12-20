@@ -96,8 +96,10 @@ ASTIA_STATIC_ASSERT(sizeof(struct iovec) == sizeof(astia_iovec) &&
 #endif
 
 static _Thread_local astia_rings* g_ring;
+static _Thread_local uint64_t     g_ring_epoch;
 static _Thread_local uint64_t     g_tag;
 static _Thread_local astia_rings* g_signal_ring;
+static _Thread_local uint64_t     g_signal_ring_epoch;
 static _Thread_local uint64_t     g_signal_tag;
 static _Thread_local uint64_t     g_signal_inflight;
 static _Thread_local int          g_signal_transaction;
@@ -122,9 +124,220 @@ static struct fio_cq_state* cq_state(void) {
     return g_signal_transaction ? &g_signal_cq_state : &g_cq_state;
 }
 
+/* Ring handle ownership.
+ *
+ * A kernel ring slot is process-owned: io_setup() records the process as its
+ * owner, any thread may submit to or reap from it, and only exec/exit give it
+ * back to the kernel.  The TLS handle is therefore just one reference among
+ * several - the POSIX AIO slot table caches the ring a submission was made on
+ * so another thread can reap its completion later.
+ *
+ * Every handle is tracked here with a generation ("epoch").  A carrier that
+ * cached (ring, epoch) pins the handle for one use; a ring is destroyed only
+ * when its last user goes away.  A carrier whose epoch no longer matches -
+ * the ring was released and the address may since belong to a different ring
+ * - is rejected with -EINVAL instead of dereferencing a stale mapping (the
+ * #951 destroy-then-use).
+ *
+ * A signal handler takes the lock only when it is free: if it interrupted the
+ * holder, it proceeds with an unregistered ring instead of deadlocking.  Such
+ * a ring is never destroyed by libc; the kernel owns it. */
+enum { FIO_RING_HANDLES_MAX = 128 };
+
+struct fio_ring_handle {
+    astia_rings* ring;
+    uint64_t     epoch;
+    unsigned     users;
+};
+
+static struct fio_ring_handle g_ring_handles[FIO_RING_HANDLES_MAX];
+static uint64_t               g_ring_next_epoch = 1;
+static volatile int           g_ring_handles_lock;
+
+static void ring_handles_acquire(void) {
+    while (__atomic_exchange_n(&g_ring_handles_lock, 1, __ATOMIC_ACQUIRE) != 0) {
+        (void) ASTIA_AIO_DEFERRED_YIELD();
+    }
+}
+
+static int ring_handles_try_acquire(void) {
+    return __atomic_exchange_n(&g_ring_handles_lock, 1, __ATOMIC_ACQUIRE) == 0;
+}
+
+static void ring_handles_release(void) {
+    __atomic_store_n(&g_ring_handles_lock, 0, __ATOMIC_RELEASE);
+}
+
+static void fio_destroy_ring(astia_rings* ring) {
+    fio_cq_lock(&g_cq_state);
+    fio_cq_purge(&g_cq_state, ring);
+    fio_cq_unlock(&g_cq_state);
+
+    fio_cq_lock(&g_signal_cq_state);
+    fio_cq_purge(&g_signal_cq_state, ring);
+    fio_cq_unlock(&g_signal_cq_state);
+
+    (void) FIO_RING_DESTROY(ring);
+}
+
+/* Register a TLS handle and return the epoch carriers must present. */
+static long ring_handle_attach(astia_rings* ring, uint64_t* epoch) {
+    struct fio_ring_handle* free_handle = NULL;
+
+    long rc = 0;
+
+    *epoch = 0;
+
+    if (ring == NULL)
+        return 0;
+
+    if (__astia_signal_handler_depth != 0) {
+        if (!ring_handles_try_acquire())
+            return 0;
+    }
+    else {
+        ring_handles_acquire();
+    }
+
+    for (size_t i = 0; i < FIO_RING_HANDLES_MAX; ++i) {
+        struct fio_ring_handle* handle = &g_ring_handles[i];
+
+        if (handle->ring == ring) {
+            ++handle->users;
+
+            *epoch = handle->epoch;
+
+            goto out;
+        }
+
+        if (free_handle == NULL && handle->ring == NULL)
+            free_handle = handle;
+    }
+
+    if (free_handle == NULL) {
+        rc = -ENFILE;
+
+        goto out;
+    }
+
+    free_handle->ring  = ring;
+    free_handle->epoch = ++g_ring_next_epoch;
+    free_handle->users = 1;
+    *epoch             = free_handle->epoch;
+
+out:
+    ring_handles_release();
+
+    return rc;
+}
+
+/* Drop one TLS handle.  Returns 1 when it was the last user, so the caller
+   may destroy the ring. */
+static int ring_handle_detach(astia_rings* ring, uint64_t epoch) {
+    int last = 0;
+
+    if (ring == NULL || epoch == 0)
+        return 0;
+
+    if (__astia_signal_handler_depth != 0) {
+        if (!ring_handles_try_acquire())
+            return 0;
+    }
+    else {
+        ring_handles_acquire();
+    }
+
+    for (size_t i = 0; i < FIO_RING_HANDLES_MAX; ++i) {
+        struct fio_ring_handle* handle = &g_ring_handles[i];
+
+        if (handle->ring != ring || handle->epoch != epoch)
+            continue;
+
+        if (--handle->users == 0) {
+            handle->ring = NULL;
+            last         = 1;
+        }
+
+        break;
+    }
+
+    ring_handles_release();
+
+    return last;
+}
+
+/* The child owns none of the rings the registry inherited from the parent:
+   forget every entry without detaching, which would release the parent's
+   slots out from under it. */
+static void ring_handles_forget(void) {
+    ring_handles_acquire();
+
+    for (size_t i = 0; i < FIO_RING_HANDLES_MAX; ++i) {
+        g_ring_handles[i] = (struct fio_ring_handle){0};
+    }
+
+    ring_handles_release();
+}
+
+/* Pin a cached (ring, epoch) for one use.  A released handle is -EINVAL:
+   the caller must complete its operation without touching the ring. */
+long __astia_fio_ring_pin(void* ring, uint64_t epoch) {
+    long rc = -EINVAL;
+
+    if (ring == NULL || epoch == 0)
+        return -EINVAL;
+
+    ring_handles_acquire();
+
+    for (size_t i = 0; i < FIO_RING_HANDLES_MAX; ++i) {
+        struct fio_ring_handle* handle = &g_ring_handles[i];
+
+        if (handle->ring == (astia_rings*) ring && handle->epoch == epoch) {
+            ++handle->users;
+
+            rc = 0;
+
+            break;
+        }
+    }
+
+    ring_handles_release();
+
+    return rc;
+}
+
+void __astia_fio_ring_unpin(void* ring) {
+    int last = 0;
+
+    if (ring == NULL)
+        return;
+
+    ring_handles_acquire();
+
+    for (size_t i = 0; i < FIO_RING_HANDLES_MAX; ++i) {
+        struct fio_ring_handle* handle = &g_ring_handles[i];
+
+        if (handle->ring != (astia_rings*) ring)
+            continue;
+
+        if (--handle->users == 0) {
+            handle->ring = NULL;
+            last         = 1;
+        }
+
+        break;
+    }
+
+    ring_handles_release();
+
+    if (last)
+        fio_destroy_ring((astia_rings*) ring);
+}
+
 static long ring_ensure(void) {
     if (g_ring == NULL) {
-        astia_rings* r = NULL;
+        astia_rings* r     = NULL;
+        uint64_t     epoch = 0;
 
         long rc = FIO_RING_SETUP(RING_ENTRIES, &r);
         if (rc < 0)
@@ -133,7 +346,12 @@ static long ring_ensure(void) {
         if (r == NULL)
             return -EIO;
 
-        g_ring = r;
+        rc = ring_handle_attach(r, &epoch);
+        if (rc < 0)
+            return rc;
+
+        g_ring       = r;
+        g_ring_epoch = epoch;
     }
 
     return 0;
@@ -448,18 +666,22 @@ static long transact(uint32_t op, int32_t fd, uint64_t off, const void* addr,
 
     if (__astia_signal_handler_depth != 0 && !g_signal_transaction) {
         astia_rings* saved_ring     = g_ring;
+        uint64_t     saved_epoch    = g_ring_epoch;
         uint64_t     saved_tag      = g_tag;
         uint64_t     saved_inflight = g_inflight;
 
         g_signal_transaction = 1;
         g_ring               = g_signal_ring;
+        g_ring_epoch         = g_signal_ring_epoch;
         g_tag                = g_signal_tag;
         g_inflight           = g_signal_inflight;
         rc                   = transact(op, fd, off, addr, len, op_flags, aux);
         g_signal_ring        = g_ring;
+        g_signal_ring_epoch  = g_ring_epoch;
         g_signal_tag         = g_tag;
         g_signal_inflight    = g_inflight;
         g_ring               = saved_ring;
+        g_ring_epoch         = saved_epoch;
         g_tag                = saved_tag;
         g_inflight           = saved_inflight;
         g_signal_transaction = 0;
@@ -663,6 +885,10 @@ long __astia_fio_aio_context(void** ring) {
     return 0;
 }
 
+uint64_t __astia_fio_aio_epoch(void) {
+    return g_ring_epoch;
+}
+
 long __astia_fio_aio_result(void* ring, uint64_t tag, long* result) {
     struct fio_cq_state* state = &g_cq_state;
     astia_rings*         r     = ring != NULL ? ring : g_ring;
@@ -718,45 +944,67 @@ long __astia_fio_aio_result(void* ring, uint64_t tag, long* result) {
     return rc < 0 ? rc : 0;
 }
 
-/* Destroy one lazily acquired ring and forget its handle.  Every acquired
-   ring slot is process-owned and must be balanced with an explicit destroy:
-   dropping the handle alone leaves the kernel slot and its mapping behind. */
-static void fio_release_ring(astia_rings** ring) {
-    if (*ring != NULL)
-        (void) FIO_RING_DESTROY(*ring);
+/* Release one lazily acquired ring handle, and destroy the ring only when
+   this was its last user.
 
-    *ring = NULL;
+   A ring slot is process-owned, not thread-owned: the POSIX AIO slot table
+   keeps the ring a submission was made on, and any thread may reap through
+   it later.  Destroying the mapping under such a user is exactly the
+   destroy-then-use fault: the next cq_off read takes a TLB load on the
+   unmapped header.  The kernel already releases every process-owned slot in
+   io_exec_process()/io_exit_process(), so a handle that still has users is
+   left to that teardown instead.  Returns 1 when the ring was destroyed. */
+static int fio_release_ring(astia_rings** ring, uint64_t* epoch) {
+    astia_rings* r = *ring;
+    uint64_t     e = *epoch;
+
+    if (r == NULL)
+        return 0;
+
+    /* Forget the handle before the destroy: a signal arriving between the
+       two must acquire a fresh ring, never re-enter this one. */
+    *ring  = NULL;
+    *epoch = 0;
+
+    __astia_aio_forget_ring(r);
+
+    if (!ring_handle_detach(r, e))
+        return 0;
+
+    fio_destroy_ring(r);
+
+    return 1;
 }
 
-/* Tear down every ring this thread may hold — the normal ring and the
-   separate signal-handler transaction ring — exactly once.  The two can
-   never be the same slot, but guard the aliasing case so a future change
-   cannot double-destroy. */
+/* Release this thread's ring handles.  The normal ring and the separate
+   signal-handler transaction ring may alias; detaching both handles balances
+   the two attach calls and destroys the slot once. */
 static void fio_release_rings(void) {
-    if (g_signal_ring == g_ring)
-        g_signal_ring = NULL;
+    const int normal = fio_release_ring(&g_ring, &g_ring_epoch);
+    const int signal = fio_release_ring(&g_signal_ring, &g_signal_ring_epoch);
 
-    fio_release_ring(&g_ring);
-    fio_release_ring(&g_signal_ring);
+    if (normal) {
+        g_inflight = 0;
+        g_tag      = 0;
+    }
 
-    g_inflight           = 0;
-    g_tag                = 0;
-    g_signal_tag         = 0;
-    g_signal_inflight    = 0;
-    g_signal_transaction = 0;
+    if (signal) {
+        g_signal_tag         = 0;
+        g_signal_inflight    = 0;
+        g_signal_transaction = 0;
 
-    fio_cq_reset(&g_signal_cq_state);
+        fio_cq_reset(&g_signal_cq_state);
+    }
 }
 
 void __astia_fio_prepare_exec(void) {
-    /* Exec replaces the image and the process keeps its identity.  Drop both
-       handles before the kernel builds the new address space; the new image
-       starts with clean counters and acquires its own ring lazily.  Exec is
-       single-threaded by kernel contract, so the process-wide deferred table
-       can be reset here too. */
+    /* Exec replaces the image and the process keeps its identity.  Release
+       the handles nothing else holds; a ring still pinned by a cached AIO
+       slot stays mapped because exec may fail, and on success the kernel's
+       io_exec_process() releases every slot anyway.  The shared deferred
+       table is purged per released ring, never reset wholesale - other
+       threads' completions may still live in it. */
     fio_release_rings();
-
-    fio_cq_reset(&g_cq_state);
 }
 
 void __astia_fio_prepare_fork(void) {
@@ -765,12 +1013,11 @@ void __astia_fio_prepare_fork(void) {
     if (g_ring_waiting != 0)
         return;
 
-    /* The ring mapping and its kernel slot are process-owned.  Do not carry
-       either side of that ownership across fork: both continuations lazily
-       acquire a private ring before their next file operation.  The global
-       deferred table belongs to the forking process and is left for
-       __astia_fio_after_fork() to reset in the child. */
-    fio_release_rings();
+    /* Fork keeps the ring with the parent: nothing is destroyed here.  The
+       child drops the inherited handles in __astia_fio_after_fork(), and
+       the parent's slots stay owned by the parent until its exec or exit.
+       Releasing in the parent would unmap the very ring its other threads
+       still reference. */
 }
 
 long __astia_fio_open(const char* path, int flags, int mode) {
@@ -1768,11 +2015,17 @@ long __astia_fio_eventfd(unsigned int initial_value, int flags) {
 void __astia_fio_after_fork(void) {
     /* The ring's user alias belongs to the parent address space.  The child
        inherits libc data through CoW, so it must acquire its own ring before
-       issuing any I/O. */
+       issuing any I/O.  Drop the handles without detaching them and forget
+       the inherited registry: the child owns no ring, and detaching would
+       release the parent's rings out from under it. */
+    ring_handles_forget();
+
     g_ring               = NULL;
+    g_ring_epoch         = 0;
     g_inflight           = 0;
     g_tag                = 0;
     g_signal_ring        = NULL;
+    g_signal_ring_epoch  = 0;
     g_signal_tag         = 0;
     g_signal_inflight    = 0;
     g_signal_transaction = 0;
