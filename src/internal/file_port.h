@@ -57,14 +57,21 @@ enum { /* open flags — the subset every port can speak */
 
 #pragma GCC visibility push(default)
 long                   __astia_fio_open(const char* path, int flags, int mode);
-long __astia_fio_openat(int dirfd, const char* path, int flags, int mode);
-long __astia_fio_read(int fd, uint64_t off, void* buf, size_t n);
-long __astia_fio_aio_submit(int fd, uint64_t off, void* buf, size_t n, int write,
-                            uint64_t* tag);
-long __astia_fio_aio_fsync(int fd, uint64_t* tag);
-long __astia_fio_aio_context(void** ring);
-long __astia_fio_aio_result(void* ring, uint64_t tag, long* result);
-void __astia_aio_after_fork(void);
+long     __astia_fio_openat(int dirfd, const char* path, int flags, int mode);
+long     __astia_fio_read(int fd, uint64_t off, void* buf, size_t n);
+long     __astia_fio_aio_submit(int fd, uint64_t off, void* buf, size_t n, int write,
+                                uint64_t* tag);
+long     __astia_fio_aio_fsync(int fd, uint64_t* tag);
+long     __astia_fio_aio_context(void** ring);
+uint64_t __astia_fio_aio_epoch(void);
+long     __astia_fio_aio_result(void* ring, uint64_t tag, long* result);
+long     __astia_fio_ring_pin(void* ring, uint64_t epoch);
+void     __astia_fio_ring_unpin(void* ring);
+void     __astia_aio_after_fork(void);
+
+/* Drop every process-wide AIO carrier that names `ring` (completed with
+   EINVAL) before the ring is destroyed. */
+void __astia_aio_forget_ring(const void* ring);
 
 struct astia_fio_batch_read {
     int      fd;

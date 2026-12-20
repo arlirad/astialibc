@@ -14,6 +14,7 @@ struct aio_slot {
     struct aiocb* cb;
     uint64_t      tag;
     void*         ring;
+    uint64_t      ring_epoch;
     long          result;
     int           complete;
     int           returned;
@@ -92,8 +93,10 @@ static int aio_update(struct aio_slot* slot) {
     long result;
 
     void*    ring;
+    uint64_t epoch;
     uint64_t tag;
 
+    int  pinned = 0;
     long rc;
 
     aio_lock();
@@ -110,15 +113,37 @@ static int aio_update(struct aio_slot* slot) {
         return 0;
     }
 
+    tag   = slot->tag;
+    ring  = slot->ring;
+    epoch = slot->ring_epoch;
+
+    if (ring != NULL) {
+        /* Pin the cached ring for this use.  A released handle is -EINVAL:
+           never touch the mapping, complete the slot instead. */
+        if (__astia_fio_ring_pin(ring, epoch) < 0) {
+            slot->ring       = NULL;
+            slot->ring_epoch = 0;
+            slot->result     = -EINVAL;
+            slot->complete   = 1;
+
+            aio_unlock();
+
+            return 1;
+        }
+
+        pinned = 1;
+    }
+
     slot->polling = 1;
-    tag           = slot->tag;
-    ring          = slot->ring;
 
     aio_unlock();
 
     rc = __astia_fio_aio_result(ring, tag, &result);
 
     aio_lock();
+
+    if (pinned)
+        __astia_fio_ring_unpin(ring);
 
     if (rc == -EAGAIN) {
         slot->polling = 0;
@@ -209,16 +234,17 @@ static struct aio_slot* aio_begin(const struct aiocb* cb) {
     return slot;
 }
 
-static void aio_commit(struct aio_slot* slot, uint64_t tag, void* ring) {
+static void aio_commit(struct aio_slot* slot, uint64_t tag, void* ring, uint64_t epoch) {
     aio_lock();
 
-    slot->tag      = tag;
-    slot->ring     = ring;
-    slot->result   = 0;
-    slot->complete = 0;
-    slot->returned = 0;
-    slot->reserved = 0;
-    slot->polling  = 0;
+    slot->tag        = tag;
+    slot->ring       = ring;
+    slot->ring_epoch = epoch;
+    slot->result     = 0;
+    slot->complete   = 0;
+    slot->returned   = 0;
+    slot->reserved   = 0;
+    slot->polling    = 0;
 
     --slot->users;
 
@@ -233,8 +259,9 @@ static void aio_abort(struct aio_slot* slot) {
 
 static int aio_submit(struct aiocb* cb, int write) {
     struct aio_slot* slot;
-    void*            ring = NULL;
-    uint64_t         tag  = 0;
+    void*            ring  = NULL;
+    uint64_t         epoch = 0;
+    uint64_t         tag   = 0;
 
     long rc;
 
@@ -262,7 +289,9 @@ static int aio_submit(struct aiocb* cb, int write) {
     if (__astia_fio_aio_context(&ring) < 0)
         ring = NULL;
 
-    aio_commit(slot, tag, ring);
+    epoch = ring != NULL ? __astia_fio_aio_epoch() : 0;
+
+    aio_commit(slot, tag, ring, epoch);
 
     return 0;
 }
@@ -277,8 +306,9 @@ int aio_write(struct aiocb* aiocbp) {
 
 int aio_fsync(int op, struct aiocb* aiocbp) {
     struct aio_slot* slot;
-    void*            ring = NULL;
-    uint64_t         tag  = 0;
+    void*            ring  = NULL;
+    uint64_t         epoch = 0;
+    uint64_t         tag   = 0;
 
     long rc;
 
@@ -307,7 +337,9 @@ int aio_fsync(int op, struct aiocb* aiocbp) {
     if (__astia_fio_aio_context(&ring) < 0)
         ring = NULL;
 
-    aio_commit(slot, tag, ring);
+    epoch = ring != NULL ? __astia_fio_aio_epoch() : 0;
+
+    aio_commit(slot, tag, ring, epoch);
 
     return 0;
 }
@@ -674,6 +706,23 @@ long __attribute__((weak)) __astia_fio_aio_context(void** ring) {
     return 0;
 }
 
+uint64_t __attribute__((weak)) __astia_fio_aio_epoch(void) {
+    return 0;
+}
+
+/* Backends that do not track ring handles (the host seams) have nothing to
+   pin: their rings are test fixtures that live for the process. */
+long __attribute__((weak)) __astia_fio_ring_pin(void* ring, uint64_t epoch) {
+    (void) ring;
+    (void) epoch;
+
+    return 0;
+}
+
+void __attribute__((weak)) __astia_fio_ring_unpin(void* ring) {
+    (void) ring;
+}
+
 long __attribute__((weak)) __astia_fio_aio_result(void* ring, uint64_t tag,
                                                   long* result) {
     size_t i;
@@ -713,4 +762,33 @@ void __astia_aio_after_fork(void) {
     }
 
     g_aio_host_tag = 0;
+}
+
+/* Drop every process-wide carrier that names `ring`.  Called when the ring's
+   last TLS handle is released: a cached slot must never be left pointing at
+   a mapping that is about to be destroyed (#951).  An operation that is
+   still outstanding is completed with EINVAL - the pinned contract of the
+   stale-ring test - instead of dereferencing the dead ring. */
+void __astia_aio_forget_ring(const void* ring) {
+    size_t i;
+
+    if (ring == NULL)
+        return;
+
+    aio_lock();
+
+    for (i = 0; i < aio_slots_max; ++i) {
+        if (g_aio_slots[i].ring != ring)
+            continue;
+
+        g_aio_slots[i].ring       = NULL;
+        g_aio_slots[i].ring_epoch = 0;
+
+        if (!g_aio_slots[i].complete) {
+            g_aio_slots[i].result   = -EINVAL;
+            g_aio_slots[i].complete = 1;
+        }
+    }
+
+    aio_unlock();
 }
