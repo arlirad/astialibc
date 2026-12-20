@@ -250,8 +250,12 @@ static void fio_aio_notify_install(void) {
  * timeout is only the backstop for a process that blocks SIGAIO or owns the
  * signal with its own handler, and it backs off while nothing completes.
  * Progress (a reaped completion) resets the backoff. */
+static _Thread_local int g_ring_waiting; /* ASTIA-DEBUG: inside a ring wait */
+
 static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
     const unsigned shift = *idle < 2 ? *idle : 2;
+
+    ++g_ring_waiting;
 
     if (*idle < 2)
         ++*idle;
@@ -337,6 +341,8 @@ static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
     (void) astia_futex((uint64_t*) &g_aio_notify_word, FUTEX_WAIT_PRIVATE, expected,
                        &deadline, 0, NULL);
 #endif
+
+    --g_ring_waiting;
 }
 
 /* Settle an operation with an unknown fate: reap its completion, kicking
@@ -729,6 +735,11 @@ void __astia_fio_prepare_exec(void) {
 }
 
 void __astia_fio_prepare_fork(void) {
+    /* Never release the ring under an in-progress wait in this thread: the
+       wait holds a local ring pointer (#951). */
+    if (g_ring_waiting != 0)
+        return;
+
     /* The ring mapping and its kernel slot are process-owned.  Do not carry
        either side of that ownership across fork: both continuations lazily
        acquire a private ring before their next file operation.  The global
