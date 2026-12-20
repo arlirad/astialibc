@@ -104,7 +104,8 @@ static _Thread_local astia_rings* g_signal_ring;
 static _Thread_local uint64_t     g_signal_tag;
 static _Thread_local uint64_t     g_signal_inflight;
 static _Thread_local int          g_signal_transaction;
-static _Thread_local uint64_t     g_inflight; /* 0: none.  Tag of an operation
+static _Thread_local uint64_t     g_inflight;
+static _Thread_local int          g_transact_active; /* ASTIA-DEBUG */ /* 0: none.  Tag of an operation
                                    submitted but not yet settled: either its
                                    kick failed after publish, or it finished
                                    while the deferred table was full.  Its
@@ -490,6 +491,7 @@ static long transact(uint32_t op, int32_t fd, uint64_t off, const void* addr,
 
     astia_sq_publish(r, 1);
 
+    g_transact_active = 1; /* ASTIA-DEBUG */
     rc = FIO_RING_SUBMIT(r, 1);
     if (rc < 0) {
         /* The kick failed after publish: the SQE may or may not be in
@@ -711,6 +713,8 @@ static void fio_release_ring(astia_rings** ring) {
    never be the same slot, but guard the aliasing case so a future change
    cannot double-destroy. */
 static void fio_release_rings(void) {
+    dprintf(2, "aux: RING-RELEASE-ENTRY active=%d inflight=%llu pid=%d\n",
+        g_transact_active, (unsigned long long) g_inflight, (int) getpid());
     if (g_signal_ring == g_ring)
         g_signal_ring = NULL;
 
