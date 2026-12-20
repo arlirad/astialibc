@@ -217,6 +217,13 @@ int fork(void) {
     __astia_atfork_prepare(&atfork_context);
     __astia_malloc_fork_prepare();
 
+    /* The ring mapping and its kernel slot are process-owned: if the child
+       inherits them, its exec/exit teardown destroys the slot under the
+       parent (#951).  Release before the fork; both sides lazily re-acquire
+       their own ring.  A fork from a signal handler keeps the ring (see
+       __astia_fio_prepare_fork). */
+    __astia_fio_prepare_fork();
+
     int result = process_result(__astia_process_fork());
     if (result == 0) {
         __astia_malloc_fork_child();
@@ -224,8 +231,6 @@ int fork(void) {
         __astia_atfork_child(&atfork_context);
     }
     else if (result > 0) {
-        /* The parent keeps its process-owned ring; only the child must reset
-           its inherited alias before issuing I/O. */
         __astia_malloc_fork_parent();
         __astia_atfork_parent(&atfork_context);
     }
