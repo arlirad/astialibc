@@ -16,6 +16,9 @@ _Static_assert(IOV_MAX == ASTIA_IOV_MAX, "IOV_MAX must mirror the kernel ABI cap
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
+/* ASTIA-DEBUG: ring lifetime tracing */
+#include <stdio.h>
+#include <unistd.h>
 
 /*
  * astia libc — the file port over the async I/O ring.
@@ -134,6 +137,7 @@ static long ring_ensure(void) {
             return -EIO;
 
         g_ring = r;
+        dprintf(2, "aux: RING-ACQ %p pid=%d\n", (void*) r, (int) getpid());
     }
 
     return 0;
@@ -349,6 +353,7 @@ static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
  * gate instead of compounding the unknown state. */
 static long settle(void) {
     struct fio_cq_state* state = cq_state();
+    dprintf(2, "aux: RING-WAIT %p pid=%d\n", (void*) g_ring, (int) getpid());
 
     long result;
 
@@ -458,6 +463,7 @@ static long transact(uint32_t op, int32_t fd, uint64_t off, const void* addr,
         return -EAGAIN;
 
     r   = g_ring;
+    dprintf(2, "aux: RING-USE %p pid=%d\n", (void*) r, (int) getpid());
     tag = ++g_tag;
 
     s = astia_sqe_slot(r);
@@ -691,10 +697,13 @@ long __astia_fio_aio_result(void* ring, uint64_t tag, long* result) {
    ring slot is process-owned and must be balanced with an explicit destroy:
    dropping the handle alone leaves the kernel slot and its mapping behind. */
 static void fio_release_ring(astia_rings** ring) {
-    if (*ring != NULL)
+    if (*ring != NULL) {
+        dprintf(2, "aux: RING-REL %p pid=%d\n", (void*) *ring, (int) getpid());
         (void) FIO_RING_DESTROY(*ring);
+    }
 
     *ring = NULL;
+    dprintf(2, "aux: RING-NULL pid=%d\n", (int) getpid());
 }
 
 /* Tear down every ring this thread may hold — the normal ring and the
