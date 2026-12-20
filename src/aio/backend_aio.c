@@ -250,12 +250,39 @@ static void fio_aio_notify_install(void) {
  * timeout is only the backstop for a process that blocks SIGAIO or owns the
  * signal with its own handler, and it backs off while nothing completes.
  * Progress (a reaped completion) resets the backoff. */
-static _Thread_local int g_ring_waiting; /* ASTIA-DEBUG: inside a ring wait */
+
+/* Per-thread nesting depth of fio_ring_wait().
+ *
+ * A ring wait keeps a local ring pointer on its stack.  fork() calls
+ * __astia_fio_prepare_fork(), which must not release that ring while the wait
+ * is still using it (#951), so it skips the release while this depth is
+ * non-zero.  The depth is bracketed by fio_ring_wait_enter() and the cleanup
+ * guard in fio_ring_wait(): every return path, including the early ones, has
+ * to drop it again or this thread would never release its ring. */
+static _Thread_local int g_ring_waiting;
+
+/* RAII bracket for the wait depth.  fio_ring_wait() returns early from
+ * several places, so the decrement lives in a cleanup handler instead of at
+ * the bottom of the function. */
+typedef struct {
+    int* depth;
+} fio_ring_wait_guard;
+
+static void fio_ring_wait_leave(fio_ring_wait_guard* guard) {
+    --*guard->depth;
+}
+
+static fio_ring_wait_guard fio_ring_wait_enter(void) {
+    ++g_ring_waiting;
+
+    return (fio_ring_wait_guard){.depth = &g_ring_waiting};
+}
 
 static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
-    const unsigned shift = *idle < 2 ? *idle : 2;
+    fio_ring_wait_guard wait __attribute__((cleanup(fio_ring_wait_leave))) =
+        fio_ring_wait_enter();
 
-    ++g_ring_waiting;
+    const unsigned shift = *idle < 2 ? *idle : 2;
 
     if (*idle < 2)
         ++*idle;
@@ -341,8 +368,6 @@ static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
     (void) astia_futex((uint64_t*) &g_aio_notify_word, FUTEX_WAIT_PRIVATE, expected,
                        &deadline, 0, NULL);
 #endif
-
-    --g_ring_waiting;
 }
 
 /* Settle an operation with an unknown fate: reap its completion, kicking
