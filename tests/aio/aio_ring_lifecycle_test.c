@@ -9,6 +9,7 @@
 #include <sys/syscall.h>
 #include <sys/types.h>
 
+#include <aio.h>
 #include <errno.h>
 #include <pthread.h>
 #include <stddef.h>
@@ -119,6 +120,11 @@ long fio_test_ring_destroy(astia_rings* ring) {
 
             --g_pool->live;
             ++g_pool->destroys;
+
+            /* Model the kernel unmapping the ring: the header is dead, and a
+               stale reader must not find a completion through it.  Reuse
+               re-initialises the slot in fio_test_ring_setup(). */
+            memset(&slot->ring, 0, sizeof slot->ring);
 
             return 0;
         }
@@ -231,11 +237,58 @@ static void test_fork_child_resets_without_touching_parent(void) {
     CHECK(g_pool->invalid_destroys == 0);
 }
 
+/* The AIO slot table is process-wide: aio_read() caches the submitting
+   thread's ring handle there.  When that ring is released (exec prep) the
+   cached handle must be invalidated - a later aio_error() must complete with
+   EINVAL instead of reading cq_off from the destroyed mapping (#951).  The
+   probe runs in a child so a stale dereference is observable without
+   corrupting the shared test state. */
+static void test_aio_slot_does_not_deref_released_ring(void) {
+    struct aiocb cb = {0};
+
+    char byte = 'x';
+
+    reset_state();
+
+    g_result = 1;
+
+    cb.aio_fildes = 1;
+    cb.aio_buf    = &byte;
+    cb.aio_nbytes = 1;
+
+    CHECK(aio_read(&cb) == 0);
+    CHECK(g_pool->live == 1);
+
+    __astia_fio_prepare_exec();
+
+    /* The only handle is gone; the slot cached it, but must no longer name
+       it.  A stale read of the poisoned header yields EINPROGRESS instead of
+       the pinned EINVAL. */
+    CHECK(g_pool->live == 0);
+    CHECK(g_pool->destroys == 1);
+
+    pid_t pid = (pid_t) syscall(SYS_fork);
+
+    CHECK(pid >= 0);
+
+    if (pid == 0)
+        syscall(SYS_exit, aio_error(&cb) == EINVAL ? 0 : 1);
+
+    int status = 0;
+
+    CHECK(syscall(SYS_wait4, (long) pid, &status, (long) 0, (long) 0) == pid);
+    CHECK(status == 0);
+
+    /* Free the invalidated slot for the following tests. */
+    (void) aio_return(&cb);
+}
+
 /* The child must not wait on a tag the parent left pending: the deferred CQ
    table is process state inherited through CoW, and __astia_fio_after_fork()
    resets it before the child acquires its own ring. */
 static void test_fork_child_drops_parent_deferred_tags(void) {
-    astia_rings* ring = NULL;
+    astia_rings* ring  = NULL;
+    uint64_t     epoch = 0;
 
     long result = 0;
 
@@ -244,6 +297,10 @@ static void test_fork_child_drops_parent_deferred_tags(void) {
     CHECK(test_read() == 0);
     CHECK(__astia_fio_aio_context((void**) &ring) == 0);
     CHECK(ring != NULL);
+
+    epoch = __astia_fio_aio_epoch();
+
+    CHECK(epoch != 0);
 
     CHECK(__astia_fio_test_deferred_put(ring, 0x7d, 1) == 1);
     CHECK(__astia_fio_test_deferred_count() == 1);
@@ -272,51 +329,44 @@ static void test_repeated_exec_cycles_stay_bounded(void) {
     CHECK(g_pool->invalid_destroys == 0);
 }
 
-struct child_context {
-    int live_at_start;
-};
-
-static void* fork_child(void* argument) {
-    struct child_context* context = argument;
-
-    __astia_fio_after_fork();
-
-    if (g_pool->live != context->live_at_start)
-        return (void*) (uintptr_t) 1;
-
-    if (test_read() != 0)
-        return (void*) (uintptr_t) 2;
-
-    __astia_fio_prepare_exec();
-
-    if (g_pool->live != context->live_at_start)
-        return (void*) (uintptr_t) 3;
-
-    return NULL;
-}
-
 static void test_repeated_fork_exec_cycles_stay_bounded(void) {
     reset_state();
 
     CHECK(test_read() == 0);
     CHECK(test_signal_read() == 0);
 
-    struct child_context context = {.live_at_start = g_pool->live};
+    const int live_at_start = g_pool->live;
 
-    CHECK(context.live_at_start == 2);
+    CHECK(live_at_start == 2);
 
     for (int i = 0; i < fork_cycles; ++i) {
-        pthread_t thread;
-        void*     result = NULL;
+        pid_t pid = (pid_t) syscall(SYS_fork);
 
-        CHECK(pthread_create(&thread, NULL, fork_child, &context) == 0);
-        CHECK(pthread_join(thread, &result) == 0);
-        CHECK(result == NULL);
-        CHECK(g_pool->live == context.live_at_start);
+        CHECK(pid >= 0);
+
+        if (pid == 0) {
+            /* Child: detach the inherited handles, use a ring of its own,
+               then release it again.  The parent's rings must stay live. */
+            __astia_fio_after_fork();
+
+            int ok = g_pool->live == live_at_start && test_read() == 0;
+
+            __astia_fio_prepare_exec();
+
+            ok = ok && g_pool->live == live_at_start;
+
+            syscall(SYS_exit, ok ? (long) 0 : (long) 1);
+        }
+
+        int status = 0;
+
+        CHECK(syscall(SYS_wait4, (long) pid, &status, (long) 0, (long) 0) == pid);
+        CHECK(status == 0);
+        CHECK(g_pool->live == live_at_start);
         CHECK(g_pool->invalid_destroys == 0);
     }
 
-    CHECK(g_pool->max_live <= context.live_at_start + 1);
+    CHECK(g_pool->max_live <= live_at_start + 1);
 }
 
 /* _Exit does not tear the ring down in libc: the kernel's io_exit_process()
@@ -364,6 +414,7 @@ int main(void) {
     test_exec_tears_down_both_rings();
     test_fork_child_resets_without_touching_parent();
     test_fork_child_drops_parent_deferred_tags();
+    test_aio_slot_does_not_deref_released_ring();
     test_repeated_exec_cycles_stay_bounded();
     test_repeated_fork_exec_cycles_stay_bounded();
     test_exit_release_is_kernel_owned();

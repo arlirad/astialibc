@@ -73,3 +73,19 @@ static inline void fio_cq_reset(struct fio_cq_state* state) {
     state->count = 0;
     state->lock  = 0;
 }
+
+/* Drop every deferred completion that belongs to `ring`.  Called when the
+   last handle to a ring goes away: an entry keyed by a dead ring pointer
+   could otherwise match a future ring that reuses the address. */
+static inline void fio_cq_purge(struct fio_cq_state* state, const void* ring) {
+    size_t kept = 0;
+
+    for (size_t i = 0; i < state->count; ++i) {
+        if (state->entries[i].ring == ring)
+            continue;
+
+        state->entries[kept++] = state->entries[i];
+    }
+
+    state->count = kept;
+}
