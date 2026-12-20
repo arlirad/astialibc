@@ -21,6 +21,7 @@ long fio_test_ring_park(uint32_t* word, uint32_t expected);
 
 size_t   __astia_fio_test_deferred_count(void);
 int      __astia_fio_test_deferred_take(astia_rings* ring, uint64_t tag, long* result);
+int      __astia_fio_test_deferred_put(astia_rings* ring, uint64_t tag, long result);
 void     __astia_fio_test_deferred_reset(void);
 unsigned __astia_fio_test_wait_count(void);
 void     __astia_fio_test_wait_reset(void);

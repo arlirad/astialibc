@@ -202,8 +202,23 @@ static void fio_aio_notify_install(void) {
 
     struct sigaction current;
 
-    if (sigaction(SIGAIO, NULL, &current) != 0 ||
-        (current.sa_handler != SIG_DFL && current.sa_handler != SIG_IGN)) {
+    if (sigaction(SIGAIO, NULL, &current) != 0) {
+        __atomic_store_n(&g_aio_notify_owner, FIO_NOTIFY_FOREIGN, __ATOMIC_RELEASE);
+
+        return;
+    }
+
+    /* A forked child inherits both the handler and the owner word.  The
+       owner word may have been re-resolved since (or lost an in-flight
+       install to fork), so recognise our own inherited handler instead of
+       classifying it as foreign. */
+    if (current.sa_handler == fio_aio_notify_handler) {
+        __atomic_store_n(&g_aio_notify_owner, FIO_NOTIFY_OURS, __ATOMIC_RELEASE);
+
+        return;
+    }
+
+    if (current.sa_handler != SIG_DFL && current.sa_handler != SIG_IGN) {
         __atomic_store_n(&g_aio_notify_owner, FIO_NOTIFY_FOREIGN, __ATOMIC_RELEASE);
 
         return;
@@ -262,9 +277,47 @@ static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
         return;
 
 #ifdef ASTIA_FIO_RING_TEST
+    (void) shift;
+
     ++g_test_waits;
     (void) fio_test_ring_park(&g_aio_notify_word, expected);
 #else
+    /* SIGAIO is the only wakeup the kernel can deliver to a blocked AIO
+       waiter: the completion path wakes signal waits, but it does not
+       interrupt an arbitrary futex wait, so a futex park would depend on
+       its timeout alone - and a timeout that never expires (the kernel
+       can stop running ticks) leaves the waiter asleep with its CQE
+       already posted.  When we own SIGAIO, wait for it with
+       sigtimedwait: block it for the duration so this wait owns the
+       signal, and replay the handler's work (word bump + futex wake) when
+       it fires, so waiters sharing the word wake too.  A foreign SIGAIO
+       owner keeps the futex park, which is still correct, just not
+       immediate. */
+    if (__atomic_load_n(&g_aio_notify_owner, __ATOMIC_ACQUIRE) == FIO_NOTIFY_OURS) {
+        astia_timespec timeout;
+
+        sigset_t set;
+        sigset_t saved;
+
+        timeout.tv_sec  = 0;
+        timeout.tv_nsec = (int64_t) (FIO_WAIT_MIN_NS << shift);
+
+        sigemptyset(&set);
+        sigaddset(&set, SIGAIO);
+
+        if (sigprocmask(SIG_BLOCK, &set, &saved) == 0) {
+            const long waited =
+                astia_sigtimedwait((const uint32_t*) &set, NULL, &timeout);
+
+            (void) sigprocmask(SIG_SETMASK, &saved, NULL);
+
+            if (waited == SIGAIO)
+                fio_aio_notify();
+
+            return;
+        }
+    }
+
     astia_timespec deadline;
 
     if (astia_clock_gettime(CLOCK_MONOTONIC, &deadline) < 0) {
@@ -1691,6 +1744,16 @@ void __astia_fio_after_fork(void) {
     fio_cq_reset(&g_cq_state);
     fio_cq_reset(&g_signal_cq_state);
 
+#ifndef ASTIA_FIO_RING_TEST
+    /* The notification owner is process state inherited through CoW, and
+       so is an install in flight in another thread at fork time.  Drop the
+       inherited classification and let the child resolve it again against
+       its own (inherited) disposition: fio_aio_notify_install() recognises
+       our handler by address, so a child that inherited it stays OURS
+       while one that inherited an application handler becomes FOREIGN. */
+    __atomic_store_n(&g_aio_notify_owner, FIO_NOTIFY_UNKNOWN, __ATOMIC_RELEASE);
+#endif
+
     __astia_aio_after_fork();
 }
 
@@ -1722,6 +1785,20 @@ int __astia_fio_test_deferred_take(astia_rings* ring, uint64_t tag, long* result
     fio_cq_unlock(state);
 
     return taken;
+}
+
+int __astia_fio_test_deferred_put(astia_rings* ring, uint64_t tag, long result) {
+    struct fio_cq_state* state = &g_cq_state;
+
+    int put;
+
+    fio_cq_lock(state);
+
+    put = fio_deferred_put(state, ring, tag, (int32_t) result);
+
+    fio_cq_unlock(state);
+
+    return put;
 }
 
 void __astia_fio_test_deferred_reset(void) {
