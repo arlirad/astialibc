@@ -76,6 +76,7 @@ static inline void fio_cq_reset(struct fio_cq_state* state) {
     /* Drop the ring identity of every deferred entry too: a stale ring
        pointer left here is dereferenced by a later settle() and faults once
        that ring has been torn down (#951). */
-    for (size_t i = 0; i < sizeof(state->entries) / sizeof(state->entries[0]); ++i)
+    for (size_t i = 0; i < sizeof(state->entries) / sizeof(state->entries[0]); ++i) {
         state->entries[i].ring = NULL;
+    }
 }
