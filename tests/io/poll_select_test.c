@@ -880,6 +880,41 @@ int main(void) {
     if (select(0, NULL, NULL, NULL, &zero) != 0)
         return 5;
 
+    {
+        struct timeval negative = {-1, 0};
+
+        errno = 0;
+
+        if (select(0, NULL, NULL, NULL, &negative) != -1 || errno != EINVAL)
+            return 31;
+    }
+
+    {
+        struct timeval bad_usec = {0, 1000000};
+
+        errno = 0;
+
+        if (select(0, NULL, NULL, NULL, &bad_usec) != -1 || errno != EINVAL)
+            return 32;
+    }
+
+    {
+        struct timeval  wait = {0, 20000};
+        struct timespec start, end;
+
+        if (clock_gettime(CLOCK_MONOTONIC, &start) != 0)
+            return 33;
+
+        if (select(0, NULL, NULL, NULL, &wait) != 0)
+            return 34;
+
+        if (clock_gettime(CLOCK_MONOTONIC, &end) != 0)
+            return 35;
+
+        if (elapsed_ms(&start, &end) < negative_timeout_floor_ms)
+            return 36;
+    }
+
     if (negative_descriptor_is_ignored() != 0)
         return 21;
 

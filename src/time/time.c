@@ -105,8 +105,8 @@ int gettimeofday(struct timeval* value, struct timezone* timezone) {
         return -1;
 
     if (value != NULL) {
-        value->tv_sec  = (long) now.tv_sec;
-        value->tv_usec = now.tv_nsec / 1000;
+        value->tv_sec  = now.tv_sec;
+        value->tv_usec = (suseconds_t) (now.tv_nsec / 1000);
     }
 
     return 0;
@@ -736,10 +736,10 @@ static void itimerval_to_abi(const struct itimerval* value, struct astia_itimerv
 
 static void itimerval_from_abi(const struct astia_itimerval* abi,
                                struct itimerval*             value) {
-    value->it_interval.tv_sec  = (long) abi->it_interval.tv_sec;
-    value->it_interval.tv_usec = (long) abi->it_interval.tv_usec;
-    value->it_value.tv_sec     = (long) abi->it_value.tv_sec;
-    value->it_value.tv_usec    = (long) abi->it_value.tv_usec;
+    value->it_interval.tv_sec  = (time_t) abi->it_interval.tv_sec;
+    value->it_interval.tv_usec = (suseconds_t) abi->it_interval.tv_usec;
+    value->it_value.tv_sec     = (time_t) abi->it_value.tv_sec;
+    value->it_value.tv_usec    = (suseconds_t) abi->it_value.tv_usec;
 }
 
 int getitimer(int which, struct itimerval* value) {

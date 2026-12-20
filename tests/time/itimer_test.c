@@ -172,6 +172,27 @@ int main(void) {
     CHECK(getitimer(ITIMER_REAL, &current) == 0);
     CHECK(usec(&current.it_value) == 0 && usec(&current.it_interval) == 0);
 
+    /* The kernel ABI carries int64 seconds: a value beyond 32 bits must
+     * survive the struct and both conversion directions. */
+    arm(&value, 0, 3000000000500000LL);
+
+    CHECK(setitimer(ITIMER_REAL, &value, NULL) == 0);
+    CHECK(itimer_host_last_value_usec == 3000000000500000LL);
+
+    CHECK(getitimer(ITIMER_REAL, &current) == 0);
+    CHECK(usec(&current.it_value) == 3000000000500000LL);
+
+    arm(&value, 2000000000000000LL, 1000000LL);
+
+    CHECK(setitimer(ITIMER_REAL, &value, NULL) == 0);
+    CHECK(itimer_host_last_interval_usec == 2000000000000000LL);
+
+    CHECK(getitimer(ITIMER_REAL, &current) == 0);
+    CHECK(usec(&current.it_interval) == 2000000000000000LL);
+
+    arm(&value, 0, 0);
+    CHECK(setitimer(ITIMER_REAL, &value, NULL) == 0);
+
     CHECK(itimer_host_set_calls > 0);
     CHECK(itimer_host_get_calls > 0);
 

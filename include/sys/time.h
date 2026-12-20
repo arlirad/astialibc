@@ -1,11 +1,20 @@
 #pragma once
 
+#include <sys/types.h>
+
 #include <time.h>
 
+/* tv_sec is time_t (64-bit on every target) so the Y2038-safe form fits; on
+ * ILP32 the struct is 12 bytes on i386 (4-byte alignment) and 16 bytes on
+ * armv7/mips/sparc/riscv32/ppc32 (8-byte alignment).  The kernel ABI uses
+ * astia_timeval (two int64 fields) and libc converts at the syscall edge. */
+#ifndef __timeval_defined
+#define __timeval_defined 1
 struct timeval {
-    long tv_sec;
-    long tv_usec;
+    time_t      tv_sec;
+    suseconds_t tv_usec;
 };
+#endif
 
 struct timezone {
     int tz_minuteswest;
