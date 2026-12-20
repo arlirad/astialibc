@@ -38,7 +38,7 @@ void arc4random_buf(void* buffer, size_t length) {
 
     while (length != 0) {
         const size_t  chunk = length < ARC4RANDOM_CHUNK ? length : ARC4RANDOM_CHUNK;
-        const ssize_t count = getrandom(out, chunk, 0);
+        const ssize_t count = getrandom(out, chunk, GRND_NONBLOCK);
 
         if (count > 0) {
             out += (size_t) count;
