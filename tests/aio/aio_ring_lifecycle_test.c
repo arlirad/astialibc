@@ -8,6 +8,7 @@
 #include <sys/mman.h>
 #include <sys/syscall.h>
 #include <sys/types.h>
+#include <sys/wait.h>
 
 #include <aio.h>
 #include <errno.h>
@@ -22,6 +23,7 @@ enum {
     ring_cq_entries = 128,
     exec_cycles     = 256,
     fork_cycles     = 128,
+    page_bytes      = 4096,
 };
 
 struct test_ring {
@@ -32,9 +34,12 @@ struct test_ring {
     astia_cqe     cqes[ring_cq_entries];
 };
 
+/* The ring sits on its own pages so a released slot can be made
+   inaccessible without touching the pool bookkeeping around it. */
 struct fake_slot {
-    int              used;
-    struct test_ring ring;
+    int used;
+    int guarded;
+    _Alignas(page_bytes) struct test_ring ring;
 };
 
 struct fake_pool {
@@ -49,9 +54,28 @@ struct fake_pool {
 static struct fake_pool* g_pool;
 static int32_t           g_result;
 
+/* When set, a destroyed ring is poisoned and its pages are made
+   inaccessible, modelling the kernel unmapping the ring and reusing the
+   slot for another owner. */
+static int g_poison_destroy;
+
 extern long syscall(long number, ...);
 
 extern _Thread_local unsigned int __astia_signal_handler_depth;
+
+static size_t ring_guard_span(void) {
+    return (sizeof(struct test_ring) + page_bytes - 1) / page_bytes * page_bytes;
+}
+
+static void ring_guard_set(struct fake_slot* slot, int enabled) {
+    if (slot->guarded == enabled)
+        return;
+
+    (void) syscall(SYS_mprotect, (long) &slot->ring, (long) ring_guard_span(),
+                   (long) (enabled ? PROT_NONE : (PROT_READ | PROT_WRITE)));
+
+    slot->guarded = enabled;
+}
 
 static void ring_init(struct test_ring* ring) {
     memset(ring, 0, sizeof *ring);
@@ -70,6 +94,10 @@ static void ring_init(struct test_ring* ring) {
 }
 
 static void pool_reset(void) {
+    for (int i = 0; i < pool_slots; ++i) {
+        ring_guard_set(&g_pool->slots[i], 0);
+    }
+
     memset(g_pool, 0, sizeof *g_pool);
 
     g_result = 0;
@@ -93,6 +121,7 @@ long fio_test_ring_setup(uint32_t entries, astia_rings** out) {
         if (slot->used)
             continue;
 
+        ring_guard_set(slot, 0);
         ring_init(&slot->ring);
 
         slot->used = 1;
@@ -125,6 +154,16 @@ long fio_test_ring_destroy(astia_rings* ring) {
                stale reader must not find a completion through it.  Reuse
                re-initialises the slot in fio_test_ring_setup(). */
             memset(&slot->ring, 0, sizeof slot->ring);
+
+            if (g_poison_destroy) {
+                /* A stale handle must not even be able to read cq_off: poison
+                   it and make the header inaccessible, so a missed
+                   invalidation faults instead of quietly reporting
+                   EINPROGRESS. */
+                slot->ring.header.cq_off = 0xdeadbeef;
+
+                ring_guard_set(slot, 1);
+            }
 
             return 0;
         }
@@ -259,7 +298,11 @@ static void test_aio_slot_does_not_deref_released_ring(void) {
     CHECK(aio_read(&cb) == 0);
     CHECK(g_pool->live == 1);
 
+    g_poison_destroy = 1;
+
     __astia_fio_prepare_exec();
+
+    g_poison_destroy = 0;
 
     /* The only handle is gone; the slot cached it, but must no longer name
        it.  A stale read of the poisoned header yields EINPROGRESS instead of
@@ -277,7 +320,14 @@ static void test_aio_slot_does_not_deref_released_ring(void) {
     int status = 0;
 
     CHECK(syscall(SYS_wait4, (long) pid, &status, (long) 0, (long) 0) == pid);
-    CHECK(status == 0);
+
+    if (WIFSIGNALED(status))
+        printf("aio_error() dereferenced the released ring: child died with signal %d\n",
+               WTERMSIG(status));
+
+    CHECK(!WIFSIGNALED(status));
+    CHECK(WIFEXITED(status));
+    CHECK(WEXITSTATUS(status) == 0);
 
     /* Free the invalidated slot for the following tests. */
     (void) aio_return(&cb);
