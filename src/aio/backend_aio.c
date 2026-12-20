@@ -491,9 +491,13 @@ static void fio_ring_wait_leave(fio_ring_wait_guard* guard) {
 }
 
 static fio_ring_wait_guard fio_ring_wait_enter(void) {
+    fio_ring_wait_guard guard;
+
+    guard.depth = &g_ring_waiting;
+
     ++g_ring_waiting;
 
-    return (fio_ring_wait_guard){.depth = &g_ring_waiting};
+    return guard;
 }
 
 static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
