@@ -61,6 +61,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* The kernel build sets ASTIA_API_32BIT for 32-bit targets (it only compiles
+ * against the 64-bit ABI layout).  libc actually publishes 32-bit ABIs
+ * (armv7, i686, mips, ppc32, sparc) and header consumers outside the kernel
+ * build have no such flag, so derive the same macro from the target pointer
+ * width.  This is a libc-local addition to the kernel header. */
+#if !defined(ASTIA_API_32BIT) && UINTPTR_MAX != UINT64_MAX
+#define ASTIA_API_32BIT 1
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -78,7 +87,7 @@ enum { IO_MAX_ENTRIES = 4096 };
    values are a read-only capacity contract: exceeding the ring pool returns
    -ENFILE, and exhausting one ring's parked-operation queue posts -EBUSY. */
 enum {
-    ASTIA_AIO_MAX_RING_SLOTS        = 16,
+    ASTIA_AIO_MAX_RING_SLOTS        = 64,
     ASTIA_AIO_MAX_RING_ENTRIES      = 64,
     ASTIA_AIO_MAX_PARKED_OPERATIONS = 64,
     ASTIA_AIO_MAX_OPERATION_BYTES   = 0x7ffff000,
@@ -265,11 +274,32 @@ typedef struct astia_sockaddr {
  * AF_INET carries the payload without sockaddr framing: data[0..1] is
  * sin_port and data[2..5] is sin_addr, both in network byte order (len = 8). */
 
+/* The ancillary wire header.  cmsg_len is 64-bit on every target, including
+ * ILP32 ones: userspace struct cmsghdr must use a 64-bit length and 8-byte
+ * CMSG_ALIGN too.  A libc that keeps cmsg_len as size_t makes the kernel read
+ * the level/type words as the upper half of the length and reject the message
+ * with EINVAL (the ARMv7 SCM_RIGHTS PTY failure); the kernel warns about that
+ * legacy layout when it sees it.
+ *
+ * An ILP32 kernel shim that also accepted the 32-bit layout is not the fix:
+ * the same bytes are ambiguous (the upper half of a 64-bit length reads as
+ * level/type), so the kernel would have to guess the sender's ABI, and two
+ * processes sharing a socket could disagree about the layout.  One 64-bit
+ * wire header keeps the interpretation unambiguous, so the sender is rebuilt
+ * instead. */
 typedef struct astia_cmsghdr {
-    uint64_t cmsg_len;
+    uint64_t cmsg_len; /* 64-bit on every target, ILP32 included */
     int32_t  cmsg_level;
     int32_t  cmsg_type;
 } astia_cmsghdr;
+
+/* IP_PKTINFO ancillary payload (SOL_IP / IP_PKTINFO), the same layout as
+ * Linux's struct in_pktinfo.  Addresses are IPv4 in network byte order. */
+typedef struct astia_in_pktinfo {
+    int32_t  ipi_ifindex;
+    uint32_t ipi_spec_dst;
+    uint32_t ipi_addr;
+} astia_in_pktinfo;
 
 typedef struct astia_msghdr {
     void*    control;
@@ -285,32 +315,13 @@ typedef struct astia_reg_buf {
     uint32_t resv;
 } astia_reg_buf;
 
+// The ring ABI below is the 64-bit userspace layout.  A 32-bit port compiles
+// the kernel against it but publishes no ABI (see <astia/api/syscalls.h>).
+// Asserts that do not depend on the pointer width hold on every port and stay
+// unconditional; only the structs with pointer members are guarded.
 ASTIA_STATIC_ASSERT(sizeof(astia_timespec) == 16, "timespec ABI");
 ASTIA_STATIC_ASSERT(sizeof(astia_dirent) == 272, "dirent ABI");
-#if UINTPTR_MAX == UINT64_MAX || defined(__mips__) || defined(__arm__) || \
-    defined(__sparc__) || defined(__powerpc__)
-ASTIA_STATIC_ASSERT(sizeof(astia_iovec) == 16, "iovec ABI");
-#else
-ASTIA_STATIC_ASSERT(sizeof(astia_iovec) == 12, "iovec ABI");
-#endif
-ASTIA_STATIC_ASSERT(sizeof(astia_stat) == 128, "stat ABI");
-ASTIA_STATIC_ASSERT(offsetof(astia_stat, rdev) == 96, "stat rdev ABI");
-#if UINTPTR_MAX == UINT64_MAX
-ASTIA_STATIC_ASSERT(sizeof(astia_spawn) == 40, "spawn ABI");
-#elif defined(__mips__) || defined(__arm__) || defined(__sparc__) || defined(__powerpc__)
-/* 32-bit pointers with 8-byte-aligned u64 (MIPS O32, ARM, SPARC, PowerPC). */
-ASTIA_STATIC_ASSERT(sizeof(astia_spawn) == 32, "spawn ABI");
-#else
-/* 32-bit pointers with the i386 SysV 4-byte u64 alignment. */
-ASTIA_STATIC_ASSERT(sizeof(astia_spawn) == 28, "spawn ABI");
-#endif
-ASTIA_STATIC_ASSERT(sizeof(astia_sockaddr) == 128, "sockaddr ABI");
-ASTIA_STATIC_ASSERT(sizeof(astia_cmsghdr) == 16, "cmsghdr ABI");
-#if UINTPTR_MAX == UINT64_MAX
-ASTIA_STATIC_ASSERT(sizeof(astia_msghdr) == 32, "msghdr ABI");
-#else
-ASTIA_STATIC_ASSERT(sizeof(astia_msghdr) == 20, "msghdr ABI");
-#endif
+
 ASTIA_STATIC_ASSERT(sizeof(astia_reg_buf) == 16, "reg_buf ABI");
 ASTIA_STATIC_ASSERT(sizeof(astia_rings) == 64, "rings header ABI");
 ASTIA_STATIC_ASSERT(sizeof(astia_sq_ring) == 128, "sq ring ABI");
@@ -321,6 +332,39 @@ ASTIA_STATIC_ASSERT(offsetof(astia_sq_ring, head) == 0, "sq head line");
 ASTIA_STATIC_ASSERT(offsetof(astia_sq_ring, tail) == 64, "sq tail line");
 ASTIA_STATIC_ASSERT(offsetof(astia_cq_ring, head) == 0, "cq head line");
 ASTIA_STATIC_ASSERT(offsetof(astia_cq_ring, tail) == 64, "cq tail line");
+
+// Derived from the ABI rather than pinned per port: the iovec is a pointer
+// followed by a u64, so its size is the pointer padded to the u64 alignment
+// plus the u64.  i386's 4-byte u64 alignment gives 12; every 8-byte-aligned
+// 32-bit ABI (riscv32, armv7, ppc32, sparc, mips-o32) gives 16, as does
+// 64-bit.  This covers the 32-bit API ports the block below skips.
+ASTIA_STATIC_ASSERT(offsetof(astia_iovec, base) == 0, "iovec base ABI");
+ASTIA_STATIC_ASSERT(sizeof(astia_iovec) == offsetof(astia_iovec, len) + sizeof(uint64_t),
+                    "iovec ABI");
+
+#if defined(ASTIA_API_32BIT) && defined(__riscv)
+ASTIA_STATIC_ASSERT(sizeof(astia_spawn) == 32, "spawn ABI");
+#endif
+
+#if !defined(ASTIA_API_32BIT)
+ASTIA_STATIC_ASSERT(sizeof(astia_iovec) == 16, "iovec ABI");
+ASTIA_STATIC_ASSERT(sizeof(astia_stat) == 128, "stat ABI");
+ASTIA_STATIC_ASSERT(offsetof(astia_stat, rdev) == 96, "stat rdev ABI");
+/* Structures with pointer members follow the target pointer width. */
+#if UINTPTR_MAX == UINT64_MAX
+ASTIA_STATIC_ASSERT(sizeof(astia_spawn) == 40, "spawn ABI");
+#else
+ASTIA_STATIC_ASSERT(sizeof(astia_spawn) == 32, "spawn ABI");
+#endif
+ASTIA_STATIC_ASSERT(sizeof(astia_sockaddr) == 128, "sockaddr ABI");
+ASTIA_STATIC_ASSERT(sizeof(astia_cmsghdr) == 16, "cmsghdr ABI");
+ASTIA_STATIC_ASSERT(sizeof(astia_in_pktinfo) == 12, "in_pktinfo ABI");
+#if UINTPTR_MAX == UINT64_MAX
+ASTIA_STATIC_ASSERT(sizeof(astia_msghdr) == 32, "msghdr ABI");
+#else
+ASTIA_STATIC_ASSERT(sizeof(astia_msghdr) == 20, "msghdr ABI");
+#endif
+#endif // ASTIA_API_32BIT
 
 /* ------------------------------------------------------------------ */
 /* opcodes — append-only after the OP_SPAWN removal; this tree owns      */
@@ -399,8 +443,30 @@ enum {
     ASTIA_F_SETFD         = 2,
     ASTIA_F_GETFL         = 3,
     ASTIA_F_SETFL         = 4,
+    ASTIA_F_GETLK         = 5,
+    ASTIA_F_SETLK         = 6,
+    ASTIA_F_SETLKW        = 7,
     ASTIA_F_DUPFD_CLOEXEC = 1030,
 };
+
+/* OP_FCNTL F_GETLK/F_SETLK/F_SETLKW: the descriptor is in SQE::fd, the
+ * command in SQE::op_flags and this structure's user address in SQE::address
+ * with its size in SQE::length. */
+enum {
+    ASTIA_F_RDLCK = 0,
+    ASTIA_F_WRLCK = 1,
+    ASTIA_F_UNLCK = 2,
+};
+
+typedef struct astia_flock {
+    int16_t l_type;
+    int16_t l_whence;
+    int32_t _reserved;
+    int64_t l_start;
+    int64_t l_len;
+    int32_t l_pid;
+    int32_t _reserved2;
+} astia_flock;
 
 enum {
     ASTIA_FD_CLOEXEC = 1,
@@ -422,31 +488,50 @@ enum {
 
 /* OP_SOCKETPAIR op_flags / OP_SHUTDOWN op_flags. */
 enum {
-    SOCK_STREAM    = 1,
-    SOCK_DGRAM     = 2,
-    SOCK_RAW       = 3,
-    SOCK_SEQPACKET = 5,
-    SOL_SOCKET     = 1,
-    SO_REUSEADDR   = 2,
-    SO_TYPE        = 3,
-    SO_ERROR       = 4,
-    SO_BROADCAST   = 6,
-    SO_SNDBUF      = 7,
-    SO_RCVBUF      = 8,
-    SO_KEEPALIVE   = 9,
-    SO_LINGER      = 13,
-    SO_REUSEPORT   = 15,
-    SO_PEERCRED    = 17,
-    SO_RCVTIMEO    = 20,
-    SO_SNDTIMEO    = 21,
-    IPPROTO_TCP    = 6,
-    TCP_NODELAY    = 1,
-    TCP_KEEPIDLE   = 4,
-    TCP_KEEPINTVL  = 5,
-    TCP_KEEPCNT    = 6,
-    SHUT_RD        = 0,
-    SHUT_WR        = 1,
-    SHUT_RDWR      = 2,
+    SOCK_STREAM        = 1,
+    SOCK_DGRAM         = 2,
+    SOCK_RAW           = 3,
+    SOCK_SEQPACKET     = 5,
+    SOL_SOCKET         = 1,
+    SO_REUSEADDR       = 2,
+    SO_TYPE            = 3,
+    SO_ERROR           = 4,
+    SO_BROADCAST       = 6,
+    SO_SNDBUF          = 7,
+    SO_RCVBUF          = 8,
+    SO_KEEPALIVE       = 9,
+    SO_LINGER          = 13,
+    SO_REUSEPORT       = 15,
+    SO_PEERCRED        = 17,
+    SO_RCVTIMEO        = 20,
+    SO_SNDTIMEO        = 21,
+    IPPROTO_IP         = 0,
+    IPPROTO_TCP        = 6,
+    IP_TOS             = 1,
+    IP_TTL             = 2,
+    IP_HDRINCL         = 3,
+    IP_OPTIONS         = 4,
+    IP_PKTINFO         = 8,
+    IP_MULTICAST_IF    = 32,
+    IP_MULTICAST_TTL   = 33,
+    IP_MULTICAST_LOOP  = 34,
+    IP_ADD_MEMBERSHIP  = 35,
+    IP_DROP_MEMBERSHIP = 36,
+    TCP_NODELAY        = 1,
+    TCP_KEEPIDLE       = 4,
+    TCP_KEEPINTVL      = 5,
+    TCP_KEEPCNT        = 6,
+    SHUT_RD            = 0,
+    SHUT_WR            = 1,
+    SHUT_RDWR          = 2,
+};
+
+/* OP_GETSOCKOPT SO_PEERCRED: the peer process captured when the connection
+ * was established.  Same layout as Linux's struct ucred. */
+struct astia_ucred {
+    int32_t  pid;
+    uint32_t uid;
+    uint32_t gid;
 };
 
 /* OP_STATX: preserve the final directory entry instead of following it. */

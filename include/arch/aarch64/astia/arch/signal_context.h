@@ -2,8 +2,8 @@
 
 #include <stdint.h>
 
-/* Matches the kernel's 22-word syscall_return prefix plus the AArch64 signal
- * bookkeeping. */
+/* Matches the kernel's 22-word syscall_return prefix, followed by the
+ * signal bookkeeping the AArch64 fault path adds. */
 typedef struct astia_aarch64_signal_context {
     uint64_t mode;
     uint64_t x0, x1, x2, x3, x4, x5;

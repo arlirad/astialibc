@@ -229,11 +229,14 @@ set(ASTIA_LIBC_KERNEL_HEADERS
   ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/errno.h
   ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/iovec.h
   ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/netlink.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/ppp.h
   ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/signal.h
   ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/signal_stack.h
   ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/syscalls.h
   ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/termios.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/vt.h
   ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/wait.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/wifi.h
 )
 install(FILES
   ${ASTIA_LIBC_KERNEL_HEADERS}

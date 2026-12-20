@@ -3,13 +3,15 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* Matches the kernel's 25-word syscall_return prefix plus the RISC-V signal
- * bookkeeping (same shape as the kernel's riscv64 signal context). */
+/* Saved user context for the RISC-V signal path. The first 25 words mirror
+ * arch::user_context's integer image, followed by FP state and bookkeeping. */
 typedef struct astia_riscv64_signal_context {
     uint64_t mode;
-    uint64_t a0, a1, a2, a3, a4, a5;
-    uint64_t sepc, sstatus, sp;
-    uint64_t s0, s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11;
+    uint64_t a[6];
+    uint64_t sepc;
+    uint64_t sstatus;
+    uint64_t sp;
+    uint64_t callee[12];
     uint64_t ra;
     uint64_t tp;
     uint64_t gp;
@@ -27,6 +29,22 @@ typedef struct astia_riscv64_signal_context {
 #define ASTIA_RISCV64_SIGNAL_ASSERT(condition, message) _Static_assert(condition, message)
 #endif
 
+ASTIA_RISCV64_SIGNAL_ASSERT(offsetof(astia_riscv64_signal_context_t, mode) == 0,
+                            "signal mode ABI offset");
+ASTIA_RISCV64_SIGNAL_ASSERT(offsetof(astia_riscv64_signal_context_t, a) == 8,
+                            "signal a0-a5 ABI offset");
+ASTIA_RISCV64_SIGNAL_ASSERT(offsetof(astia_riscv64_signal_context_t, sepc) == 56,
+                            "signal sepc ABI offset");
+ASTIA_RISCV64_SIGNAL_ASSERT(offsetof(astia_riscv64_signal_context_t, sstatus) == 64,
+                            "signal sstatus ABI offset");
+ASTIA_RISCV64_SIGNAL_ASSERT(offsetof(astia_riscv64_signal_context_t, sp) == 72,
+                            "signal sp ABI offset");
+ASTIA_RISCV64_SIGNAL_ASSERT(offsetof(astia_riscv64_signal_context_t, callee) == 80,
+                            "signal s0-s11 ABI offset");
+ASTIA_RISCV64_SIGNAL_ASSERT(offsetof(astia_riscv64_signal_context_t, ra) == 176,
+                            "signal ra ABI offset");
+ASTIA_RISCV64_SIGNAL_ASSERT(offsetof(astia_riscv64_signal_context_t, tp) == 184,
+                            "signal tp ABI offset");
 ASTIA_RISCV64_SIGNAL_ASSERT(offsetof(astia_riscv64_signal_context_t, gp) == 192,
                             "signal gp ABI offset");
 ASTIA_RISCV64_SIGNAL_ASSERT(offsetof(astia_riscv64_signal_context_t, t) == 200,
