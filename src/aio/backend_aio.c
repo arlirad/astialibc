@@ -729,6 +729,15 @@ void __astia_fio_prepare_exec(void) {
 }
 
 void __astia_fio_prepare_fork(void) {
+    /* A fork from a signal handler can interrupt an AIO transaction in the
+       same thread.  Releasing the ring here would destroy it under the
+       interrupted transaction, whose local ring pointer then faults on the
+       next use (#951).  Keep the ring in that case: the child drops its
+       handle in __astia_fio_after_fork() without destroying the parent's
+       slot. */
+    if (__astia_signal_handler_depth != 0)
+        return;
+
     /* The ring mapping and its kernel slot are process-owned.  Do not carry
        either side of that ownership across fork: both continuations lazily
        acquire a private ring before their next file operation.  The global
