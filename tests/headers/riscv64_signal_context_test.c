@@ -2,9 +2,9 @@
 #include <arch/riscv64/astia/arch/signal_context.h>
 
 _Static_assert(offsetof(astia_riscv64_signal_context_t, mode) == 0, "mode offset");
-_Static_assert(offsetof(astia_riscv64_signal_context_t, a0) == 8, "a0 offset");
+_Static_assert(offsetof(astia_riscv64_signal_context_t, a[0]) == 8, "a0 offset");
 _Static_assert(offsetof(astia_riscv64_signal_context_t, sepc) == 56, "sepc offset");
-_Static_assert(offsetof(astia_riscv64_signal_context_t, s0) == 80, "s0 offset");
+_Static_assert(offsetof(astia_riscv64_signal_context_t, callee[0]) == 80, "s0 offset");
 _Static_assert(offsetof(astia_riscv64_signal_context_t, ra) == 176, "ra offset");
 _Static_assert(offsetof(astia_riscv64_signal_context_t, gp) == 192, "gp offset");
 _Static_assert(offsetof(astia_riscv64_signal_context_t, t) == 200, "t0-t6 offset");

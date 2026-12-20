@@ -36,6 +36,7 @@
     X(ERANGE, "Numerical result out of range")            \
     X(EDEADLK, "Resource deadlock avoided")               \
     X(ENAMETOOLONG, "File name too long")                 \
+    X(ENOLCK, "No locks available")                       \
     X(ENOSYS, "Function not implemented")                 \
     X(ENOTEMPTY, "Directory not empty")                   \
     X(ELOOP, "Too many levels of symbolic links")         \
@@ -48,6 +49,7 @@
     X(EPFNOSUPPORT, "Protocol family not supported")      \
     X(EAFNOSUPPORT, "Address family not supported")       \
     X(EADDRINUSE, "Address already in use")               \
+    X(EADDRNOTAVAIL, "Cannot assign requested address")   \
     X(ENETUNREACH, "Network is unreachable")              \
     X(ECONNABORTED, "Software caused connection abort")   \
     X(ECONNRESET, "Connection reset by peer")             \
