@@ -231,6 +231,29 @@ static void test_fork_child_resets_without_touching_parent(void) {
     CHECK(g_pool->invalid_destroys == 0);
 }
 
+/* The child must not wait on a tag the parent left pending: the deferred CQ
+   table is process state inherited through CoW, and __astia_fio_after_fork()
+   resets it before the child acquires its own ring. */
+static void test_fork_child_drops_parent_deferred_tags(void) {
+    astia_rings* ring = NULL;
+
+    long result = 0;
+
+    reset_state();
+
+    CHECK(test_read() == 0);
+    CHECK(__astia_fio_aio_context((void**) &ring) == 0);
+    CHECK(ring != NULL);
+
+    CHECK(__astia_fio_test_deferred_put(ring, 0x7d, 1) == 1);
+    CHECK(__astia_fio_test_deferred_count() == 1);
+
+    __astia_fio_after_fork();
+
+    CHECK(__astia_fio_test_deferred_count() == 0);
+    CHECK(__astia_fio_test_deferred_take(ring, 0x7d, &result) == 0);
+}
+
 static void test_repeated_exec_cycles_stay_bounded(void) {
     reset_state();
 
@@ -340,6 +363,7 @@ int main(void) {
 
     test_exec_tears_down_both_rings();
     test_fork_child_resets_without_touching_parent();
+    test_fork_child_drops_parent_deferred_tags();
     test_repeated_exec_cycles_stay_bounded();
     test_repeated_fork_exec_cycles_stay_bounded();
     test_exit_release_is_kernel_owned();
