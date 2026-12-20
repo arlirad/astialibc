@@ -69,6 +69,9 @@ long long int llround(double value);
 double        trunc(double value);
 double        rint(double value);
 double        nearbyint(double value);
+/* round to an integer type in the current rounding direction */
+long int      lrint(double value);
+long long int llrint(double value);
 double        cbrt(double value);
 double        expm1(double value);
 double        erf(double value);

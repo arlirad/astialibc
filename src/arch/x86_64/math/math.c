@@ -1645,6 +1645,14 @@ double nearbyint(double value) {
     return rint(value);
 }
 
+long int lrint(double value) {
+    return (long int) rint(value);
+}
+
+long long int llrint(double value) {
+    return (long long int) rint(value);
+}
+
 double scalbln(double value, long int exponent) {
     return d_ldexp(value, (int) exponent);
 }
