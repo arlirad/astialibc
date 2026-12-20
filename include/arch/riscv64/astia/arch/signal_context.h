@@ -1,7 +1,7 @@
 #pragma once
 
-#include <stdint.h>
 #include <stddef.h>
+#include <stdint.h>
 
 /* Matches the kernel's 25-word syscall_return prefix plus the RISC-V signal
  * bookkeeping (same shape as the kernel's riscv64 signal context). */
