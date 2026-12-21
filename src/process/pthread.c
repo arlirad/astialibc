@@ -161,6 +161,7 @@ static void pthread_thread_exit(void* result) {
 /* Weak default: the aio backend (backend_aio.c) provides the real reset.
    Host tests that link this file without the aio backend get a no-op. */
 __attribute__((weak)) void __astia_fio_thread_init(void) {}
+
 __attribute__((weak)) void __astia_fio_thread_exit(void) {}
 
 static void pthread_start_trampoline(void* function_value, void* argument) {
