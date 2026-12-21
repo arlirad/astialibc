@@ -175,7 +175,14 @@ static _Thread_local int g_ring_in_use;
 
 /* Rings whose last handle went away while this thread was still inside a
  * bracketed call: destroying them there would unmap the ring under the
- * caller, so the destroy is deferred until the bracket ends. */
+ * caller, so the destroy is deferred until the bracket ends.
+ *
+ * At most fio_ring_destroy_pending_capacity rings can be pending at once.
+ * Overflow only happens if more rings lose their last handle inside a
+ * single bracket than there are slots; the excess is not destroyed there
+ * (it cannot be) and leaks until the process exits.  Each entry was already
+ * unreachable through the handle table, so the leak is bounded by the ring
+ * slot count.  Thread exit flushes whatever is left. */
 enum { fio_ring_destroy_pending_capacity = 4 };
 
 static _Thread_local astia_rings*
@@ -1094,10 +1101,22 @@ void __astia_fio_prepare_exec(void) {
    mapping until the 128-handle table is exhausted.  The slot itself survives
    while other threads (or cached AIO slots) still hold references. */
 void __astia_fio_thread_exit(void) {
-    if (g_ring_in_use != 0)
-        return;
+    if (g_ring_in_use == 0)
+        fio_release_rings();
 
-    fio_release_rings();
+    /* A thread can exit from inside a bracketed call (pthread_exit from a
+       handler or a cleanup): the deferred destroys would otherwise die with
+       the TLS block.  After this point the thread never touches the rings
+       again, so run them even when the depth is non-zero. */
+    if (g_ring_destroy_pending_count != 0) {
+        const unsigned count = g_ring_destroy_pending_count;
+
+        g_ring_destroy_pending_count = 0;
+
+        for (unsigned i = 0; i < count; ++i) {
+            fio_destroy_ring_now(g_ring_destroy_pending[i]);
+        }
+    }
 }
 
 void __astia_fio_prepare_fork(void) {
