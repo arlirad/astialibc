@@ -69,9 +69,11 @@
 #define EFAULT EFAULT
 #endif
 /* Linux compatibility: nothing in Astia returns it, but portable code
-   names it when classifying a descriptor.  Value matches Linux. */
+   names it when classifying a descriptor.  Value matches Linux and
+   <astia/api/errno.h>; a plain number (not the usual ENOTBLK self-reference)
+   because some portable code tests it where the ABI enum is not in scope. */
 #ifndef ENOTBLK
-#define ENOTBLK ENOTBLK
+#define ENOTBLK 15
 #endif
 #ifndef EBUSY
 #define EBUSY EBUSY
