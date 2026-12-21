@@ -224,7 +224,7 @@ long fio_test_ring_yield(void) {
     return 0;
 }
 
-long fio_test_ring_park(uint32_t* word, uint32_t expected) {
+long fio_test_ring_park(volatile uint32_t* word, uint32_t expected) {
     const uint32_t value = __atomic_load_n(word, __ATOMIC_ACQUIRE);
 
     ++g_park_calls;

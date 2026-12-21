@@ -17,7 +17,7 @@ long fio_test_ring_setup(uint32_t entries, astia_rings** out);
 long fio_test_ring_submit(astia_rings* ring, uint32_t entries);
 long fio_test_ring_destroy(astia_rings* ring);
 long fio_test_ring_yield(void);
-long fio_test_ring_park(uint32_t* word, uint32_t expected);
+long fio_test_ring_park(volatile uint32_t* word, uint32_t expected);
 
 size_t   __astia_fio_test_deferred_count(void);
 int      __astia_fio_test_deferred_take(astia_rings* ring, uint64_t tag, long* result);
