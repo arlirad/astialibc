@@ -6,30 +6,58 @@ extern "C" {
 
 #include <stdint.h>
 
+/* Length modifier for the 64-bit and pointer-width groups.
+ *
+ * The modifier must match the type the compiler actually uses: on LP64
+ * int64_t/intmax_t are long ("l"), but on ILP32 (armv7, i686, riscv32,
+ * mips, ppc32, sparc) they are long long ("ll") while long stays 32-bit.
+ * A mismatch is silent in the format string and breaks varargs ABI
+ * (e.g. dash renders $? through PRIdMAX).  __INT64_MAX__ etc. are
+ * compiler-provided, so compare their values with __LONG_MAX__. */
+#if __INT64_MAX__ == __LONG_MAX__
+#define ASTIA_PRI64 "l"
+#else
+#define ASTIA_PRI64 "ll"
+#endif
+
+#if __INTMAX_MAX__ == __LONG_MAX__
+#define ASTIA_PRIMAX "l"
+#else
+#define ASTIA_PRIMAX "ll"
+#endif
+
+#if __INTPTR_MAX__ == __INT_MAX__
+#define ASTIA_PRIPTR ""
+#elif __INTPTR_MAX__ == __LONG_MAX__
+#define ASTIA_PRIPTR "l"
+#else
+#define ASTIA_PRIPTR "ll"
+#endif
+
 #define PRId8 "d"
 #define PRId16 "d"
 #define PRId32 "d"
-#define PRId64 "ld"
+#define PRId64 ASTIA_PRI64 "d"
 #define PRIi8 "d"
 #define PRIi16 "d"
 #define PRIi32 "d"
-#define PRIi64 "ld"
+#define PRIi64 ASTIA_PRI64 "i"
 #define PRIo8 "o"
 #define PRIo16 "o"
 #define PRIo32 "o"
-#define PRIo64 "lo"
+#define PRIo64 ASTIA_PRI64 "o"
 #define PRIu8 "u"
 #define PRIu16 "u"
 #define PRIu32 "u"
-#define PRIu64 "lu"
+#define PRIu64 ASTIA_PRI64 "u"
 #define PRIx8 "x"
 #define PRIx16 "x"
 #define PRIx32 "x"
-#define PRIx64 "lx"
+#define PRIx64 ASTIA_PRI64 "x"
 #define PRIX8 "X"
 #define PRIX16 "X"
 #define PRIX32 "X"
-#define PRIX64 "lX"
+#define PRIX64 ASTIA_PRI64 "X"
 #define PRIdLEAST8 PRId8
 #define PRIdLEAST16 PRId16
 #define PRIdLEAST32 PRId32
@@ -78,38 +106,38 @@ extern "C" {
 #define PRIXFAST16 PRIX16
 #define PRIXFAST32 PRIX32
 #define PRIXFAST64 PRIX64
-#define PRIdMAX "ld"
-#define PRIiMAX "ld"
-#define PRIoMAX "lo"
-#define PRIuMAX "lu"
-#define PRIxMAX "lx"
-#define PRIXMAX "lX"
-#define PRIdPTR "ld"
-#define PRIiPTR "ld"
-#define PRIoPTR "lo"
-#define PRIuPTR "lu"
-#define PRIxPTR "lx"
-#define PRIXPTR "lX"
+#define PRIdMAX ASTIA_PRIMAX "d"
+#define PRIiMAX ASTIA_PRIMAX "i"
+#define PRIoMAX ASTIA_PRIMAX "o"
+#define PRIuMAX ASTIA_PRIMAX "u"
+#define PRIxMAX ASTIA_PRIMAX "x"
+#define PRIXMAX ASTIA_PRIMAX "X"
+#define PRIdPTR ASTIA_PRIPTR "d"
+#define PRIiPTR ASTIA_PRIPTR "i"
+#define PRIoPTR ASTIA_PRIPTR "o"
+#define PRIuPTR ASTIA_PRIPTR "u"
+#define PRIxPTR ASTIA_PRIPTR "x"
+#define PRIXPTR ASTIA_PRIPTR "X"
 #define SCNd8 "d"
 #define SCNd16 "d"
 #define SCNd32 "d"
-#define SCNd64 "ld"
+#define SCNd64 ASTIA_PRI64 "d"
 #define SCNi8 "i"
 #define SCNi16 "i"
 #define SCNi32 "i"
-#define SCNi64 "li"
+#define SCNi64 ASTIA_PRI64 "i"
 #define SCNu8 "u"
 #define SCNu16 "u"
 #define SCNu32 "u"
-#define SCNu64 "lu"
+#define SCNu64 ASTIA_PRI64 "u"
 #define SCNo8 "o"
 #define SCNo16 "o"
 #define SCNo32 "o"
-#define SCNo64 "lo"
+#define SCNo64 ASTIA_PRI64 "o"
 #define SCNx8 "x"
 #define SCNx16 "x"
 #define SCNx32 "x"
-#define SCNx64 "lx"
+#define SCNx64 ASTIA_PRI64 "x"
 #define SCNdLEAST8 SCNd8
 #define SCNdLEAST16 SCNd16
 #define SCNdLEAST32 SCNd32
@@ -150,16 +178,16 @@ extern "C" {
 #define SCNxFAST16 SCNx16
 #define SCNxFAST32 SCNx32
 #define SCNxFAST64 SCNx64
-#define SCNdMAX "ld"
-#define SCNiMAX "li"
-#define SCNuMAX "lu"
-#define SCNoMAX "lo"
-#define SCNxMAX "lx"
-#define SCNdPTR "ld"
-#define SCNiPTR "li"
-#define SCNuPTR "lu"
-#define SCNoPTR "lo"
-#define SCNxPTR "lx"
+#define SCNdMAX ASTIA_PRIMAX "d"
+#define SCNiMAX ASTIA_PRIMAX "i"
+#define SCNuMAX ASTIA_PRIMAX "u"
+#define SCNoMAX ASTIA_PRIMAX "o"
+#define SCNxMAX ASTIA_PRIMAX "x"
+#define SCNdPTR ASTIA_PRIPTR "d"
+#define SCNiPTR ASTIA_PRIPTR "i"
+#define SCNuPTR ASTIA_PRIPTR "u"
+#define SCNoPTR ASTIA_PRIPTR "o"
+#define SCNxPTR ASTIA_PRIPTR "x"
 
 typedef struct {
     intmax_t quot;
