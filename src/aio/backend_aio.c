@@ -468,7 +468,42 @@ static void fio_aio_notify_install(void) {
  * timeout is only the backstop for a process that blocks SIGAIO or owns the
  * signal with its own handler, and it backs off while nothing completes.
  * Progress (a reaped completion) resets the backoff. */
+
+/* Per-thread nesting depth of fio_ring_wait().
+ *
+ * A ring wait keeps a local ring pointer on its stack.  fork() calls
+ * __astia_fio_prepare_fork(), which must not release that ring while the wait
+ * is still using it (#951), so it skips the release while this depth is
+ * non-zero.  The depth is bracketed by fio_ring_wait_enter() and the cleanup
+ * guard in fio_ring_wait(): every return path, including the early ones, has
+ * to drop it again or this thread would never release its ring. */
+static _Thread_local int g_ring_waiting;
+
+/* RAII bracket for the wait depth.  fio_ring_wait() returns early from
+ * several places, so the decrement lives in a cleanup handler instead of at
+ * the bottom of the function. */
+typedef struct {
+    int* depth;
+} fio_ring_wait_guard;
+
+static void fio_ring_wait_leave(fio_ring_wait_guard* guard) {
+    --*guard->depth;
+}
+
+static fio_ring_wait_guard fio_ring_wait_enter(void) {
+    fio_ring_wait_guard guard;
+
+    guard.depth = &g_ring_waiting;
+
+    ++g_ring_waiting;
+
+    return guard;
+}
+
 static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
+    fio_ring_wait_guard wait __attribute__((cleanup(fio_ring_wait_leave))) =
+        fio_ring_wait_enter();
+
     const unsigned shift = *idle < 2 ? *idle : 2;
 
     if (*idle < 2)
@@ -977,6 +1012,11 @@ void __astia_fio_prepare_exec(void) {
 }
 
 void __astia_fio_prepare_fork(void) {
+    /* Never release the ring under an in-progress wait in this thread: the
+       wait holds a local ring pointer (#951). */
+    if (g_ring_waiting != 0)
+        return;
+
     /* Fork keeps the ring with the parent: nothing is destroyed here.  The
        child drops the inherited handles in __astia_fio_after_fork(), and
        the parent's slots stay owned by the parent until its exec or exit.
