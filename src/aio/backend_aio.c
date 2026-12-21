@@ -2095,6 +2095,33 @@ long __astia_fio_eventfd(unsigned int initial_value, int flags) {
                     (uint32_t) flags, 0);
 }
 
+/* Reset this thread's aio state after thread creation.
+ *
+ * The kernel starts a new thread with a clone of its creator's TLS image, so
+ * the thread-local aio state below is inherited, not fresh.  A ring slot is
+ * process-owned and may legitimately be shared, but the tag counter is
+ * per-thread while tags are matched per ring: an inherited ring pointer with
+ * a copied tag counter submits duplicate tags to one ring and routes
+ * completions to the wrong waiter.  Start the thread on its own ring.
+ *
+ * The ring handles stay: they are process state and the creator still owns
+ * them.  The shared CQ state is left alone for the same reason - only the
+ * thread-local signal CQ state is reset here. */
+void __astia_fio_thread_init(void) {
+    g_ring               = NULL;
+    g_ring_epoch         = 0;
+    g_inflight           = 0;
+    g_tag                = 0;
+    g_signal_ring        = NULL;
+    g_signal_ring_epoch  = 0;
+    g_signal_tag         = 0;
+    g_signal_inflight    = 0;
+    g_signal_transaction = 0;
+    g_ring_in_use        = 0;
+
+    fio_cq_reset(&g_signal_cq_state);
+}
+
 void __astia_fio_after_fork(void) {
     /* The ring's user alias belongs to the parent address space.  The child
        inherits libc data through CoW, so it must acquire its own ring before
