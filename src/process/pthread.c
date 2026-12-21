@@ -153,6 +153,7 @@ static void pthread_thread_exit(void* result) {
 
     pthread_cleanup_run();
     pthread_key_run_destructors();
+    __astia_fio_thread_exit();
     __astia_process_thread_exit(result);
     __builtin_unreachable();
 }
@@ -160,6 +161,8 @@ static void pthread_thread_exit(void* result) {
 /* Weak default: the aio backend (backend_aio.c) provides the real reset.
    Host tests that link this file without the aio backend get a no-op. */
 __attribute__((weak)) void __astia_fio_thread_init(void) {}
+
+__attribute__((weak)) void __astia_fio_thread_exit(void) {}
 
 static void pthread_start_trampoline(void* function_value, void* argument) {
     void* (*function)(void*) = (void* (*) (void*) ) function_value;
