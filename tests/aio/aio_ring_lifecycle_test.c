@@ -12,6 +12,7 @@
 
 #include <aio.h>
 #include <errno.h>
+#include <poll.h>
 #include <pthread.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -24,6 +25,7 @@ enum {
     exec_cycles     = 256,
     fork_cycles     = 128,
     page_bytes      = 4096,
+    deferred_max    = ring_entries,
 };
 
 struct test_ring {
@@ -53,6 +55,21 @@ struct fake_pool {
 
 static struct fake_pool* g_pool;
 static int32_t           g_result;
+
+/* The ring the fixture handed out last, and the SQEs a deferred kick took
+   off the queue without completing.  A park delivers them: the wait path
+   runs between the kick and the completion, which is where a fork or an
+   exec on this thread can release the ring out from under it. */
+static astia_rings* g_active_ring;
+static astia_sqe    g_deferred[deferred_max];
+static size_t       g_deferred_count;
+static int          g_defer_kick;
+static int          g_fork_in_park;
+static int          g_park_calls;
+static int          g_after_fork_destroys = -1;
+static int          g_after_fork_live     = -1;
+
+static long test_read(void);
 
 /* When set, a destroyed ring is poisoned and its pages are made
    inaccessible, modelling the kernel unmapping the ring and reusing the
@@ -101,6 +118,14 @@ static void pool_reset(void) {
     memset(g_pool, 0, sizeof *g_pool);
 
     g_result = 0;
+
+    g_active_ring         = NULL;
+    g_deferred_count      = 0;
+    g_defer_kick          = 0;
+    g_fork_in_park        = 0;
+    g_park_calls          = 0;
+    g_after_fork_destroys = -1;
+    g_after_fork_live     = -1;
 }
 
 static void reset_state(void) {
@@ -133,6 +158,8 @@ long fio_test_ring_setup(uint32_t entries, astia_rings** out) {
             g_pool->max_live = g_pool->live;
 
         *out = &slot->ring.header;
+
+        g_active_ring = *out;
 
         return 0;
     }
@@ -182,6 +209,23 @@ long fio_test_ring_submit(astia_rings* ring, uint32_t entries) {
 
     size_t count = 0;
 
+    /* A deferred kick consumes its SQEs but withholds the completions: the
+       waiter parks first, exactly like a device that has not finished yet. */
+    if (g_defer_kick) {
+        g_defer_kick = 0;
+
+        while (count < entries && head != tail) {
+            g_deferred[g_deferred_count++] = astia_rings_sqes(ring)[head & sq->mask];
+
+            __atomic_store_n(&sq->head, head + 1, __ATOMIC_RELEASE);
+            ++head;
+
+            ++count;
+        }
+
+        return (long) count;
+    }
+
     while (count < entries && head != tail) {
         const astia_sqe sqe = astia_rings_sqes(ring)[head & sq->mask];
 
@@ -205,6 +249,84 @@ long fio_test_ring_submit(astia_rings* ring, uint32_t entries) {
 }
 
 long fio_test_ring_yield(void) {
+    return 0;
+}
+
+long fio_test_ring_park(uint32_t* word, uint32_t expected) {
+    (void) word;
+    (void) expected;
+
+    ++g_park_calls;
+
+    if (!g_fork_in_park)
+        return -1;
+
+    g_fork_in_park = 0;
+
+    astia_rings*   ring   = g_active_ring;
+    const uint32_t canary = ring->resv0 = 0x51a1c0de;
+
+    /* Fork from inside the wait, the shape a signal handler produces: the
+       wait's local ring pointer is live on this stack when fork() runs.
+       prepare_fork() must leave that ring alone; the child drops its
+       inherited handles and uses a ring of its own.  The host has no Astia
+       fork syscall, so run the libc preparation step and then a raw host
+       fork, exactly the order process.c uses. */
+    __astia_fio_prepare_fork();
+
+    /* The wait still owns the ring: preparation must not have released it. */
+    CHECK(g_pool->destroys == 0);
+    CHECK(g_pool->live == 1);
+
+    pid_t pid = (pid_t) syscall(SYS_fork);
+
+    CHECK(pid >= 0);
+
+    if (pid == 0) {
+        __astia_fio_after_fork();
+
+        int ok = test_read() == 0;
+
+        __astia_fio_prepare_exec();
+
+        syscall(SYS_exit, ok ? (long) 0 : (long) 1);
+    }
+
+    int status = 0;
+
+    CHECK(syscall(SYS_wait4, (long) pid, &status, (long) 0, (long) 0) == pid);
+    CHECK(status == 0);
+
+    g_after_fork_destroys = g_pool->destroys;
+    g_after_fork_live     = g_pool->live;
+
+    /* A ring destroyed under the wait must not be resumed on: report the
+       failure and stop instead of dereferencing it after park returns. */
+    if (g_pool->destroys != 1 || g_pool->live != 1 || ring->resv0 != canary) {
+        CHECK(g_pool->destroys == 1);
+        CHECK(g_pool->live == 1);
+        CHECK(ring->resv0 == canary);
+
+        (void) fflush(stdout);
+
+        syscall(SYS_exit, (long) 1);
+    }
+
+    for (size_t i = 0; i < g_deferred_count; ++i) {
+        astia_cq_ring* cq   = astia_rings_cq(ring);
+        uint32_t       tail = __atomic_load_n(&cq->tail, __ATOMIC_RELAXED);
+
+        astia_cqe* cqe = &astia_rings_cqes(ring)[tail & cq->mask];
+
+        cqe->user_data = g_deferred[i].user_data;
+        cqe->result    = g_deferred[i].op == OP_POLL_ADD ? 1 : 0;
+        cqe->flags     = 0;
+
+        __atomic_store_n(&cq->tail, tail + 1, __ATOMIC_RELEASE);
+    }
+
+    g_deferred_count = 0;
+
     return 0;
 }
 
@@ -451,6 +573,36 @@ static void test_exit_release_is_kernel_owned(void) {
     CHECK(g_pool->destroys == 0);
 }
 
+/* Fork while this thread is parked inside poll's wait.  The wait keeps a
+   local ring pointer on the stack, so the fork path must not release that
+   ring: the child owns none of it and lazily acquires its own.  This is the
+   destroy-then-reuse shape of #167/#951 - a payload whose archive released
+   the ring from prepare_fork() faults at astia_rings_cq() when the wait
+   resumes. */
+static void test_fork_during_poll_wait_keeps_parent_ring(void) {
+    struct pollfd fd = {0};
+
+    reset_state();
+
+    fd.fd     = 1;
+    fd.events = POLLIN;
+
+    g_defer_kick   = 1;
+    g_fork_in_park = 1;
+
+    CHECK(__astia_fio_poll(&fd, 1, -1) == 1);
+    CHECK((fd.revents & POLLIN) != 0);
+    CHECK(g_park_calls == 1);
+    CHECK(g_after_fork_destroys == 1);
+    CHECK(g_after_fork_live == 1);
+    CHECK(g_pool->live == 1);
+    CHECK(g_pool->invalid_destroys == 0);
+
+    __astia_fio_prepare_exec();
+
+    CHECK(g_pool->live == 0);
+}
+
 int main(void) {
     static struct fake_pool storage;
 
@@ -465,6 +617,7 @@ int main(void) {
     test_fork_child_resets_without_touching_parent();
     test_fork_child_drops_parent_deferred_tags();
     test_aio_slot_does_not_deref_released_ring();
+    test_fork_during_poll_wait_keeps_parent_ring();
     test_repeated_exec_cycles_stay_bounded();
     test_repeated_fork_exec_cycles_stay_bounded();
     test_exit_release_is_kernel_owned();
