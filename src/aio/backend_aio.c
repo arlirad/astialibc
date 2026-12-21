@@ -306,10 +306,10 @@ long __astia_fio_ring_pin(void* ring, uint64_t epoch) {
     return rc;
 }
 
-void __astia_fio_ring_unpin(void* ring) {
+void __astia_fio_ring_unpin(void* ring, uint64_t epoch) {
     int last = 0;
 
-    if (ring == NULL)
+    if (ring == NULL || epoch == 0)
         return;
 
     ring_handles_acquire();
@@ -317,7 +317,10 @@ void __astia_fio_ring_unpin(void* ring) {
     for (size_t i = 0; i < FIO_RING_HANDLES_MAX; ++i) {
         struct fio_ring_handle* handle = &g_ring_handles[i];
 
-        if (handle->ring != (astia_rings*) ring)
+        /* Match the epoch too: after a ring is destroyed its address can be
+           reused by a new ring, and a stale carrier must not drop the new
+           handle's last user (#167). */
+        if (handle->ring != (astia_rings*) ring || handle->epoch != epoch)
             continue;
 
         if (--handle->users == 0) {
@@ -1678,16 +1681,17 @@ long __astia_fio_sleep_absolute(uint64_t deadline_nanoseconds) {
  * defers the final release until after the ring is no longer touched. */
 typedef struct {
     astia_rings* ring;
+    uint64_t     epoch;
     int          held;
 } fio_ring_ref;
 
 static void fio_ring_ref_leave(fio_ring_ref* ref) {
     if (ref->held)
-        __astia_fio_ring_unpin(ref->ring);
+        __astia_fio_ring_unpin(ref->ring, ref->epoch);
 }
 
 static fio_ring_ref fio_ring_ref_enter(astia_rings* ring, uint64_t epoch) {
-    fio_ring_ref ref = {ring, 0};
+    fio_ring_ref ref = {ring, epoch, 0};
 
     if (ring != NULL && epoch != 0 && __astia_fio_ring_pin(ring, epoch) == 0)
         ref.held = 1;

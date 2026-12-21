@@ -143,7 +143,7 @@ static int aio_update(struct aio_slot* slot) {
     aio_lock();
 
     if (pinned)
-        __astia_fio_ring_unpin(ring);
+        __astia_fio_ring_unpin(ring, epoch);
 
     if (rc == -EAGAIN) {
         slot->polling = 0;
@@ -719,8 +719,9 @@ long __attribute__((weak)) __astia_fio_ring_pin(void* ring, uint64_t epoch) {
     return 0;
 }
 
-void __attribute__((weak)) __astia_fio_ring_unpin(void* ring) {
+void __attribute__((weak)) __astia_fio_ring_unpin(void* ring, uint64_t epoch) {
     (void) ring;
+    (void) epoch;
 }
 
 long __attribute__((weak)) __astia_fio_aio_result(void* ring, uint64_t tag,
