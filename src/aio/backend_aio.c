@@ -1049,6 +1049,18 @@ void __astia_fio_prepare_exec(void) {
     fio_release_rings();
 }
 
+/* Release this thread's ring when it exits: a kernel ring slot is process
+   owned, but the TLS handle is one reference per thread, and nothing else
+   drops it - a thread that used aio would otherwise leak a handle and its
+   mapping until the 128-handle table is exhausted.  The slot itself survives
+   while other threads (or cached AIO slots) still hold references. */
+void __astia_fio_thread_exit(void) {
+    if (g_ring_in_use != 0)
+        return;
+
+    fio_release_rings();
+}
+
 void __astia_fio_prepare_fork(void) {
     /* Never release the ring under an in-progress AIO call in this thread:
        the call holds a local ring pointer (#951, #167). */

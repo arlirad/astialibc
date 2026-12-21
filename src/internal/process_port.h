@@ -20,6 +20,7 @@ void __astia_process_exit(int status);
    ring pointer, tag counter and in-flight tag would otherwise be inherited
    from another thread (see backend_aio.c). */
 void __astia_fio_thread_init(void);
+void __astia_fio_thread_exit(void);
 long __astia_process_getpid(void);
 long __astia_process_getppid(void);
 long __astia_process_gettid(void);
