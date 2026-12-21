@@ -1,8 +1,9 @@
+#include <astia/api/gfx.h>
+
 #include "internal/file_port.h"
 #include "internal/net_ifreq.h"
 #include <sys/ioctl.h>
 
-#include <astia/api/gfx.h>
 #include <errno.h>
 #include <stdarg.h>
 #include <termios.h>
@@ -94,8 +95,8 @@ int ioctl(int fd, unsigned long request, ...) {
     else if (request == GFX_IOCTL_WAIT_VBLANK) {
         length = sizeof(struct gfx_vblank);
     }
-    else if (request == GFX_IOCTL_DESTROY_SCANOUT ||
-             request == GFX_IOCTL_TAKE_MASTER || request == GFX_IOCTL_DROP_MASTER) {
+    else if (request == GFX_IOCTL_DESTROY_SCANOUT || request == GFX_IOCTL_TAKE_MASTER ||
+             request == GFX_IOCTL_DROP_MASTER) {
         arg = NULL;
     }
     else {

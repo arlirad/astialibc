@@ -227,6 +227,7 @@ install(DIRECTORY ${ASTIA_LIBC_ARCH_INCLUDE_DIR}/ DESTINATION ${CMAKE_INSTALL_IN
 set(ASTIA_LIBC_KERNEL_HEADERS
   ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/aio.h
   ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/errno.h
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/gfx.h
   ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/iovec.h
   ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/netlink.h
   ${CMAKE_CURRENT_SOURCE_DIR}/include/astia/api/signal.h
