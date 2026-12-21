@@ -15,6 +15,11 @@ extern _Thread_local unsigned int __astia_signal_handler_depth;
 struct astia_itimerval;
 struct utsname;
 void __astia_process_exit(int status);
+/* Reset this thread's aio state after thread creation: the kernel's TLS
+   clone starts a new thread with a copy of its creator's TLS image, so the
+   ring pointer, tag counter and in-flight tag would otherwise be inherited
+   from another thread (see backend_aio.c). */
+void __astia_fio_thread_init(void);
 long __astia_process_getpid(void);
 long __astia_process_getppid(void);
 long __astia_process_gettid(void);

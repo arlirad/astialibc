@@ -157,8 +157,16 @@ static void pthread_thread_exit(void* result) {
     __builtin_unreachable();
 }
 
+/* Weak default: the aio backend (backend_aio.c) provides the real reset.
+   Host tests that link this file without the aio backend get a no-op. */
+__attribute__((weak)) void __astia_fio_thread_init(void) {}
+
 static void pthread_start_trampoline(void* function_value, void* argument) {
     void* (*function)(void*) = (void* (*) (void*) ) function_value;
+
+    /* Thread creation clones the creator's TLS image: drop the inherited aio
+       thread state before the new thread runs any file call. */
+    __astia_fio_thread_init();
 
     pthread_thread_exit(function(argument));
 }
