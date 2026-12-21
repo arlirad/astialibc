@@ -7,9 +7,22 @@
     .globl _start
     .type _start, @function
 _start:
+    # Derive $gp from the runtime entry: a link-time absolute $gp is only
+    # valid for a static image running at its link address, and faults on
+    # the first GOT access when a PIE payload is loaded at 0x400000.  This
+    # is the canonical _gp_disp expansion ($25 = entry, set by the kernel or
+    # loader), placed first so $25 is the address of the sequence.
+    lui     $gp, %hi(_gp_disp)
+    daddiu  $gp, $gp, %lo(_gp_disp)
+    daddu   $gp, $gp, $25
+
     move    $fp, $0             # outermost frame: unwinding stops here
-    lui     $gp, %hi(_gp)        # static, non-PIE image: $gp is an address
-    daddiu  $gp, $gp, %lo(_gp)
+    # Derive $gp from the runtime PC: a link-time absolute $gp is only valid
+    # for a static image that runs at its link address, and faults on the
+    # first GOT access when a PIE payload is loaded at 0x400000.  The
+    # difference _gp - 1b is a link-time constant, so adding the runtime
+    # address of 1b (captured through bal) yields _gp plus the load bias.
+
     ld      $a0, 0($sp)         # argc
     daddiu  $a1, $sp, 8         # argv
     dsll    $t0, $a0, 3
