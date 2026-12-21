@@ -65,6 +65,7 @@ static astia_sqe    g_deferred[deferred_max];
 static size_t       g_deferred_count;
 static int          g_defer_kick;
 static int          g_fork_in_park;
+static int          g_unpin_in_park;
 static int          g_park_calls;
 static int          g_after_fork_destroys = -1;
 static int          g_after_fork_live     = -1;
@@ -123,6 +124,7 @@ static void pool_reset(void) {
     g_deferred_count      = 0;
     g_defer_kick          = 0;
     g_fork_in_park        = 0;
+    g_unpin_in_park       = 0;
     g_park_calls          = 0;
     g_after_fork_destroys = -1;
     g_after_fork_live     = -1;
@@ -258,58 +260,86 @@ long fio_test_ring_park(uint32_t* word, uint32_t expected) {
 
     ++g_park_calls;
 
-    if (!g_fork_in_park)
-        return -1;
+    astia_rings* ring = g_active_ring;
 
-    g_fork_in_park = 0;
+    if (g_unpin_in_park) {
+        g_unpin_in_park = 0;
 
-    astia_rings*   ring   = g_active_ring;
-    const uint32_t canary = ring->resv0 = 0x51a1c0de;
+        const uint64_t epoch = __astia_fio_aio_epoch();
 
-    /* Fork from inside the wait, the shape a signal handler produces: the
-       wait's local ring pointer is live on this stack when fork() runs.
-       prepare_fork() must leave that ring alone; the child drops its
-       inherited handles and uses a ring of its own.  The host has no Astia
-       fork syscall, so run the libc preparation step and then a raw host
-       fork, exactly the order process.c uses. */
-    __astia_fio_prepare_fork();
+        CHECK(epoch != 0);
 
-    /* The wait still owns the ring: preparation must not have released it. */
-    CHECK(g_pool->destroys == 0);
-    CHECK(g_pool->live == 1);
-
-    pid_t pid = (pid_t) syscall(SYS_fork);
-
-    CHECK(pid >= 0);
-
-    if (pid == 0) {
-        __astia_fio_after_fork();
-
-        int ok = test_read() == 0;
+        /* Model a cached AIO slot: it pins the ring, then the thread's TLS
+           handle is released (exec carrier clearing), and finally the slot
+           unpins.  Without a reference held by the in-flight poll that last
+           unpin destroys the ring the wait is still using. */
+        CHECK(__astia_fio_ring_pin(ring, epoch) == 0);
 
         __astia_fio_prepare_exec();
 
-        syscall(SYS_exit, ok ? (long) 0 : (long) 1);
+        __astia_fio_ring_unpin(ring);
+
+        if (g_pool->destroys != 0) {
+            CHECK(g_pool->destroys == 0);
+
+            (void) fflush(stdout);
+
+            syscall(SYS_exit, (long) 1);
+        }
     }
+    else if (g_fork_in_park) {
+        g_fork_in_park = 0;
 
-    int status = 0;
+        const uint32_t canary = ring->resv0 = 0x51a1c0de;
 
-    CHECK(syscall(SYS_wait4, (long) pid, &status, (long) 0, (long) 0) == pid);
-    CHECK(status == 0);
+        /* Fork from inside the wait, the shape a signal handler produces: the
+           wait's local ring pointer is live on this stack when fork() runs.
+           prepare_fork() must leave that ring alone; the child drops its
+           inherited handles and uses a ring of its own.  The host has no Astia
+           fork syscall, so run the libc preparation step and then a raw host
+           fork, exactly the order process.c uses. */
+        __astia_fio_prepare_fork();
 
-    g_after_fork_destroys = g_pool->destroys;
-    g_after_fork_live     = g_pool->live;
-
-    /* A ring destroyed under the wait must not be resumed on: report the
-       failure and stop instead of dereferencing it after park returns. */
-    if (g_pool->destroys != 1 || g_pool->live != 1 || ring->resv0 != canary) {
-        CHECK(g_pool->destroys == 1);
+        /* The wait still owns the ring: preparation must not have released it. */
+        CHECK(g_pool->destroys == 0);
         CHECK(g_pool->live == 1);
-        CHECK(ring->resv0 == canary);
 
-        (void) fflush(stdout);
+        pid_t pid = (pid_t) syscall(SYS_fork);
 
-        syscall(SYS_exit, (long) 1);
+        CHECK(pid >= 0);
+
+        if (pid == 0) {
+            __astia_fio_after_fork();
+
+            int ok = test_read() == 0;
+
+            __astia_fio_prepare_exec();
+
+            syscall(SYS_exit, ok ? (long) 0 : (long) 1);
+        }
+
+        int status = 0;
+
+        CHECK(syscall(SYS_wait4, (long) pid, &status, (long) 0, (long) 0) == pid);
+        CHECK(status == 0);
+
+        g_after_fork_destroys = g_pool->destroys;
+        g_after_fork_live     = g_pool->live;
+
+        /* A ring destroyed under the wait must not be resumed on: report the
+           failure and stop instead of dereferencing it after park returns. */
+        if (g_pool->destroys != 1 || g_pool->live != 1 || ring->resv0 != canary) {
+            CHECK(g_pool->destroys == 1);
+            CHECK(g_pool->live == 1);
+            CHECK(ring->resv0 == canary);
+
+            (void) fflush(stdout);
+
+            syscall(SYS_exit, (long) 1);
+        }
+    }
+    else {
+        return -1;
     }
 
     for (size_t i = 0; i < g_deferred_count; ++i) {
@@ -603,6 +633,32 @@ static void test_fork_during_poll_wait_keeps_parent_ring(void) {
     CHECK(g_pool->live == 0);
 }
 
+/* A cached AIO slot can be the last registered user of a ring: it pins the
+   ring, the thread's TLS handle is released (exec carrier clearing), and the
+   slot unpins.  A poll waiting on that ring must hold a reference of its own,
+   or the unpin destroys the mapping and the next CQ peek faults at cq_off. */
+static void test_last_unpin_during_poll_wait_keeps_ring(void) {
+    struct pollfd fd = {0};
+
+    reset_state();
+
+    fd.fd     = 1;
+    fd.events = POLLIN;
+
+    g_defer_kick    = 1;
+    g_unpin_in_park = 1;
+
+    CHECK(__astia_fio_poll(&fd, 1, -1) == 1);
+    CHECK((fd.revents & POLLIN) != 0);
+    CHECK(g_park_calls == 1);
+
+    /* The slot's unpin no longer destroys the ring under the wait; the
+       reference poll held is released on return and is the last one. */
+    CHECK(g_pool->destroys == 1);
+    CHECK(g_pool->live == 0);
+    CHECK(g_pool->invalid_destroys == 0);
+}
+
 int main(void) {
     static struct fake_pool storage;
 
@@ -618,6 +674,7 @@ int main(void) {
     test_fork_child_drops_parent_deferred_tags();
     test_aio_slot_does_not_deref_released_ring();
     test_fork_during_poll_wait_keeps_parent_ring();
+    test_last_unpin_during_poll_wait_keeps_ring();
     test_repeated_exec_cycles_stay_bounded();
     test_repeated_fork_exec_cycles_stay_bounded();
     test_exit_release_is_kernel_owned();
