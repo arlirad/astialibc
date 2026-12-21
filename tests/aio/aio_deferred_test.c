@@ -46,14 +46,14 @@ static void* roundtrip_worker(void* argument) {
 
         fio_cq_lock(context->state);
 
-        stored = fio_deferred_put(context->state, ring, tag, value);
+        stored = fio_deferred_put(context->state, ring, 1, tag, value);
 
         fio_cq_unlock(context->state);
 
         fio_cq_lock(context->state);
 
-        taken = fio_deferred_take(context->state, ring, tag, &result);
-        again = fio_deferred_take(context->state, ring, tag, &result);
+        taken = fio_deferred_take(context->state, ring, 1, tag, &result);
+        again = fio_deferred_take(context->state, ring, 1, tag, &result);
 
         fio_cq_unlock(context->state);
 
@@ -78,7 +78,7 @@ static void* handoff_producer(void* argument) {
 
             fio_cq_lock(state);
 
-            stored = fio_deferred_put(state, &ring_storage[slot], tag, value);
+            stored = fio_deferred_put(state, &ring_storage[slot], 1, tag, value);
 
             fio_cq_unlock(state);
 
@@ -128,8 +128,8 @@ static void test_cross_thread_handoff(struct fio_cq_state* state) {
 
             fio_cq_lock(state);
 
-            taken = fio_deferred_take(state, &ring_storage[slot], tag, &result);
-            again = fio_deferred_take(state, &ring_storage[slot], tag, &result);
+            taken = fio_deferred_take(state, &ring_storage[slot], 1, tag, &result);
+            again = fio_deferred_take(state, &ring_storage[slot], 1, tag, &result);
 
             fio_cq_unlock(state);
 
@@ -149,16 +149,16 @@ static void test_capacity_backpressure(struct fio_cq_state* state) {
     fio_cq_reset(state);
 
     for (int i = 0; i < ASTIA_AIO_DEFERRED_CAPACITY; ++i) {
-        CHECK(fio_deferred_put(state, &ring_storage[0], (uint64_t) i, i) == 1);
+        CHECK(fio_deferred_put(state, &ring_storage[0], 1, (uint64_t) i, i) == 1);
     }
 
-    CHECK(fio_deferred_put(state, &ring_storage[0], 9999, 0) == 0);
+    CHECK(fio_deferred_put(state, &ring_storage[0], 1, 9999, 0) == 0);
 
-    taken = fio_deferred_take(state, &ring_storage[0], 0, &result);
+    taken = fio_deferred_take(state, &ring_storage[0], 1, 0, &result);
 
     CHECK(taken == 1);
     CHECK(result == 0);
-    CHECK(fio_deferred_put(state, &ring_storage[0], 9999, 0) == 1);
+    CHECK(fio_deferred_put(state, &ring_storage[0], 1, 9999, 0) == 1);
 
     fio_cq_reset(state);
 }

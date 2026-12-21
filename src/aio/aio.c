@@ -138,7 +138,7 @@ static int aio_update(struct aio_slot* slot) {
 
     aio_unlock();
 
-    rc = __astia_fio_aio_result(ring, tag, &result);
+    rc = __astia_fio_aio_result(ring, epoch, tag, &result);
 
     aio_lock();
 
@@ -724,8 +724,8 @@ void __attribute__((weak)) __astia_fio_ring_unpin(void* ring, uint64_t epoch) {
     (void) epoch;
 }
 
-long __attribute__((weak)) __astia_fio_aio_result(void* ring, uint64_t tag,
-                                                  long* result) {
+long __attribute__((weak)) __astia_fio_aio_result(void* ring, uint64_t epoch,
+                                                  uint64_t tag, long* result) {
     size_t i;
 
     (void) ring;

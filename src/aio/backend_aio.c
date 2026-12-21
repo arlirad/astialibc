@@ -472,40 +472,41 @@ static void fio_aio_notify_install(void) {
  * signal with its own handler, and it backs off while nothing completes.
  * Progress (a reaped completion) resets the backoff. */
 
-/* Per-thread nesting depth of fio_ring_wait().
+/* Per-thread nesting depth of AIO calls that cache a ring pointer.
  *
- * A ring wait keeps a local ring pointer on its stack.  fork() calls
- * __astia_fio_prepare_fork(), which must not release that ring while the wait
- * is still using it (#951), so it skips the release while this depth is
- * non-zero.  The depth is bracketed by fio_ring_wait_enter() and the cleanup
- * guard in fio_ring_wait(): every return path, including the early ones, has
- * to drop it again or this thread would never release its ring. */
-static _Thread_local int g_ring_waiting;
+ * The wait, the synchronous transaction, the batch and poll all keep a local
+ * ring pointer on their stack across points where a release could run.  A
+ * release must not detach the last handle under such a call (#951, #167), so
+ * fio_release_rings() skips while this depth is non-zero.  The depth is
+ * bracketed by fio_ring_use_enter() and a cleanup guard: every return path,
+ * including the early ones, has to drop it again or this thread would never
+ * release its ring. */
+static _Thread_local int g_ring_in_use;
 
-/* RAII bracket for the wait depth.  fio_ring_wait() returns early from
- * several places, so the decrement lives in a cleanup handler instead of at
- * the bottom of the function. */
+/* RAII bracket for the in-use depth.  The bracketed functions return early
+ * from several places, so the decrement lives in a cleanup handler instead
+ * of at the bottom. */
 typedef struct {
     int* depth;
-} fio_ring_wait_guard;
+} fio_ring_use_guard;
 
-static void fio_ring_wait_leave(fio_ring_wait_guard* guard) {
+static void fio_ring_use_leave(fio_ring_use_guard* guard) {
     --*guard->depth;
 }
 
-static fio_ring_wait_guard fio_ring_wait_enter(void) {
-    fio_ring_wait_guard guard;
+static fio_ring_use_guard fio_ring_use_enter(void) {
+    fio_ring_use_guard guard;
 
-    guard.depth = &g_ring_waiting;
+    guard.depth = &g_ring_in_use;
 
-    ++g_ring_waiting;
+    ++g_ring_in_use;
 
     return guard;
 }
 
 static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
-    fio_ring_wait_guard wait __attribute__((cleanup(fio_ring_wait_leave))) =
-        fio_ring_wait_enter();
+    fio_ring_use_guard use __attribute__((cleanup(fio_ring_use_leave))) =
+        fio_ring_use_enter();
 
     const unsigned shift = *idle < 2 ? *idle : 2;
 
@@ -604,6 +605,9 @@ static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
  * then g_inflight stays set and the next transaction stops at this same
  * gate instead of compounding the unknown state. */
 static long settle(void) {
+    fio_ring_use_guard use __attribute__((cleanup(fio_ring_use_leave))) =
+        fio_ring_use_enter();
+
     struct fio_cq_state* state = cq_state();
 
     long result;
@@ -615,7 +619,7 @@ static long settle(void) {
 
         fio_cq_lock(state);
 
-        if (fio_deferred_take(state, g_ring, g_inflight, &result)) {
+        if (fio_deferred_take(state, g_ring, g_ring_epoch, g_inflight, &result)) {
             g_inflight = 0;
 
             fio_cq_unlock(state);
@@ -627,7 +631,8 @@ static long settle(void) {
         if (c != NULL) {
             int ours = (c->user_data == g_inflight);
 
-            if (!ours && !fio_deferred_put(state, g_ring, c->user_data, c->result)) {
+            if (!ours &&
+                !fio_deferred_put(state, g_ring, g_ring_epoch, c->user_data, c->result)) {
                 fio_cq_unlock(state);
 
                 return -EAGAIN;
@@ -663,6 +668,9 @@ static long settle(void) {
  * find with our tag is ours and nothing else can be pending. */
 static long transact(uint32_t op, int32_t fd, uint64_t off, const void* addr,
                      uint32_t len, uint32_t op_flags, uint32_t aux) {
+    fio_ring_use_guard use __attribute__((cleanup(fio_ring_use_leave))) =
+        fio_ring_use_enter();
+
     struct fio_cq_state* state;
     astia_rings*         r;
     astia_sqe*           s;
@@ -763,7 +771,7 @@ static long transact(uint32_t op, int32_t fd, uint64_t off, const void* addr,
     for (;;) {
         fio_cq_lock(state);
 
-        if (fio_deferred_take(state, r, tag, &rc)) {
+        if (fio_deferred_take(state, r, g_ring_epoch, tag, &rc)) {
             fio_cq_unlock(state);
 
             return rc;
@@ -791,7 +799,7 @@ static long transact(uint32_t op, int32_t fd, uint64_t off, const void* addr,
             return rc;
         }
 
-        if (!fio_deferred_put(state, r, c->user_data, c->result)) {
+        if (!fio_deferred_put(state, r, g_ring_epoch, c->user_data, c->result)) {
             g_inflight = tag;
 
             fio_cq_unlock(state);
@@ -807,6 +815,9 @@ static long transact(uint32_t op, int32_t fd, uint64_t off, const void* addr,
 
 static long aio_submit_op(uint32_t op, int fd, uint32_t op_flags, uint64_t off,
                           const void* address, uint32_t length, uint64_t* tag_out) {
+    fio_ring_use_guard use __attribute__((cleanup(fio_ring_use_leave))) =
+        fio_ring_use_enter();
+
     astia_rings* r;
     astia_sqe*   s;
     uint64_t     tag;
@@ -896,7 +907,7 @@ uint64_t __astia_fio_aio_epoch(void) {
     return g_ring_epoch;
 }
 
-long __astia_fio_aio_result(void* ring, uint64_t tag, long* result) {
+long __astia_fio_aio_result(void* ring, uint64_t epoch, uint64_t tag, long* result) {
     struct fio_cq_state* state = &g_cq_state;
     astia_rings*         r     = ring != NULL ? ring : g_ring;
     astia_cqe*           c;
@@ -912,7 +923,7 @@ long __astia_fio_aio_result(void* ring, uint64_t tag, long* result) {
     for (;;) {
         fio_cq_lock(state);
 
-        if (fio_deferred_take(state, r, tag, result)) {
+        if (fio_deferred_take(state, r, epoch, tag, result)) {
             fio_cq_unlock(state);
 
             return 1;
@@ -935,7 +946,7 @@ long __astia_fio_aio_result(void* ring, uint64_t tag, long* result) {
             return 1;
         }
 
-        if (!fio_deferred_put(state, r, c->user_data, c->result)) {
+        if (!fio_deferred_put(state, r, epoch, c->user_data, c->result)) {
             fio_cq_unlock(state);
 
             return -EAGAIN;
@@ -987,6 +998,13 @@ static int fio_release_ring(astia_rings** ring, uint64_t* epoch) {
    signal-handler transaction ring may alias; detaching both handles balances
    the two attach calls and destroys the slot once. */
 static void fio_release_rings(void) {
+    /* A bracketed AIO call still has the ring on its stack: detaching the
+       last handle here would unmap it under the call.  On a successful exec
+       the kernel releases the slot anyway; on a failed one the ring must
+       stay usable. */
+    if (g_ring_in_use != 0)
+        return;
+
     const int normal = fio_release_ring(&g_ring, &g_ring_epoch);
     const int signal = fio_release_ring(&g_signal_ring, &g_signal_ring_epoch);
 
@@ -1015,9 +1033,9 @@ void __astia_fio_prepare_exec(void) {
 }
 
 void __astia_fio_prepare_fork(void) {
-    /* Never release the ring under an in-progress wait in this thread: the
-       wait holds a local ring pointer (#951). */
-    if (g_ring_waiting != 0)
+    /* Never release the ring under an in-progress AIO call in this thread:
+       the call holds a local ring pointer (#951, #167). */
+    if (g_ring_in_use != 0)
         return;
 
     /* Fork keeps the ring with the parent: nothing is destroyed here.  The
@@ -1085,6 +1103,9 @@ static void batch_unpublish(astia_rings* r, size_t entries) {
 }
 
 long __astia_fio_read_batch(struct astia_fio_batch_read* requests, size_t count) {
+    fio_ring_use_guard use __attribute__((cleanup(fio_ring_use_leave))) =
+        fio_ring_use_enter();
+
     struct fio_cq_state* state;
     astia_rings*         r;
     astia_sq_ring*       sq;
@@ -1204,7 +1225,8 @@ long __astia_fio_read_batch(struct astia_fio_batch_read* requests, size_t count)
         fio_cq_lock(state);
 
         for (size_t i = 0; i < accepted; ++i) {
-            if (!outstanding[i] || !fio_deferred_take(state, r, first + i, &result))
+            if (!outstanding[i] ||
+                !fio_deferred_take(state, r, g_ring_epoch, first + i, &result))
                 continue;
 
             requests[i].result = result;
@@ -1245,7 +1267,7 @@ long __astia_fio_read_batch(struct astia_fio_batch_read* requests, size_t count)
 
             ++completed;
         }
-        else if (!fio_deferred_put(state, r, tag, c->result)) {
+        else if (!fio_deferred_put(state, r, g_ring_epoch, tag, c->result)) {
             fio_cq_unlock(state);
 
             return -EAGAIN;
@@ -1700,6 +1722,9 @@ static fio_ring_ref fio_ring_ref_enter(astia_rings* ring, uint64_t epoch) {
 }
 
 long __astia_fio_poll(struct pollfd* fds, size_t count, int timeout_ms) {
+    fio_ring_use_guard use __attribute__((cleanup(fio_ring_use_leave))) =
+        fio_ring_use_enter();
+
     struct fio_cq_state* state = cq_state();
     astia_rings*         r;
     uint64_t             tags[IO_MAX_ENTRIES];
@@ -1868,7 +1893,8 @@ long __astia_fio_poll(struct pollfd* fds, size_t count, int timeout_ms) {
                 matched = 1;
             }
 
-            if (!matched && !fio_deferred_put(state, r, c->user_data, c->result)) {
+            if (!matched &&
+                !fio_deferred_put(state, r, ring_ref.epoch, c->user_data, c->result)) {
                 blocked = 1;
 
                 break;
@@ -2013,7 +2039,8 @@ cancel_wait:
                 }
             }
 
-            if (!matched && !fio_deferred_put(state, r, c->user_data, c->result)) {
+            if (!matched &&
+                !fio_deferred_put(state, r, ring_ref.epoch, c->user_data, c->result)) {
                 blocked = 1;
 
                 break;
@@ -2068,6 +2095,7 @@ void __astia_fio_after_fork(void) {
     g_signal_tag         = 0;
     g_signal_inflight    = 0;
     g_signal_transaction = 0;
+    g_ring_in_use        = 0;
 
     fio_cq_reset(&g_cq_state);
     fio_cq_reset(&g_signal_cq_state);
@@ -2101,28 +2129,30 @@ size_t __astia_fio_test_deferred_count(void) {
     return count;
 }
 
-int __astia_fio_test_deferred_take(astia_rings* ring, uint64_t tag, long* result) {
+int __astia_fio_test_deferred_take(astia_rings* ring, uint64_t epoch, uint64_t tag,
+                                   long* result) {
     struct fio_cq_state* state = &g_cq_state;
 
     int taken;
 
     fio_cq_lock(state);
 
-    taken = fio_deferred_take(state, ring, tag, result);
+    taken = fio_deferred_take(state, ring, epoch, tag, result);
 
     fio_cq_unlock(state);
 
     return taken;
 }
 
-int __astia_fio_test_deferred_put(astia_rings* ring, uint64_t tag, long result) {
+int __astia_fio_test_deferred_put(astia_rings* ring, uint64_t epoch, uint64_t tag,
+                                  long result) {
     struct fio_cq_state* state = &g_cq_state;
 
     int put;
 
     fio_cq_lock(state);
 
-    put = fio_deferred_put(state, ring, tag, (int32_t) result);
+    put = fio_deferred_put(state, ring, epoch, tag, (int32_t) result);
 
     fio_cq_unlock(state);
 
@@ -2135,6 +2165,39 @@ void __astia_fio_test_deferred_reset(void) {
     g_cq_state.count = 0;
 
     fio_cq_unlock(&g_cq_state);
+}
+
+void __astia_fio_test_signal_deferred_put(astia_rings* ring, uint64_t epoch, uint64_t tag,
+                                          long result) {
+    fio_cq_lock(&g_signal_cq_state);
+
+    (void) fio_deferred_put(&g_signal_cq_state, ring, epoch, tag, (int32_t) result);
+
+    fio_cq_unlock(&g_signal_cq_state);
+}
+
+int __astia_fio_test_signal_deferred_take(astia_rings* ring, uint64_t epoch, uint64_t tag,
+                                          long* result) {
+    int taken;
+
+    fio_cq_lock(&g_signal_cq_state);
+
+    taken = fio_deferred_take(&g_signal_cq_state, ring, epoch, tag, result);
+
+    fio_cq_unlock(&g_signal_cq_state);
+
+    return taken;
+}
+
+void __astia_fio_test_destroy_ring(astia_rings* ring) {
+    fio_destroy_ring(ring);
+}
+
+void __astia_fio_test_forget_tls_ring(void) {
+    g_ring       = NULL;
+    g_ring_epoch = 0;
+
+    ring_handles_forget();
 }
 
 unsigned __astia_fio_test_wait_count(void) {
