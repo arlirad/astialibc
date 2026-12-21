@@ -1350,6 +1350,76 @@ static void test_getline(void) {
     CHECK(fclose(stream) == 0);
 }
 
+/* A write sink that accepts only part of what it is handed must not lose,
+   duplicate or reorder bytes: the pending buffer keeps the unwritten tail
+   and the next flush resumes at the right offset.  A non-blocking pipe
+   produces exactly that - short positive writes while it has room, then
+   EAGAIN - so drive a payload much larger than the pipe through it,
+   draining between attempts. */
+static void test_partial_write_retries(void) {
+    enum { payload_size = 256 * 1024 };
+
+    int pipe_fds[2] = {-1, -1};
+
+    CHECK(pipe(pipe_fds) == 0);
+
+    const int flags = fcntl(pipe_fds[1], F_GETFL, 0);
+
+    CHECK(flags >= 0);
+    CHECK(fcntl(pipe_fds[1], F_SETFL, flags | O_NONBLOCK) == 0);
+
+    const int read_flags = fcntl(pipe_fds[0], F_GETFL, 0);
+
+    CHECK(read_flags >= 0);
+    CHECK(fcntl(pipe_fds[0], F_SETFL, read_flags | O_NONBLOCK) == 0);
+
+    FILE* f = fdopen(pipe_fds[1], "w");
+
+    CHECK(f != NULL);
+
+    static unsigned char pattern[payload_size];
+    static unsigned char received[payload_size];
+
+    for (int i = 0; i < payload_size; ++i)
+        pattern[i] = (unsigned char) (i * 7 + 3);
+
+    size_t sent         = 0;
+    size_t received_len = 0;
+    int    stalls       = 0;
+
+    while (sent < payload_size) {
+        sent += fwrite(pattern + sent, 1, payload_size - sent, f);
+
+        if (fflush(f) == 0)
+            continue;
+
+        CHECK(errno == EAGAIN || errno == EWOULDBLOCK);
+        CHECK(++stalls < 1000);
+
+        clearerr(f);
+
+        ssize_t r;
+
+        while (received_len < payload_size &&
+               (r = read(pipe_fds[0], received + received_len,
+                         payload_size - received_len)) > 0)
+            received_len += (size_t) r;
+    }
+
+    CHECK(fflush(f) == 0);
+
+    ssize_t r;
+
+    while (received_len < payload_size && (r = read(pipe_fds[0], received + received_len,
+                                                    payload_size - received_len)) > 0)
+        received_len += (size_t) r;
+
+    CHECK(stalls > 0); /* the pipe really filled: short writes happened */
+    CHECK(received_len == payload_size);
+    CHECK(memcmp(received, pattern, payload_size) == 0);
+    CHECK(fclose(f) == 0);
+}
+
 int main(void) {
     (void) unlink(P1);
     (void) unlink(P2);
@@ -1371,6 +1441,7 @@ int main(void) {
     test_read_write_switch();
     test_errors();
     test_fdopen();
+    test_partial_write_retries();
     test_dup2_resets_stream_position();
     test_chars_and_lines();
     test_getline();
