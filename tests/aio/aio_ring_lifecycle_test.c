@@ -277,7 +277,7 @@ long fio_test_ring_park(uint32_t* word, uint32_t expected) {
 
         __astia_fio_prepare_exec();
 
-        __astia_fio_ring_unpin(ring);
+        __astia_fio_ring_unpin(ring, epoch);
 
         if (g_pool->destroys != 0) {
             CHECK(g_pool->destroys == 0);
@@ -659,6 +659,53 @@ static void test_last_unpin_during_poll_wait_keeps_ring(void) {
     CHECK(g_pool->invalid_destroys == 0);
 }
 
+/* A carrier that was pinned against an old ring must not drop the last user
+   of a *new* ring that reuses the same address: unpin matches the epoch too. */
+static void test_stale_unpin_does_not_destroy_reused_ring(void) {
+    reset_state();
+
+    CHECK(test_read() == 0);
+
+    astia_rings*   first       = g_active_ring;
+    const uint64_t first_epoch = __astia_fio_aio_epoch();
+
+    CHECK(first_epoch != 0);
+
+    /* A cached carrier pins the ring, then the thread handle goes away. */
+    CHECK(__astia_fio_ring_pin(first, first_epoch) == 0);
+
+    __astia_fio_prepare_exec();
+
+    CHECK(g_pool->live == 1);
+
+    /* The carrier's unpin is the last user of the old ring. */
+    __astia_fio_ring_unpin(first, first_epoch);
+
+    CHECK(g_pool->live == 0);
+    CHECK(g_pool->destroys == 1);
+
+    /* The next ring reuses the same slot address with a new epoch. */
+    CHECK(test_read() == 0);
+
+    astia_rings*   second       = g_active_ring;
+    const uint64_t second_epoch = __astia_fio_aio_epoch();
+
+    CHECK(second == first);
+    CHECK(second_epoch != first_epoch);
+    CHECK(g_pool->live == 1);
+
+    /* A second, stale unpin for the old epoch must be a no-op. */
+    __astia_fio_ring_unpin(first, first_epoch);
+
+    CHECK(g_pool->live == 1);
+    CHECK(g_pool->destroys == 1);
+
+    __astia_fio_prepare_exec();
+
+    CHECK(g_pool->live == 0);
+    CHECK(g_pool->destroys == 2);
+}
+
 int main(void) {
     static struct fake_pool storage;
 
@@ -675,6 +722,7 @@ int main(void) {
     test_aio_slot_does_not_deref_released_ring();
     test_fork_during_poll_wait_keeps_parent_ring();
     test_last_unpin_during_poll_wait_keeps_ring();
+    test_stale_unpin_does_not_destroy_reused_ring();
     test_repeated_exec_cycles_stay_bounded();
     test_repeated_fork_exec_cycles_stay_bounded();
     test_exit_release_is_kernel_owned();
