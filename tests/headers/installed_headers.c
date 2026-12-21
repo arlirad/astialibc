@@ -7,6 +7,10 @@
 #include <astia/api/wait.h>
 
 #include <stddef.h>
+#include <ucontext.h>
+
+_Static_assert(offsetof(ucontext_t, uc_mcontext) == 0,
+               "a handler's context argument must overlay uc_mcontext");
 
 _Static_assert(PARMRK == 0x000008, "installed PARMRK must match the ABI");
 _Static_assert(ISTRIP == 0x000020, "installed ISTRIP must match the ABI");

@@ -107,6 +107,13 @@ target_include_directories(libc_armv7_signal_context_test PRIVATE
   ${PROJECT_SOURCE_DIR}/include)
 add_test(NAME libc_armv7_signal_context_test COMMAND libc_armv7_signal_context_test)
 
+# The POSIX register names overlay the same kernel frame, so pin them on every
+# host build as well.
+add_executable(libc_armv7_ucontext_test headers/armv7_ucontext_test.c)
+target_include_directories(libc_armv7_ucontext_test PRIVATE
+  ${PROJECT_SOURCE_DIR}/include)
+add_test(NAME libc_armv7_ucontext_test COMMAND libc_armv7_ucontext_test)
+
 add_executable(libc_riscv64_signal_context_test headers/riscv64_signal_context_test.c)
 target_include_directories(libc_riscv64_signal_context_test PRIVATE
   ${PROJECT_SOURCE_DIR}/include)
