@@ -375,16 +375,29 @@ static unsigned g_test_waits;
  * a futex wake on one process-wide word; every waiter samples that word
  * after arming the notification, so a completion posted while it sleeps
  * wakes it immediately instead of after the 1/2/4 ms backoff. */
-static uint32_t g_aio_notify_word;
+/* Wakeup generation for parked AIO waiters.
+ *
+ * Written from the SIGAIO handler, so every access must be async-signal-safe.
+ * On SPARC a 4-byte atomic op is a libcall that spins on one process-wide
+ * ldstub lock; a SIGAIO delivered while the interrupted code holds that lock
+ * would spin forever in the handler on its own CPU.  The word only has to
+ * *change* for the futex compare to fail, so plain volatile accesses with
+ * compiler barriers are enough here: a lost update can at worst delay a
+ * wakeup to the waiter's backoff timeout, never lose one. */
+static volatile uint32_t g_aio_notify_word;
 
 static void fio_aio_notify(void) {
-    __atomic_fetch_add(&g_aio_notify_word, 1, __ATOMIC_RELEASE);
+    __asm__ volatile("" ::: "memory");
+
+    g_aio_notify_word = g_aio_notify_word + 1;
+
+    __asm__ volatile("" ::: "memory");
 
 #ifdef ASTIA_FIO_RING_TEST
     /* The host fixture has no futex to wake; it observes the word instead. */
 #else
-    (void) astia_futex((uint64_t*) &g_aio_notify_word, FUTEX_WAKE_PRIVATE, INT_MAX, NULL,
-                       0, NULL);
+    (void) astia_futex((uint64_t*) (uintptr_t) &g_aio_notify_word, FUTEX_WAKE_PRIVATE,
+                       INT_MAX, NULL, 0, NULL);
 #endif
 }
 
@@ -528,7 +541,11 @@ static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
                      __atomic_load_n(&cq->notify_generation, __ATOMIC_ACQUIRE),
                      __ATOMIC_RELEASE);
 
-    const uint32_t expected = __atomic_load_n(&g_aio_notify_word, __ATOMIC_ACQUIRE);
+    __asm__ volatile("" ::: "memory");
+
+    const uint32_t expected = g_aio_notify_word;
+
+    __asm__ volatile("" ::: "memory");
 
     if (astia_cq_ready(ring) != 0)
         return;
@@ -591,8 +608,8 @@ static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
         ++deadline.tv_sec;
     }
 
-    (void) astia_futex((uint64_t*) &g_aio_notify_word, FUTEX_WAIT_PRIVATE, expected,
-                       &deadline, 0, NULL);
+    (void) astia_futex((uint64_t*) (uintptr_t) &g_aio_notify_word, FUTEX_WAIT_PRIVATE,
+                       expected, &deadline, 0, NULL);
 #endif
 }
 
@@ -2215,15 +2232,22 @@ void __astia_fio_test_notify(void) {
 }
 
 uint32_t __astia_fio_test_notify_word(void) {
-    return __atomic_load_n(&g_aio_notify_word, __ATOMIC_ACQUIRE);
+    __asm__ volatile("" ::: "memory");
+
+    return g_aio_notify_word;
 }
 
 void __astia_fio_test_notify_reset(void) {
-    __atomic_store_n(&g_aio_notify_word, 0, __ATOMIC_RELEASE);
+    __asm__ volatile("" ::: "memory");
+
+    g_aio_notify_word = 0;
+
+    __asm__ volatile("" ::: "memory");
 }
 
 /* Fixtures that never park need not provide the park hook. */
-__attribute__((weak)) long fio_test_ring_park(uint32_t* word, uint32_t expected) {
+__attribute__((weak)) long fio_test_ring_park(volatile uint32_t* word,
+                                              uint32_t           expected) {
     (void) word;
     (void) expected;
 

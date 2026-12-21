@@ -254,7 +254,7 @@ long fio_test_ring_yield(void) {
     return 0;
 }
 
-long fio_test_ring_park(uint32_t* word, uint32_t expected) {
+long fio_test_ring_park(volatile uint32_t* word, uint32_t expected) {
     (void) word;
     (void) expected;
 
