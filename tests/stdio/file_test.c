@@ -1380,8 +1380,14 @@ static void test_partial_write_retries(void) {
     static unsigned char pattern[payload_size];
     static unsigned char received[payload_size];
 
-    for (int i = 0; i < payload_size; ++i)
-        pattern[i] = (unsigned char) (i * 7 + 3);
+    /* A 64-bit LCG: the period of the byte stream is far longer than the
+       payload, so a shifted or duplicated chunk cannot compare equal. */
+    unsigned long long state = 0x9e3779b97f4a7c15ull;
+
+    for (int i = 0; i < payload_size; ++i) {
+        state      = state * 6364136223846793005ull + 1442695040888963407ull;
+        pattern[i] = (unsigned char) (state >> 56);
+    }
 
     size_t sent         = 0;
     size_t received_len = 0;
@@ -1402,8 +1408,9 @@ static void test_partial_write_retries(void) {
 
         while (received_len < payload_size &&
                (r = read(pipe_fds[0], received + received_len,
-                         payload_size - received_len)) > 0)
+                         payload_size - received_len)) > 0) {
             received_len += (size_t) r;
+        }
     }
 
     CHECK(fflush(f) == 0);
@@ -1411,13 +1418,15 @@ static void test_partial_write_retries(void) {
     ssize_t r;
 
     while (received_len < payload_size && (r = read(pipe_fds[0], received + received_len,
-                                                    payload_size - received_len)) > 0)
+                                                    payload_size - received_len)) > 0) {
         received_len += (size_t) r;
+    }
 
     CHECK(stalls > 0); /* the pipe really filled: short writes happened */
     CHECK(received_len == payload_size);
     CHECK(memcmp(received, pattern, payload_size) == 0);
     CHECK(fclose(f) == 0);
+    CHECK(close(pipe_fds[0]) == 0);
 }
 
 int main(void) {
