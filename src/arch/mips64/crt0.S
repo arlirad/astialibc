@@ -1,8 +1,9 @@
 /* astia userspace CRT0 (MIPS N64, big endian): the kernel's startup frame
-   sits at SP on entry - argc, argv[], NULL, envp[], NULL.  Establish $gp for
-   the static image, unpack the frame into main's arguments, publish
-   environ, and leave through libc exit() so atexit handlers run and the
-   stdio streams flush.  N64 is LP64: every frame slot is 8 bytes. */
+   sits at SP on entry - argc, argv[], NULL, envp[], NULL.  Establish $gp
+   from the runtime entry (so PIE payloads work), unpack the frame into
+   main's arguments, publish environ, and leave through libc exit() so
+   atexit handlers run and the stdio streams flush.  N64 is LP64: every
+   frame slot is 8 bytes. */
     .text
     .globl _start
     .type _start, @function
@@ -17,11 +18,6 @@ _start:
     daddu   $gp, $gp, $25
 
     move    $fp, $0             # outermost frame: unwinding stops here
-    # Derive $gp from the runtime PC: a link-time absolute $gp is only valid
-    # for a static image that runs at its link address, and faults on the
-    # first GOT access when a PIE payload is loaded at 0x400000.  The
-    # difference _gp - 1b is a link-time constant, so adding the runtime
-    # address of 1b (captured through bal) yields _gp plus the load bias.
 
     ld      $a0, 0($sp)         # argc
     daddiu  $a1, $sp, 8         # argv
