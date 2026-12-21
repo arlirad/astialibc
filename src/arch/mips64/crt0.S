@@ -25,7 +25,9 @@ _start:
     daddu   $a2, $a1, $t0
     daddiu  $a2, $a2, 8         # envp = &argv[argc + 1]
 
-    dla     $t0, environ
+    # environ lives in libc.so: a local GOT access (GOT_DISP) gets no dynamic
+    # relocation and stays null in a PIE.  Go through a global GOT entry.
+    ld      $t0, %call16(environ)($gp)
     sd      $a2, 0($t0)         # POSIX libc global environment pointer
 
     dla     $t9, main
