@@ -42,12 +42,6 @@ static int r(long v) {
     return (int) v;
 }
 
-typedef struct {
-    uint32_t      len;
-    uint32_t      family;
-    unsigned char data[120];
-} astia_sockaddr;
-
 int socket(int d, int t, int p) {
     return r(__astia_fio_socket(d, t, p));
 }
