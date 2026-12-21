@@ -1,3 +1,5 @@
+#include <astia/api/gfx.h>
+
 #include "internal/file_port.h"
 #include "internal/net_ifreq.h"
 #include <sys/ioctl.h>
@@ -68,6 +70,34 @@ int ioctl(int fd, unsigned long request, ...) {
     }
     else if (request == TIOCGNAME) {
         length = sizeof(struct astia_tty_name);
+    }
+    else if (request == GFX_IOCTL_GET_INFO) {
+        length = sizeof(struct gfx_info);
+    }
+    else if (request == GFX_IOCTL_ALLOC_BUFFER) {
+        length = sizeof(struct gfx_alloc);
+    }
+    else if (request == GFX_IOCTL_FREE_BUFFER) {
+        length = sizeof(struct gfx_handle);
+    }
+    else if (request == GFX_IOCTL_EXPORT_BUFFER) {
+        length = sizeof(struct gfx_fd_export);
+    }
+    else if (request == GFX_IOCTL_IMPORT_BUFFER) {
+        length = sizeof(struct gfx_fd_import);
+    }
+    else if (request == GFX_IOCTL_CREATE_SCANOUT) {
+        length = sizeof(struct gfx_scanout_desc);
+    }
+    else if (request == GFX_IOCTL_PAGE_FLIP) {
+        length = sizeof(struct gfx_flip);
+    }
+    else if (request == GFX_IOCTL_WAIT_VBLANK) {
+        length = sizeof(struct gfx_vblank);
+    }
+    else if (request == GFX_IOCTL_DESTROY_SCANOUT || request == GFX_IOCTL_TAKE_MASTER ||
+             request == GFX_IOCTL_DROP_MASTER) {
+        arg = NULL;
     }
     else {
         errno = ENOTTY;
