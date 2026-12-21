@@ -1669,6 +1669,32 @@ long __astia_fio_sleep_absolute(uint64_t deadline_nanoseconds) {
     return transact(OP_SLEEP, -1, deadline_nanoseconds, NULL, 0, SLEEP_ABSOLUTE, 0);
 }
 
+/* A ring reference held across a long operation such as poll().
+ *
+ * The thread-local handle alone does not keep a ring alive: another thread
+ * (or a signal handler) can release the last registered handle while this
+ * call is parked, and that release would unmap the ring under a local
+ * pointer the call still holds (#167).  Taking a reference for the duration
+ * defers the final release until after the ring is no longer touched. */
+typedef struct {
+    astia_rings* ring;
+    int          held;
+} fio_ring_ref;
+
+static void fio_ring_ref_leave(fio_ring_ref* ref) {
+    if (ref->held)
+        __astia_fio_ring_unpin(ref->ring);
+}
+
+static fio_ring_ref fio_ring_ref_enter(astia_rings* ring, uint64_t epoch) {
+    fio_ring_ref ref = {ring, 0};
+
+    if (ring != NULL && epoch != 0 && __astia_fio_ring_pin(ring, epoch) == 0)
+        ref.held = 1;
+
+    return ref;
+}
+
 long __astia_fio_poll(struct pollfd* fds, size_t count, int timeout_ms) {
     struct fio_cq_state* state = cq_state();
     astia_rings*         r;
@@ -1722,6 +1748,11 @@ long __astia_fio_poll(struct pollfd* fds, size_t count, int timeout_ms) {
     }
 
     r = g_ring;
+
+    /* Hold the ring for the whole call: a release from another carrier
+       must not tear it down while this wait still uses its header. */
+    fio_ring_ref ring_ref __attribute__((cleanup(fio_ring_ref_leave))) =
+        fio_ring_ref_enter(r, g_ring_epoch);
 
     for (size_t i = 0; i < count; ++i) {
         astia_sqe* s;
