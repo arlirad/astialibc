@@ -72,6 +72,13 @@ static inline int fio_deferred_put(struct fio_cq_state* state, const void* ring,
 static inline void fio_cq_reset(struct fio_cq_state* state) {
     state->count = 0;
     state->lock  = 0;
+
+    /* Drop the ring identity of every deferred entry too: a stale ring
+       pointer left here is dereferenced by a later settle() and faults once
+       that ring has been torn down (#951). */
+    for (size_t i = 0; i < sizeof(state->entries) / sizeof(state->entries[0]); ++i) {
+        state->entries[i].ring = NULL;
+    }
 }
 
 /* Drop every deferred completion that belongs to `ring`.  Called when the
