@@ -55,12 +55,14 @@ struct tms {
 };
 #endif
 
+/* The CLOCK_* identifiers are the ABI's enum, not macros: defining them
+   here as macros broke every translation unit that includes this header
+   before <astia/api/syscalls.h> (the enum then expands to numbers). */
+#include <astia/api/syscalls.h>
+
 #define CLOCKS_PER_SEC 1000000L
 #define CLK_TCK 100
 #define TIME_UTC 1
-#define CLOCK_MONOTONIC 0
-#define CLOCK_REALTIME 1
-#define CLOCK_BOOTTIME 2
 #define TIMER_ABSTIME 1
 
 int        clock_gettime(int clock_id, struct timespec* result);

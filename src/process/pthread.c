@@ -9,13 +9,6 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-typedef struct astia_thread_stack_info {
-    uint64_t stack_addr;
-    uint64_t stack_size;
-    uint32_t detached;
-    uint32_t reserved;
-} astia_thread_stack_info;
-
 enum {
     default_stack_size  = 8 * 1024 * 1024,
     minimum_stack_size  = PTHREAD_STACK_MIN,

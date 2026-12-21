@@ -3,15 +3,9 @@
 #include <stdint.h>
 #include <time.h>
 
-enum {
-    FUTEX_WAIT                    = 0,
-    FUTEX_WAKE                    = 1,
-    FUTEX_PRIVATE_FLAG            = 128,
-    FUTEX_WAIT_PRIVATE            = 128,
-    FUTEX_WAKE_PRIVATE            = 129,
-    FUTEX_CANCELABLE_FLAG         = 256,
-    FUTEX_WAIT_CANCELABLE_PRIVATE = FUTEX_WAIT_PRIVATE | FUTEX_CANCELABLE_FLAG,
-};
+/* The FUTEX_* identifiers are the ABI's enum (astia/api/syscalls.h, pulled
+   in by time.h); redefining them here broke callers that include this
+   header after the ABI one. */
 
 #ifdef __cplusplus
 extern "C" {
