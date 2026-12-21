@@ -64,7 +64,7 @@ long     __astia_fio_aio_submit(int fd, uint64_t off, void* buf, size_t n, int w
 long     __astia_fio_aio_fsync(int fd, uint64_t* tag);
 long     __astia_fio_aio_context(void** ring);
 uint64_t __astia_fio_aio_epoch(void);
-long     __astia_fio_aio_result(void* ring, uint64_t tag, long* result);
+long     __astia_fio_aio_result(void* ring, uint64_t epoch, uint64_t tag, long* result);
 long     __astia_fio_ring_pin(void* ring, uint64_t epoch);
 void     __astia_fio_ring_unpin(void* ring, uint64_t epoch);
 void     __astia_aio_after_fork(void);

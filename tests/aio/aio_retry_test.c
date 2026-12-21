@@ -13,8 +13,9 @@
 
 static int retry_result;
 
-long __astia_fio_aio_result(void* ring, uint64_t tag, long* result) {
+long __astia_fio_aio_result(void* ring, uint64_t epoch, uint64_t tag, long* result) {
     (void) ring;
+    (void) epoch;
     (void) tag;
 
     if (retry_result == -EAGAIN)

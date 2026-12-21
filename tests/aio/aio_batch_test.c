@@ -269,7 +269,8 @@ static void test_foreign_completion_deferred(void) {
     CHECK(requests[0].result == 1001);
     CHECK(requests[1].result == 1002);
     CHECK(__astia_fio_test_deferred_count() == 1);
-    CHECK(__astia_fio_test_deferred_take(&g_ring.header, test_foreign_tag, &result) == 1);
+    CHECK(__astia_fio_test_deferred_take(&g_ring.header, __astia_fio_aio_epoch(),
+                                         test_foreign_tag, &result) == 1);
     CHECK(result == test_foreign_result);
     CHECK(__astia_fio_test_deferred_count() == 0);
 }

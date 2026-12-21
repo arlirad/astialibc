@@ -277,6 +277,10 @@ long fio_test_ring_park(uint32_t* word, uint32_t expected) {
 
         __astia_fio_prepare_exec();
 
+        /* Bracketed AIO call: exec preparation must not detach the ring. */
+        CHECK(g_pool->destroys == 0);
+        CHECK(g_pool->live == 1);
+
         __astia_fio_ring_unpin(ring, epoch);
 
         if (g_pool->destroys != 0) {
@@ -504,13 +508,13 @@ static void test_fork_child_drops_parent_deferred_tags(void) {
 
     CHECK(epoch != 0);
 
-    CHECK(__astia_fio_test_deferred_put(ring, 0x7d, 1) == 1);
+    CHECK(__astia_fio_test_deferred_put(ring, epoch, 0x7d, 1) == 1);
     CHECK(__astia_fio_test_deferred_count() == 1);
 
     __astia_fio_after_fork();
 
     CHECK(__astia_fio_test_deferred_count() == 0);
-    CHECK(__astia_fio_test_deferred_take(ring, 0x7d, &result) == 0);
+    CHECK(__astia_fio_test_deferred_take(ring, epoch, 0x7d, &result) == 0);
 }
 
 static void test_repeated_exec_cycles_stay_bounded(void) {
@@ -652,8 +656,14 @@ static void test_last_unpin_during_poll_wait_keeps_ring(void) {
     CHECK((fd.revents & POLLIN) != 0);
     CHECK(g_park_calls == 1);
 
-    /* The slot's unpin no longer destroys the ring under the wait; the
-       reference poll held is released on return and is the last one. */
+    /* The slot's unpin no longer destroys the ring under the wait, and the
+       reference poll held is released on return; the thread handle remains
+       because preparation was skipped while in use. */
+    CHECK(g_pool->destroys == 0);
+    CHECK(g_pool->live == 1);
+
+    __astia_fio_prepare_exec();
+
     CHECK(g_pool->destroys == 1);
     CHECK(g_pool->live == 0);
     CHECK(g_pool->invalid_destroys == 0);
@@ -706,6 +716,65 @@ static void test_stale_unpin_does_not_destroy_reused_ring(void) {
     CHECK(g_pool->destroys == 2);
 }
 
+struct destroy_argument {
+    astia_rings* ring;
+};
+
+static void* destroy_ring_thread(void* argument) {
+    __astia_fio_test_destroy_ring(((struct destroy_argument*) argument)->ring);
+
+    return NULL;
+}
+
+/* Deferred CQ entries live in a thread-local signal table.  A destroy in
+   another thread cannot purge this thread's table, so an entry keyed by the
+   ring address alone can match a new ring that reuses the address.  The epoch
+   stored with the entry must reject that match. */
+static void test_signal_cq_entry_is_epoch_tagged(void) {
+    reset_state();
+
+    CHECK(test_read() == 0);
+
+    astia_rings*   ring        = g_active_ring;
+    const uint64_t first_epoch = __astia_fio_aio_epoch();
+
+    CHECK(first_epoch != 0);
+
+    __astia_fio_test_signal_deferred_put(ring, first_epoch, 0x1234, 77);
+
+    struct destroy_argument argument = {ring};
+    pthread_t               thread;
+
+    CHECK(pthread_create(&thread, NULL, destroy_ring_thread, &argument) == 0);
+    CHECK(pthread_join(thread, NULL) == 0);
+    CHECK(g_pool->live == 0);
+    CHECK(g_pool->destroys == 1);
+
+    /* The stale handle and registry entry go away; the deferred entry in
+       this thread's signal table stays.  A new ring takes the same slot. */
+    __astia_fio_test_forget_tls_ring();
+
+    CHECK(test_read() == 0);
+
+    astia_rings*   reused       = g_active_ring;
+    const uint64_t second_epoch = __astia_fio_aio_epoch();
+
+    CHECK(reused == ring);
+    CHECK(second_epoch != first_epoch);
+
+    long result = 0;
+
+    CHECK(__astia_fio_test_signal_deferred_take(reused, second_epoch, 0x1234, &result) ==
+          0);
+    CHECK(__astia_fio_test_signal_deferred_take(reused, first_epoch, 0x1234, &result) ==
+          1);
+    CHECK(result == 77);
+
+    __astia_fio_prepare_exec();
+
+    CHECK(g_pool->live == 0);
+}
+
 int main(void) {
     static struct fake_pool storage;
 
@@ -723,6 +792,7 @@ int main(void) {
     test_fork_during_poll_wait_keeps_parent_ring();
     test_last_unpin_during_poll_wait_keeps_ring();
     test_stale_unpin_does_not_destroy_reused_ring();
+    test_signal_cq_entry_is_epoch_tagged();
     test_repeated_exec_cycles_stay_bounded();
     test_repeated_fork_exec_cycles_stay_bounded();
     test_exit_release_is_kernel_owned();
