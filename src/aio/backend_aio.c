@@ -540,8 +540,9 @@ static void fio_ring_use_leave(fio_ring_use_guard* guard) {
 
         g_ring_destroy_pending_count = 0;
 
-        for (unsigned i = 0; i < count; ++i)
+        for (unsigned i = 0; i < count; ++i) {
             fio_destroy_ring_now(g_ring_destroy_pending[i]);
+        }
     }
 }
 
