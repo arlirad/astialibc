@@ -2183,7 +2183,8 @@ void __astia_fio_test_notify_reset(void) {
 }
 
 /* Fixtures that never park need not provide the park hook. */
-__attribute__((weak)) long fio_test_ring_park(volatile uint32_t* word, uint32_t expected) {
+__attribute__((weak)) long fio_test_ring_park(volatile uint32_t* word,
+                                              uint32_t           expected) {
     (void) word;
     (void) expected;
 
