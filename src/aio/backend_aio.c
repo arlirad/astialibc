@@ -168,7 +168,21 @@ static void ring_handles_release(void) {
     __atomic_store_n(&g_ring_handles_lock, 0, __ATOMIC_RELEASE);
 }
 
-static void fio_destroy_ring(astia_rings* ring) {
+/* Per-thread nesting depth of a bracketed AIO call: a call that keeps a
+ * local ring pointer on its stack.  A ring must not be destroyed while this
+ * thread is inside one (#951).  The full comment lives by the guard below. */
+static _Thread_local int g_ring_in_use;
+
+/* Rings whose last handle went away while this thread was still inside a
+ * bracketed call: destroying them there would unmap the ring under the
+ * caller, so the destroy is deferred until the bracket ends. */
+enum { fio_ring_destroy_pending_capacity = 4 };
+
+static _Thread_local astia_rings*
+                              g_ring_destroy_pending[fio_ring_destroy_pending_capacity];
+static _Thread_local unsigned g_ring_destroy_pending_count;
+
+static void fio_destroy_ring_now(astia_rings* ring) {
     fio_cq_lock(&g_cq_state);
     fio_cq_purge(&g_cq_state, ring);
     fio_cq_unlock(&g_cq_state);
@@ -178,6 +192,20 @@ static void fio_destroy_ring(astia_rings* ring) {
     fio_cq_unlock(&g_signal_cq_state);
 
     (void) FIO_RING_DESTROY(ring);
+}
+
+static void fio_destroy_ring(astia_rings* ring) {
+    if (ring == NULL)
+        return;
+
+    if (g_ring_in_use != 0) {
+        if (g_ring_destroy_pending_count < fio_ring_destroy_pending_capacity)
+            g_ring_destroy_pending[g_ring_destroy_pending_count++] = ring;
+
+        return;
+    }
+
+    fio_destroy_ring_now(ring);
 }
 
 /* Register a TLS handle and return the epoch carriers must present. */
@@ -494,7 +522,6 @@ static void fio_aio_notify_install(void) {
  * bracketed by fio_ring_use_enter() and a cleanup guard: every return path,
  * including the early ones, has to drop it again or this thread would never
  * release its ring. */
-static _Thread_local int g_ring_in_use;
 
 /* RAII bracket for the in-use depth.  The bracketed functions return early
  * from several places, so the decrement lives in a cleanup handler instead
@@ -505,6 +532,17 @@ typedef struct {
 
 static void fio_ring_use_leave(fio_ring_use_guard* guard) {
     --*guard->depth;
+
+    /* The bracket that kept a ring alive just ended: run any destroy that
+       was deferred while it was open. */
+    if (*guard->depth == 0 && g_ring_destroy_pending_count != 0) {
+        const unsigned count = g_ring_destroy_pending_count;
+
+        g_ring_destroy_pending_count = 0;
+
+        for (unsigned i = 0; i < count; ++i)
+            fio_destroy_ring_now(g_ring_destroy_pending[i]);
+    }
 }
 
 static fio_ring_use_guard fio_ring_use_enter(void) {
@@ -2131,6 +2169,8 @@ void __astia_fio_thread_init(void) {
     g_signal_transaction = 0;
     g_ring_in_use        = 0;
 
+    g_ring_destroy_pending_count = 0;
+
     fio_cq_reset(&g_signal_cq_state);
 }
 
@@ -2152,6 +2192,8 @@ void __astia_fio_after_fork(void) {
     g_signal_inflight    = 0;
     g_signal_transaction = 0;
     g_ring_in_use        = 0;
+
+    g_ring_destroy_pending_count = 0;
 
     fio_cq_reset(&g_cq_state);
     fio_cq_reset(&g_signal_cq_state);
