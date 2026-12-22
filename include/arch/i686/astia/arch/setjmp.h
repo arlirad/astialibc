@@ -1,4 +1,7 @@
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* i686 uses the compiler's setjmp builtin; the buffer holds the callee-saved
  * registers and the longjmp value. */
@@ -10,3 +13,7 @@ typedef unsigned long jmp_buf[8];
     (__builtin_setjmp((void**) (void*) (environment))                                  \
          ? (int) ((volatile unsigned long*) (environment))[__ASTIA_JMP_BUF_VALUE_SLOT] \
          : 0)
+
+#ifdef __cplusplus
+}
+#endif

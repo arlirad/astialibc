@@ -1,4 +1,7 @@
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* Raw six-argument trap for N64: the syscall number goes in $v0 and the
  * arguments in $a0-$a3 plus $a4/$a5.  Under the N64 ABI $8/$9 are the a4/a5
@@ -42,5 +45,9 @@ static inline long astia_raw6(long nr, long a0, long a1, long a2, long a3, long 
     (void) a5;
 
     return -1;
+}
+#endif
+
+#ifdef __cplusplus
 }
 #endif

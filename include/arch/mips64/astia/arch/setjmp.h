@@ -1,4 +1,7 @@
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* MIPS N64 callee-saved state: s0-s7, sp, fp and ra.  gp is not saved: N64
  * has no gp base convention (saving it would be harmless, but it is not
@@ -17,3 +20,7 @@ int __astia_setjmp_mips64(jmp_buf environment);
     (__astia_setjmp_mips64(environment)                                                \
          ? (int) ((volatile unsigned long*) (environment))[__ASTIA_JMP_BUF_VALUE_SLOT] \
          : 0)
+
+#ifdef __cplusplus
+}
+#endif

@@ -1,4 +1,7 @@
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* Raw six-argument trap: the x86_64 syscall convention is
  * (rdi, rsi, rdx, r10, r8, r9) with the number in rax. */
@@ -16,3 +19,7 @@ static inline long astia_raw6(long nr, long a0, long a1, long a2, long a3, long 
 
     return ret;
 }
+
+#ifdef __cplusplus
+}
+#endif
