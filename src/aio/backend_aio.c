@@ -652,6 +652,102 @@ static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
 #endif
 }
 
+/* The kernel parking slice for a CQ wait.
+ *
+ * The completion path wakes the futex on the CQ notification generation, so
+ * a published completion is immediate.  The slice only bounds the fallback
+ * cases: a backend that notices device readiness only while io_submit()
+ * runs, and a completion another thread reaped before this waiter could
+ * look at it.  100 ms keeps the idle cost near zero while staying far below
+ * the SSH latency this wait exists to remove. */
+enum { FIO_PARK_SLICE_NS = 100000000 };
+
+static uint64_t fio_now_ns(void) {
+    astia_timespec now;
+
+    if (astia_clock_gettime(CLOCK_MONOTONIC, &now) < 0)
+        return 0;
+
+    if (now.tv_sec < 0 || now.tv_nsec < 0)
+        return 0;
+
+    return (uint64_t) now.tv_sec * 1000000000ull + (uint64_t) now.tv_nsec;
+}
+
+/* Park until a completion notification, the slice, or `deadline` (absolute
+ * CLOCK_MONOTONIC ns; UINT64_MAX means no caller deadline).
+ *
+ * The caller has just checked the CQ and found nothing for its tag.  Arm the
+ * notification first (acknowledge the generation already delivered), then
+ * sample the generation and re-check the CQ, then compare-and-wait on the
+ * sampled value:
+ *
+ *   - a completion published before the sample is in the CQ, so the re-check
+ *     returns instead of parking;
+ *   - one published after the sample bumps the generation, so either the
+ *     re-check sees it or FUTEX_WAIT's value compare fails and returns
+ *     immediately - the wakeup can never be lost between the two.
+ */
+static void fio_ring_park(astia_rings* ring, uint64_t deadline) {
+    astia_cq_ring* cq = astia_rings_cq(ring);
+
+    astia_timespec timeout;
+
+    uint32_t token;
+    uint64_t now;
+    uint64_t when;
+
+    __atomic_store_n(&cq->notify_ack,
+                     __atomic_load_n(&cq->notify_generation, __ATOMIC_ACQUIRE),
+                     __ATOMIC_RELEASE);
+
+    token = __atomic_load_n(&cq->notify_generation, __ATOMIC_ACQUIRE);
+
+    if (astia_cq_ready(ring) != 0)
+        return;
+
+    now = fio_now_ns();
+    if (now == 0) {
+        (void) FIO_RING_YIELD();
+
+        return;
+    }
+
+    when = now + FIO_PARK_SLICE_NS;
+    if (deadline < when)
+        when = deadline;
+
+    timeout.tv_sec  = (int64_t) (when / 1000000000ull);
+    timeout.tv_nsec = (int64_t) (when % 1000000000ull);
+
+#ifdef ASTIA_FIO_RING_TEST
+    (void) token;
+    (void) timeout;
+
+    (void) FIO_RING_YIELD();
+#else
+    (void) astia_futex((uint64_t*) &cq->notify_generation, FUTEX_WAIT_PRIVATE, token,
+                       &timeout, 0, NULL);
+#endif
+}
+
+/* Blocking completion wait for a ring handle cached by the POSIX AIO layer.
+ * The handle is pinned for the wait: another carrier may release its last
+ * reference at any time and the epoch check rejects a recycled address. */
+long __astia_fio_aio_wait(void* ring, uint64_t epoch, uint64_t deadline_ns) {
+    if (ring == NULL)
+        return -EINVAL;
+
+    if (__astia_fio_ring_pin(ring, epoch) < 0)
+        return -EINVAL;
+
+    fio_ring_park((astia_rings*) ring, deadline_ns);
+
+    __astia_fio_ring_unpin(ring, epoch);
+
+    return 0;
+}
+
 /* Settle an operation with an unknown fate: reap its completion, kicking
  * with to_submit=1 when the queue looks empty — resubmission is
  * idempotent (an entry the kernel already consumed is not consumed
@@ -841,7 +937,7 @@ static long transact(uint32_t op, int32_t fd, uint64_t off, const void* addr,
             if (rc < 0)
                 return rc;
 
-            (void) FIO_RING_YIELD();
+            fio_ring_park(r, UINT64_MAX);
             continue;
         }
 
@@ -1317,7 +1413,7 @@ long __astia_fio_read_batch(struct astia_fio_batch_read* requests, size_t count)
             if (rc < 0)
                 return rc;
 
-            (void) FIO_RING_YIELD();
+            fio_ring_park(r, UINT64_MAX);
 
             continue;
         }

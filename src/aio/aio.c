@@ -185,19 +185,27 @@ static int aio_update_wait(struct aio_slot* slot) {
     for (;;) {
         int polling;
 
+        void*    ring;
+        uint64_t epoch;
+
         if (aio_update(slot))
             return 1;
 
         aio_lock();
 
         polling = slot->polling;
+        ring    = slot->ring;
+        epoch   = slot->ring_epoch;
 
         aio_unlock();
 
         if (!polling)
             return 0;
 
-        (void) astia_yield();
+        if (ring != NULL)
+            (void) __astia_fio_aio_wait(ring, epoch, UINT64_MAX);
+        else
+            (void) astia_yield();
     }
 }
 
@@ -545,6 +553,9 @@ int aio_suspend(const struct aiocb* const list[], int nent,
     deadline = aio_deadline(timeout, aio_now());
 
     for (;;) {
+        void*    wait_ring  = NULL;
+        uint64_t wait_epoch = 0;
+
         for (i = 0; i < nent; ++i) {
             struct aio_slot* slot;
 
@@ -563,6 +574,15 @@ int aio_suspend(const struct aiocb* const list[], int nent,
                 return 0;
             }
 
+            aio_lock();
+
+            if (wait_ring == NULL && slot->ring != NULL) {
+                wait_ring  = slot->ring;
+                wait_epoch = slot->ring_epoch;
+            }
+
+            aio_unlock();
+
             aio_release(slot);
         }
 
@@ -578,7 +598,10 @@ int aio_suspend(const struct aiocb* const list[], int nent,
             return -1;
         }
 
-        (void) astia_yield();
+        if (wait_ring != NULL)
+            (void) __astia_fio_aio_wait(wait_ring, wait_epoch, deadline);
+        else
+            (void) astia_yield();
     }
 }
 
@@ -747,6 +770,20 @@ long __attribute__((weak)) __astia_fio_aio_result(void* ring, uint64_t epoch,
     }
 
     aio_unlock();
+
+    return 0;
+}
+
+/* Backends without a ring (the host seams) have nothing to park on: keep
+ * the caller making progress instead of spinning on a completion that can
+ * only arrive from another thread. */
+long __attribute__((weak)) __astia_fio_aio_wait(void* ring, uint64_t epoch,
+                                                uint64_t deadline_ns) {
+    (void) ring;
+    (void) epoch;
+    (void) deadline_ns;
+
+    (void) astia_yield();
 
     return 0;
 }
