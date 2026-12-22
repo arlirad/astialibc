@@ -1,4 +1,7 @@
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* Raw six-argument trap.  The ppc64 syscall convention is r0 = number,
  * r3..r8 = arguments, r3 = return value. */
@@ -22,3 +25,7 @@ static inline long astia_raw6(long nr, long a0, long a1, long a2, long a3, long 
 
     return r3;
 }
+
+#ifdef __cplusplus
+}
+#endif

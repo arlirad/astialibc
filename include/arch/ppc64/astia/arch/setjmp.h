@@ -1,4 +1,7 @@
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* ppc64 ELFv2 callee-saved state in jmp_buf slots:
  *   0 r1, 1 r2 (TOC), 2 r13 (thread pointer), 3..20 r14..r31,
@@ -22,3 +25,7 @@ __attribute__((returns_twice)) int __astia_setjmp_ppc64(jmp_buf environment);
     (__astia_setjmp_ppc64(environment)                                                 \
          ? (int) ((volatile unsigned long*) (environment))[__ASTIA_JMP_BUF_VALUE_SLOT] \
          : 0)
+
+#ifdef __cplusplus
+}
+#endif

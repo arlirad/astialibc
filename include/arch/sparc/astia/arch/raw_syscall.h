@@ -1,4 +1,7 @@
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* Raw six-argument trap for SPARC V8.  The syscall number travels in %g1 and
  * the arguments in %o0-%o5; the kernel returns the result in %o0.  The trap
@@ -20,3 +23,7 @@ static inline long astia_raw6(long nr, long a0, long a1, long a2, long a3, long 
 
     return o0;
 }
+
+#ifdef __cplusplus
+}
+#endif

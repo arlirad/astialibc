@@ -1,4 +1,7 @@
 #pragma once
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 /* Raw six-argument trap: the RISC-V syscall convention is a0..a5 with the
  * number in a7 and the return value in a0. */
@@ -19,3 +22,7 @@ static inline long astia_raw6(long nr, long a0, long a1, long a2, long a3, long 
 
     return x10;
 }
+
+#ifdef __cplusplus
+}
+#endif
