@@ -22,7 +22,7 @@ __attribute__((naked)) int __astia_setjmp_riscv64(jmp_buf environment) {
 }
 
 __attribute__((naked, noreturn)) static void astia_longjmp_riscv64(jmp_buf environment,
-                                                                  int     value) {
+                                                                   int     value) {
     __asm__("ld ra, 0(a0)\n\t"
             "ld sp, 8(a0)\n\t"
             "ld s0, 16(a0)\n\t"
