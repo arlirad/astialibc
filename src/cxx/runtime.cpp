@@ -6,6 +6,12 @@
  * libc++/libstdc++ runtime, so libc owns them.  Exceptions and RTTI are
  * disabled in the Stage 1 profile; when they are enabled, libc++abi supplies
  * the throwing half of the ABI.
+ *
+ * The replaceable global allocation functions are split across components:
+ * this file owns the basic throwing operator new/delete (array and sized
+ * forms), while the optional libc++ package adds the aligned and nothrow
+ * forms its headers reference.  Keep the sets disjoint: adding a form here
+ * that libc++ also defines would silently duplicate it in the link.
  */
 
 #include <stddef.h>
