@@ -67,6 +67,10 @@ add_executable(libc_cxx_runtime_test cxx/runtime_test.cpp)
 target_link_libraries(libc_cxx_runtime_test PRIVATE astia_libc)
 add_test(NAME libc_cxx_runtime_test COMMAND libc_cxx_runtime_test)
 
+add_executable(libc_cxx_coroutine_test cxx/coroutine_test.cpp)
+target_link_libraries(libc_cxx_coroutine_test PRIVATE astia_libc)
+add_test(NAME libc_cxx_coroutine_test COMMAND libc_cxx_coroutine_test)
+
 add_test(NAME libc_strerror_coverage
   COMMAND ${CMAKE_COMMAND}
     -DASTIA_ERRNO_HEADER=${CMAKE_CURRENT_SOURCE_DIR}/../include/astia/api/errno.h
