@@ -714,6 +714,7 @@ static void fio_ring_park(astia_rings* ring, uint64_t deadline) {
     }
 
     when = now + FIO_PARK_SLICE_NS;
+
     if (deadline < when)
         when = deadline;
 
