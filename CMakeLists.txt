@@ -7,7 +7,7 @@ endif()
 project(astia_libc
   VERSION ${ASTIA_VERSION_major}.${ASTIA_VERSION_minor}.${ASTIA_VERSION_patch}
   DESCRIPTION "astia C standard library"
-  LANGUAGES C ASM)
+  LANGUAGES C ASM CXX)
 
 include_directories(${ASTIA_VERSION_INCLUDE_DIR})
 
@@ -16,6 +16,10 @@ include(GNUInstallDirs)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(ASTIA_BUILD_TESTS "Build and register host-side unit tests" OFF)
 
@@ -26,6 +30,10 @@ endif()
 add_compile_options(-Wall -Wextra -pedantic)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/sources.cmake)
+
+# The C++ ABI runtime is part of userspace libc: a freestanding C++ program
+# links here for operator new/delete and the static-initialization guards.
+list(APPEND ASTIA_LIBC_CORE_SOURCES src/cxx/runtime.cpp)
 
 # Architecture-owned translation units (math, setjmp, ...).
 add_subdirectory(src/arch)
