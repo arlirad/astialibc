@@ -10,6 +10,6 @@ typedef unsigned long jmp_buf[16];
 int __astia_setjmp_riscv64(jmp_buf environment);
 
 #define setjmp(environment)                                                            \
-    (__astia_setjmp_riscv64(environment)                                                \
+    (__astia_setjmp_riscv64(environment)                                               \
          ? (int) ((volatile unsigned long*) (environment))[__ASTIA_JMP_BUF_VALUE_SLOT] \
          : 0)
