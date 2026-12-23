@@ -14,10 +14,10 @@ int main(void) {
     clock_t    ticks = times(&usage);
     /* Exported entry points must stay declared, whatever the caller's
      * feature-test macros are. */
-    int (*truncate_fn)(const char*, off_t)        = truncate;
-    int (*ftruncate_fn)(int, off_t)               = ftruncate;
-    long int (*lrint_fn)(double)                  = lrint;
-    long long int (*llrint_fn)(double)            = llrint;
+    int (*truncate_fn)(const char*, off_t) = truncate;
+    int (*ftruncate_fn)(int, off_t)        = ftruncate;
+    long int (*lrint_fn)(double)           = lrint;
+    long long int (*llrint_fn)(double)     = llrint;
 
     CHECK(FILENAME_MAX > 0);
     CHECK(sizeof(intmax_t) == 8 && sizeof(uintmax_t) == 8);
