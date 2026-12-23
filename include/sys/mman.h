@@ -5,8 +5,9 @@
 #ifndef ASTIA_LIBC_SYS_MMAN_H
 #define ASTIA_LIBC_SYS_MMAN_H
 
-#include <stddef.h>
 #include <sys/types.h>
+
+#include <stddef.h>
 
 /* Protection bits (ABI word). */
 #define PROT_NONE 0x0
