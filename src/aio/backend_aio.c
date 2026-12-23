@@ -667,7 +667,12 @@ static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
  * while io_submit() runs, and a completion another thread reaped before this
  * waiter could look at it.  100 ms keeps the idle cost near zero while
  * staying far below the SSH latency this wait exists to remove. */
-enum { FIO_PARK_SLICE_NS = 100000000 };
+/* Park slice: the fallback deadline for one park.  A lost wakeup costs at
+   most this long, so keep it short enough to be a latency bound rather than
+   a hang, while still far longer than a scheduler round trip (the point of
+   parking is to sleep, not to spin).  1 ms keeps MIPS's intermittent
+   behaviour and leaves ppc32 asleep between completions. */
+enum { FIO_PARK_SLICE_NS = 1000000 };
 
 static uint64_t fio_now_ns(void) {
     astia_timespec now;
