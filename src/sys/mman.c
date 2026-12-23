@@ -12,6 +12,7 @@
    same-valued macros. */
 #include <astia/api/syscalls.h>
 
+#include "internal/mman_port.h"
 #include <sys/mman.h>
 
 void* mmap(void* addr, size_t len, int prot, int flags, int fd, long off) {
@@ -95,4 +96,61 @@ int madvise(void* addr, size_t len, int advice) {
 
 int posix_madvise(void* addr, size_t len, int advice) {
     return madvise(addr, len, advice);
+}
+
+/* The kernel validates the range (page rounding, unmapped holes,
+ * RLIMIT_MEMLOCK) and the flags; libc only normalizes the result.  ENOMEM
+ * therefore means a hole or the lock limit, not a missing swap file. */
+int mlock(const void* address, size_t length) {
+    long rc = __astia_mlock_call(address, length);
+    if (rc < 0) {
+        errno = (int) -rc;
+
+        return -1;
+    }
+
+    return (int) rc;
+}
+
+int mlockall(int flags) {
+    /* Mirror the kernel's valid_mlockall_flags(): MCL_ONFAULT only qualifies
+     * a lock of current or future mappings, and unknown bits are invalid.
+     * Rejecting here keeps EINVAL independent of the trap. */
+    if ((flags & ~(MCL_CURRENT | MCL_FUTURE | MCL_ONFAULT)) != 0 ||
+        ((flags & MCL_ONFAULT) != 0 && (flags & (MCL_CURRENT | MCL_FUTURE)) == 0)) {
+        errno = EINVAL;
+
+        return -1;
+    }
+
+    long rc = __astia_mlockall_call((unsigned int) flags);
+    if (rc < 0) {
+        errno = (int) -rc;
+
+        return -1;
+    }
+
+    return (int) rc;
+}
+
+int munlock(const void* address, size_t length) {
+    long rc = __astia_munlock_call(address, length);
+    if (rc < 0) {
+        errno = (int) -rc;
+
+        return -1;
+    }
+
+    return (int) rc;
+}
+
+int munlockall(void) {
+    long rc = __astia_munlockall_call();
+    if (rc < 0) {
+        errno = (int) -rc;
+
+        return -1;
+    }
+
+    return (int) rc;
 }

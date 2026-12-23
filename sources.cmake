@@ -70,6 +70,7 @@ set(ASTIA_LIBC_CORE_SOURCES
   src/sys/err.c
   src/sys/errno.c
   src/sys/mman.c
+  src/sys/mman_port.c
   src/sys/random.c
   src/sys/syslog.c
   src/sys/syslog_sink.c
