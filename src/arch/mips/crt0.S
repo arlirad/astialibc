@@ -19,7 +19,7 @@ _start:
     sll     $t0, $a0, 2
     addu    $a2, $a1, $t0
     addiu   $a2, $a2, 4             # envp = &argv[argc + 1]
-    la      $t0, environ
+    lw      $t0, %got(environ)($gp)
     sw      $a2, 0($t0)             # POSIX libc global environment pointer
     la      $t9, main
     jalr    $t9
