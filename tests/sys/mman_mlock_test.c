@@ -16,6 +16,7 @@ static int           calls;
 long __astia_mlock_call(const void* address, unsigned long length) {
     last_address = address;
     last_length  = length;
+
     ++calls;
 
     return next_result;
@@ -24,6 +25,7 @@ long __astia_mlock_call(const void* address, unsigned long length) {
 long __astia_munlock_call(const void* address, unsigned long length) {
     last_address = address;
     last_length  = length;
+
     ++calls;
 
     return next_result;
@@ -31,6 +33,7 @@ long __astia_munlock_call(const void* address, unsigned long length) {
 
 long __astia_mlockall_call(unsigned int flags) {
     last_flags = flags;
+
     ++calls;
 
     return next_result;
@@ -50,6 +53,7 @@ int main(void) {
     next_result = 0;
     calls       = 0;
     errno       = 0;
+
     CHECK(mlock(storage, length) == 0);
     CHECK(calls == 1 && last_address == storage && last_length == length);
     CHECK(errno == 0);
@@ -58,16 +62,19 @@ int main(void) {
      * errno, not silent success. */
     next_result = -ENOMEM;
     errno       = 0;
+
     CHECK(mlock(storage, length) == -1);
     CHECK(errno == ENOMEM);
 
     next_result = 0;
     calls       = 0;
+
     CHECK(munlock(storage, length) == 0);
     CHECK(calls == 1 && last_address == storage && last_length == length);
 
     next_result = -EINVAL;
     errno       = 0;
+
     CHECK(munlock(storage, length) == -1);
     CHECK(errno == EINVAL);
 
@@ -87,6 +94,7 @@ int main(void) {
         next_result = 0;
         calls       = 0;
         errno       = 0;
+
         CHECK(mlockall(valid[i]) == 0);
         CHECK(calls == 1 && last_flags == (unsigned int) valid[i]);
         CHECK(errno == 0);
@@ -99,6 +107,7 @@ int main(void) {
     for (size_t i = 0; i < sizeof invalid / sizeof invalid[0]; ++i) {
         calls = 0;
         errno = 0;
+
         CHECK(mlockall(invalid[i]) == -1);
         CHECK(errno == EINVAL);
         CHECK(calls == 0);
@@ -106,18 +115,21 @@ int main(void) {
 
     next_result = -ENOMEM;
     errno       = 0;
+
     CHECK(mlockall(MCL_CURRENT) == -1);
     CHECK(errno == ENOMEM);
 
     next_result = 0;
     calls       = 0;
     errno       = 0;
+
     CHECK(munlockall() == 0);
     CHECK(calls == 1);
     CHECK(errno == 0);
 
     next_result = -EINVAL;
     errno       = 0;
+
     CHECK(munlockall() == -1);
     CHECK(errno == EINVAL);
 
