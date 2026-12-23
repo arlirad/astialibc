@@ -7,26 +7,27 @@
 #include <time.h>
 
 static int                    calls;
-static const sigset_t*        observed_set;
-static siginfo_t*             observed_info;
+static const astia_sigset_t*  observed_set;
+static astia_siginfo_t*       observed_info;
 static const struct timespec* observed_timeout;
 static long                   result;
 
-long __astia_process_sigtimedwait(const unsigned int* set, astia_siginfo_t* info,
+long __astia_process_sigtimedwait(const astia_sigset_t* set, astia_siginfo_t* info,
                                   const void* timeout) {
     ++calls;
 
-    observed_set     = (const sigset_t*) set;
-    observed_info    = (siginfo_t*) info;
+    observed_set     = set;
+    observed_info    = info;
     observed_timeout = (const struct timespec*) timeout;
 
     if (info != NULL) {
-        info->signo       = SIGUSR1;
-        info->errno_value = 7;
-        info->code        = 8;
-        info->pid         = 9;
-        info->uid         = 10;
-        info->status      = 11;
+        info->signo           = SIGUSR1;
+        info->errno_value     = 7;
+        info->code            = SI_QUEUE;
+        info->pid             = 9;
+        info->uid             = 10;
+        info->status          = 11;
+        info->value.sival_int = 0x2468;
     }
 
     return result;
@@ -44,23 +45,29 @@ int main(void) {
 
     CHECK(sigtimedwait(&set, &info, &timeout) == SIGUSR1);
     CHECK(calls == 1);
-    CHECK(observed_set == &set);
+    CHECK(observed_set != NULL);
+    CHECK(observed_set->mask == set.mask && observed_set->rt_mask == set.rt_mask);
     CHECK(observed_info != NULL);
     CHECK(observed_timeout != NULL);
     CHECK(observed_timeout->tv_sec == timeout.tv_sec);
     CHECK(observed_timeout->tv_nsec == timeout.tv_nsec);
-    CHECK(info.si_signo == SIGUSR1 && info.si_errno == 7 && info.si_code == 8 &&
+    CHECK(info.si_signo == SIGUSR1 && info.si_errno == 7 && info.si_code == SI_QUEUE &&
           info.si_pid == 9 && info.si_uid == 10 && info.si_status == 11);
+    CHECK(info.si_value.sival_int == 0x2468);
 
-    result = SIGUSR1;
+    CHECK(sigaddset(&set, SIGRTMIN) == 0);
 
-    CHECK(sigwaitinfo(&set, &info) == SIGUSR1);
+    result = SIGRTMIN;
+
+    CHECK(sigwaitinfo(&set, &info) == SIGRTMIN);
     CHECK(calls == 2);
-    CHECK(observed_set == &set);
+    CHECK(observed_set != NULL);
+    CHECK(observed_set->mask == set.mask && observed_set->rt_mask == set.rt_mask);
     CHECK(observed_info != NULL);
     CHECK(observed_timeout == NULL);
-    CHECK(info.si_signo == SIGUSR1 && info.si_errno == 7 && info.si_code == 8 &&
+    CHECK(info.si_signo == SIGUSR1 && info.si_errno == 7 && info.si_code == SI_QUEUE &&
           info.si_pid == 9 && info.si_uid == 10 && info.si_status == 11);
+    CHECK(info.si_value.sival_int == 0x2468);
 
     result = -EAGAIN;
     errno  = 0;

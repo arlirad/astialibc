@@ -81,7 +81,7 @@ static int apply_attributes(const posix_spawnattr_t* attr) {
         for (int signal_number = 1; signal_number < NSIG; ++signal_number) {
             struct sigaction action;
 
-            if ((attr->sigdefault & (1u << signal_number)) == 0)
+            if (sigismember(&attr->sigdefault, signal_number) != 1)
                 continue;
 
             memset(&action, 0, sizeof action);

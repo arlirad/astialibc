@@ -50,7 +50,8 @@ long __astia_process_sigaction(int signal, const struct astia_sigaction* action,
     return 0;
 }
 
-long __astia_process_sigprocmask(int how, unsigned int set, unsigned int* old_set) {
+long __astia_process_sigprocmask(int how, const astia_sigset_t* set,
+                                 astia_sigset_t* old_set) {
     (void) how;
     (void) set;
     (void) old_set;
@@ -58,20 +59,20 @@ long __astia_process_sigprocmask(int how, unsigned int set, unsigned int* old_se
     return 0;
 }
 
-long __astia_process_sigsuspend(const unsigned int* mask) {
+long __astia_process_sigsuspend(const astia_sigset_t* mask) {
     (void) mask;
 
     return -EINTR;
 }
 
-long __astia_process_sigwait(const unsigned int* set, int* signal) {
+long __astia_process_sigwait(const astia_sigset_t* set, int* signal) {
     (void) set;
     (void) signal;
 
     return -ENOSYS;
 }
 
-long __astia_process_sigtimedwait(const unsigned int* set, astia_siginfo_t* info,
+long __astia_process_sigtimedwait(const astia_sigset_t* set, astia_siginfo_t* info,
                                   const void* timeout) {
     (void) set;
     (void) info;
@@ -80,9 +81,9 @@ long __astia_process_sigtimedwait(const unsigned int* set, astia_siginfo_t* info
     return -ENOSYS;
 }
 
-long __astia_process_sigpending(unsigned int* set) {
+long __astia_process_sigpending(astia_sigset_t* set) {
     if (set != NULL)
-        *set = 0;
+        *set = (astia_sigset_t){0};
 
     return 0;
 }
@@ -141,4 +142,12 @@ int main(void) {
     CHECK(pthread_join(thread, NULL) == 0);
 
     return fails != 0;
+}
+
+long __astia_process_sigqueue(int pid, int signal, astia_sigval_t value) {
+    (void) pid;
+    (void) signal;
+    (void) value;
+
+    return -ENOSYS;
 }

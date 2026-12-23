@@ -13,12 +13,13 @@
 
 /* The host test backend has no signal-mask syscall; pselect only needs the
    swap to succeed so the select path itself is exercised. */
-long __astia_process_sigprocmask(int how, unsigned int set, unsigned int* old_set) {
+long __astia_process_sigprocmask(int how, const astia_sigset_t* set,
+                                 astia_sigset_t* old_set) {
     (void) how;
     (void) set;
 
     if (old_set != 0)
-        *old_set = 0;
+        *old_set = (astia_sigset_t){0};
 
     return 0;
 }

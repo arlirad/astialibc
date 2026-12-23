@@ -6,10 +6,10 @@
 #include <stdint.h>
 #include <stdio.h>
 
-static uintptr_t installed_handler;
-static uint32_t  installed_mask;
-static uint32_t  installed_flags;
-static uintptr_t installed_restorer;
+static uintptr_t      installed_handler;
+static astia_sigset_t installed_mask;
+static uint32_t       installed_flags;
+static uintptr_t      installed_restorer;
 
 long __astia_process_sigaction(int signal, const astia_sigaction_t* action,
                                astia_sigaction_t* old_action) {
@@ -32,30 +32,31 @@ long __astia_process_sigaction(int signal, const astia_sigaction_t* action,
     return 0;
 }
 
-long __astia_process_sigprocmask(int how, unsigned int set, unsigned int* old_set) {
+long __astia_process_sigprocmask(int how, const astia_sigset_t* set,
+                                 astia_sigset_t* old_set) {
     (void) how;
     (void) set;
 
     if (old_set != NULL)
-        *old_set = 0;
+        *old_set = (astia_sigset_t){0};
 
     return 0;
 }
 
-long __astia_process_sigsuspend(const unsigned int* mask) {
+long __astia_process_sigsuspend(const astia_sigset_t* mask) {
     (void) mask;
 
     return -EINTR;
 }
 
-long __astia_process_sigwait(const unsigned int* set, int* signal) {
+long __astia_process_sigwait(const astia_sigset_t* set, int* signal) {
     (void) set;
     (void) signal;
 
     return -ENOSYS;
 }
 
-long __astia_process_sigtimedwait(const unsigned int* set, astia_siginfo_t* info,
+long __astia_process_sigtimedwait(const astia_sigset_t* set, astia_siginfo_t* info,
                                   const void* timeout) {
     (void) set;
     (void) info;
@@ -64,9 +65,9 @@ long __astia_process_sigtimedwait(const unsigned int* set, astia_siginfo_t* info
     return -ENOSYS;
 }
 
-long __astia_process_sigpending(unsigned int* set) {
+long __astia_process_sigpending(astia_sigset_t* set) {
     if (set != NULL)
-        *set = 0;
+        *set = (astia_sigset_t){0};
 
     return 0;
 }
@@ -152,7 +153,7 @@ static void test_odd_plain_handler_survives_the_cache(void) {
     CHECK(sigemptyset(&action.sa_mask) == 0);
     CHECK(sigaction(SIGUSR1, &action, NULL) == 0);
     CHECK(installed_flags == 0);
-    CHECK(installed_mask == 0);
+    CHECK(installed_mask.mask == 0 && installed_mask.rt_mask == 0);
     CHECK(installed_restorer != 0);
     CHECK(installed_handler != (uintptr_t) signal_pointer_test_odd_handler);
 
@@ -174,7 +175,7 @@ static void test_odd_siginfo_handler_survives_the_cache(void) {
     CHECK(sigemptyset(&action.sa_mask) == 0);
     CHECK(sigaction(SIGUSR1, &action, NULL) == 0);
     CHECK(installed_flags == SA_SIGINFO);
-    CHECK(installed_mask == 0);
+    CHECK(installed_mask.mask == 0 && installed_mask.rt_mask == 0);
     CHECK(installed_restorer != 0);
     CHECK(installed_handler != (uintptr_t) signal_pointer_test_odd_handler);
 
@@ -199,3 +200,11 @@ int main(void) {
     return 0;
 }
 #endif
+
+long __astia_process_sigqueue(int pid, int signal, astia_sigval_t value) {
+    (void) pid;
+    (void) signal;
+    (void) value;
+
+    return -ENOSYS;
+}
