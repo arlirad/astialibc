@@ -25,9 +25,18 @@ struct fio_cq_state {
     struct fio_deferred entries[ASTIA_AIO_DEFERRED_CAPACITY];
 };
 
+/* #1248: clang's mips64 abicalls codegen treats the raw `syscall` asm as
+ * touching only $v0, so a value live across the trap can stay in a
+ * caller-saved register that the kernel clobbers.  The contended path of the
+ * lock yields (a trap) between two uses of `state`; keep the yield behind a
+ * real call boundary so the compiler has to preserve `state` itself. */
+static __attribute__((noinline)) void fio_cq_yield(void) {
+    (void) ASTIA_AIO_DEFERRED_YIELD();
+}
+
 static inline void fio_cq_lock(struct fio_cq_state* state) {
     while (__atomic_exchange_n(&state->lock, 1, __ATOMIC_ACQUIRE) != 0) {
-        (void) ASTIA_AIO_DEFERRED_YIELD();
+        fio_cq_yield();
     }
 }
 
