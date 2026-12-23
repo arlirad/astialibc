@@ -14,10 +14,18 @@ extern "C" {
  *
  * The module build compiles kernel modules with the host compiler, so the
  * trap is only emitted when the translation unit really targets MIPS; the
- * host build gets a compiling stub. */
+ * host build gets a compiling stub.
+ *
+ * The trap is opaque on purpose.  The kernel's return path restores $v0
+ * (the result), $a0-$a3 and $a4/$a5 from the syscall image, the callee-saved
+ * set, $sp, $fp, $ra and $gp, but not the other caller-saved registers:
+ * $1/$3/$10-$15/$24/$25 come back as the kernel left them.  $a0-$a3 and
+ * $a4/$a5 are argument registers, so the rest cannot all be listed as
+ * clobbers; keeping the trap out of line makes every caller treat them as
+ * clobbered by the ordinary C call ABI. */
 #if defined(__mips__)
-static inline long astia_raw6(long nr, long a0, long a1, long a2, long a3, long a4,
-                              long a5) {
+static __attribute__((noinline, unused)) long
+astia_raw6(long nr, long a0, long a1, long a2, long a3, long a4, long a5) {
     register long v0 __asm__("v0") = nr;
     register long r4 __asm__("a0") = a0;
     register long r5 __asm__("a1") = a1;
@@ -29,13 +37,19 @@ static inline long astia_raw6(long nr, long a0, long a1, long a2, long a3, long 
     __asm__ volatile("syscall"
                      : "+r"(v0)
                      : "r"(r4), "r"(r5), "r"(r6), "r"(r7), "r"(r8), "r"(r9)
-                     : "memory");
+                     // The kernel returns only $v0, $a0-$a3 and $a4/$a5
+                     // (from the syscall image); everything else in the
+                     // caller-saved set comes back as the kernel left it.
+                     // $1/$3/$10-$15/$24/$25 are not restored, so a caller
+                     // must not keep a live value there across the trap.
+                     : "memory", "$1", "$3", "$10", "$11", "$12", "$13", "$14", "$15",
+                       "$24", "$25");
 
     return v0;
 }
 #else
-static inline long astia_raw6(long nr, long a0, long a1, long a2, long a3, long a4,
-                              long a5) {
+static __attribute__((noinline, unused)) long
+astia_raw6(long nr, long a0, long a1, long a2, long a3, long a4, long a5) {
     (void) nr;
     (void) a0;
     (void) a1;

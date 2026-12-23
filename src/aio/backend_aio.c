@@ -756,6 +756,19 @@ long __astia_fio_aio_wait(void* ring, uint64_t epoch, uint64_t deadline_ns) {
     return 0;
 }
 
+/* #1248: clang's mips64 abicalls codegen treats the raw `syscall` asm as
+ * touching only $v0, so it keeps live values in caller-saved registers across
+ * the trap and reuses them afterwards, and the $gp fixup it emits after the
+ * trap leaks into the caller.  The kernel is free to clobber those registers
+ * (observed: $t2 comes back zeroed while the cq state spill slot is still
+ * valid).  Keep the submit inside a real call boundary: the compiler then has
+ * to keep the cq state pointer in a callee-saved register or its stack slot
+ * and re-materialize it after the call, and the callee restores $gp before
+ * returning. */
+static __attribute__((noinline)) long fio_submit(astia_rings* ring, uint32_t entries) {
+    return FIO_RING_SUBMIT(ring, entries);
+}
+
 /* Settle an operation with an unknown fate: reap its completion, kicking
  * with to_submit=1 when the queue looks empty — resubmission is
  * idempotent (an entry the kernel already consumed is not consumed
@@ -815,7 +828,7 @@ static long settle(void) {
 
         fio_cq_unlock(state);
 
-        rc = FIO_RING_SUBMIT(g_ring, 1);
+        rc = fio_submit(g_ring, 1);
         if (rc < 0)
             return rc;
 
@@ -892,7 +905,7 @@ static long transact(uint32_t op, int32_t fd, uint64_t off, const void* addr,
     if (s == NULL) {
         /* Full SQ means the kernel has not drained earlier entries —
            kick it and retry once.  Unreachable while operations are 1:1. */
-        (void) FIO_RING_SUBMIT(r, 1);
+        (void) fio_submit(r, 1);
 
         s = astia_sqe_slot(r);
         if (s == NULL)
@@ -912,7 +925,7 @@ static long transact(uint32_t op, int32_t fd, uint64_t off, const void* addr,
 
     astia_sq_publish(r, 1);
 
-    rc = FIO_RING_SUBMIT(r, 1);
+    rc = fio_submit(r, 1);
     if (rc < 0) {
         /* The kick failed after publish: the SQE may or may not be in
            flight.  One retry — resubmitting an already-consumed entry
@@ -1903,19 +1916,6 @@ static fio_ring_ref fio_ring_ref_enter(astia_rings* ring, uint64_t epoch) {
         ref.held = 1;
 
     return ref;
-}
-
-/* #1248: clang's mips64 abicalls codegen treats the raw `syscall` asm as
- * touching only $v0, so it keeps live values in caller-saved registers across
- * the trap and reuses them afterwards, and the $gp fixup it emits after the
- * trap leaks into the caller.  The kernel is free to clobber those registers
- * (observed: $t2 comes back zeroed while the cq state spill slot is still
- * valid).  Keep the submit inside a real call boundary: the compiler then has
- * to keep the cq state pointer in a callee-saved register or its stack slot
- * and re-materialize it after the call, and the callee restores $gp before
- * returning. */
-static __attribute__((noinline)) long fio_submit(astia_rings* ring, uint32_t entries) {
-    return FIO_RING_SUBMIT(ring, entries);
 }
 
 long __astia_fio_poll(struct pollfd* fds, size_t count, int timeout_ms) {
