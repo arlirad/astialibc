@@ -849,10 +849,11 @@ long sysconf(int name) {
         return 1024;
     case _SC_HOST_NAME_MAX:
         return HOST_NAME_MAX;
+    case _SC_SIGQUEUE_MAX:
+        return ASTIA_SIGQUEUE_MAX;
     case _SC_CPUTIME:
     case _SC_THREAD_PROCESS_SHARED:
     case _SC_REALTIME_SIGNALS:
-    case _SC_SIGQUEUE_MAX:
         return -1;
     default:
         errno = EINVAL;

@@ -21,6 +21,11 @@
 #define ASTIA_SIGRTMAX 64
 #define ASTIA_SIGRT_COUNT (ASTIA_SIGRTMAX - ASTIA_SIGRTMIN + 1)
 
+/* Queued instances of realtime signals per target (thread or process).  The
+ * kernel owns the capacity (`resource_limits::queue::queued_signals`); it is
+ * not part of the syscall ABI, so it is pinned here for sysconf(). */
+#define ASTIA_SIGQUEUE_MAX 32
+
 /* Payload carried by sigqueue() and reported as si_value.  The union is
  * pointer-sized: sival_int is meaningful through its low 32 bits,
  * sival_ptr is the whole word. */

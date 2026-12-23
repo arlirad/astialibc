@@ -3,6 +3,7 @@
 
 #include <errno.h>
 #include <limits.h>
+#include <signal.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -37,6 +38,8 @@ int main(void) {
     CHECK(sysconf(_SC_MONOTONIC_CLOCK) == 1);
     CHECK(sysconf(_SC_CPUTIME) == -1);
     CHECK(sysconf(_SC_THREAD_PROCESS_SHARED) == -1);
+    CHECK(ASTIA_SIGQUEUE_MAX == 32);
+    CHECK(sysconf(_SC_SIGQUEUE_MAX) == ASTIA_SIGQUEUE_MAX);
 
     errno = 0;
 
