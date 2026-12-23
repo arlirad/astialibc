@@ -11,7 +11,9 @@ set(ASTIA_LIBC_ARCH_CRT0 ${CMAKE_CURRENT_SOURCE_DIR}/crt0.S PARENT_SCOPE)
 
 # RISC-V DSO links need the target triple and lld.
 set(ASTIA_LIBC_ARCH_LINK_TARGET
-    -target ${CMAKE_C_COMPILER_TARGET} -fuse-ld=lld
+    -target ${CMAKE_C_COMPILER_TARGET}
+    -march=rv64gc_zicsr_zifencei_zicntr -mabi=lp64d
+    -fuse-ld=lld
     PARENT_SCOPE)
 
 # These translation units are the math library itself: calls like sqrt() must
