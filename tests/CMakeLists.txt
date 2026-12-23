@@ -438,6 +438,10 @@ add_executable(libc_utsname_test sys/utsname_test.c support/process_host.c suppo
 target_link_libraries(libc_utsname_test PRIVATE astia_libc_host)
 add_test(NAME libc_utsname_test COMMAND libc_utsname_test)
 
+add_executable(libc_mman_mlock_test sys/mman_mlock_test.c support/process_host.c support/backend_host.c support/alarm_host.c)
+target_link_libraries(libc_mman_mlock_test PRIVATE astia_libc_host)
+add_test(NAME libc_mman_mlock_test COMMAND libc_mman_mlock_test)
+
 add_executable(libc_group_test fs/group_test.c support/process_host.c support/backend_host.c support/alarm_host.c)
 target_link_libraries(libc_group_test PRIVATE astia_libc_host)
 add_test(NAME libc_group_test COMMAND libc_group_test)

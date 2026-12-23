@@ -48,10 +48,18 @@ int   posix_madvise(void* addr, size_t len, int advice);
 int   shm_open(const char* name, int oflag, mode_t mode);
 int   shm_unlink(const char* name);
 
-/* Memory locking.  Astia never swaps pages out, so locking is trivially
- * satisfied and these succeed. */
+/* Memory locking.  Astia does not swap, but the kernel still validates the
+ * range (page rounding, unmapped holes, RLIMIT_MEMLOCK) and the mlockall
+ * flags, so these calls report ENOMEM/EINVAL like POSIX requires. */
+#ifndef MCL_CURRENT
 #define MCL_CURRENT 1
+#endif
+#ifndef MCL_FUTURE
 #define MCL_FUTURE 2
+#endif
+#ifndef MCL_ONFAULT
+#define MCL_ONFAULT 4
+#endif
 
 int mlock(const void* address, size_t length);
 int mlockall(int flags);
