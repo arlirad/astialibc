@@ -49,6 +49,14 @@ static struct test_ring       g_ring;
 static struct test_kick       g_kick;
 static struct test_completion g_completions[test_ring_entries];
 
+/* Withhold completions on submit, then deliver them from the park, like a
+   device that finishes only while the waiter is asleep. */
+static int    g_withhold;
+static size_t g_withheld;
+static size_t g_park_calls;
+static int    g_park_armed;
+static int    g_park_expected;
+
 static int32_t test_result(const astia_sqe* sqe) {
     return (int32_t) (1000 + (long) sqe->offset);
 }
@@ -78,6 +86,12 @@ static void test_reset(void) {
     g_ring.cq.entries = test_ring_cq_entries;
 
     g_kick = (struct test_kick){.accept = UINT32_MAX};
+
+    g_withhold      = 0;
+    g_withheld      = 0;
+    g_park_calls    = 0;
+    g_park_armed    = 0;
+    g_park_expected = 0;
 
     __astia_fio_test_deferred_reset();
 }
@@ -122,6 +136,12 @@ long fio_test_ring_submit(astia_rings* ring, uint32_t entries) {
         ++count;
     }
 
+    if (count != 0 && g_withhold) {
+        g_withheld = count;
+
+        return (long) count;
+    }
+
     if (count != 0 && g_kick.foreign_tag != 0)
         test_post(ring, (uint64_t) g_kick.foreign_tag, g_kick.foreign_result);
 
@@ -141,6 +161,28 @@ long fio_test_ring_destroy(astia_rings* ring) {
 }
 
 long fio_test_ring_yield(void) {
+    return 0;
+}
+
+/* Strong override of the park seam: deliver the completions the submit
+   withheld, bump the notification generation and the word the SIGAIO
+   handler would bump. */
+long fio_test_ring_park_notify(volatile uint32_t* word, uint32_t expected) {
+    ++g_park_calls;
+
+    g_park_armed    = g_ring.cq.notify_ack == g_ring.cq.notify_generation;
+    g_park_expected = *word == expected;
+
+    for (size_t i = 0; i < g_withheld; ++i) {
+        test_post(&g_ring.header, g_completions[i].tag, g_completions[i].result);
+    }
+
+    g_withheld = 0;
+
+    __atomic_add_fetch(&g_ring.cq.notify_generation, 1, __ATOMIC_ACQ_REL);
+
+    *word = *word + 1;
+
     return 0;
 }
 
@@ -275,12 +317,34 @@ static void test_foreign_completion_deferred(void) {
     CHECK(__astia_fio_test_deferred_count() == 0);
 }
 
+static void test_park_delivers_withheld_completions(void) {
+    char buffers[2][test_buffer_size];
+
+    struct astia_fio_batch_read requests[2];
+
+    test_reset();
+    test_requests(requests, buffers, 0, 2);
+
+    g_withhold = 1;
+
+    CHECK(__astia_fio_read_batch(requests, 2) == 2);
+    CHECK(requests[0].result == 1001);
+    CHECK(requests[1].result == 1002);
+    CHECK(g_park_calls == 1);
+    CHECK(g_park_armed == 1);
+    CHECK(g_park_expected == 1);
+    CHECK(__astia_fio_test_deferred_count() == 0);
+
+    g_withhold = 0;
+}
+
 int main(void) {
     test_partial_capacity();
     test_full_ring();
     test_short_kernel_accept();
     test_completion_mapping();
     test_foreign_completion_deferred();
+    test_park_delivers_withheld_completions();
 
     return fails != 0;
 }

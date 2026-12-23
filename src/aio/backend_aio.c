@@ -661,12 +661,12 @@ static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
 
 /* The kernel parking slice for a CQ wait.
  *
- * The completion path wakes the futex on the CQ notification generation, so
- * a published completion is immediate.  The slice only bounds the fallback
- * cases: a backend that notices device readiness only while io_submit()
- * runs, and a completion another thread reaped before this waiter could
- * look at it.  100 ms keeps the idle cost near zero while staying far below
- * the SSH latency this wait exists to remove. */
+ * The kernel raises SIGAIO when it posts a completion and the handler wakes
+ * the futex word, so a published completion is immediate.  The slice only
+ * bounds the fallback cases: a backend that notices device readiness only
+ * while io_submit() runs, and a completion another thread reaped before this
+ * waiter could look at it.  100 ms keeps the idle cost near zero while
+ * staying far below the SSH latency this wait exists to remove. */
 enum { FIO_PARK_SLICE_NS = 100000000 };
 
 static uint64_t fio_now_ns(void) {
@@ -686,33 +686,72 @@ static uint64_t fio_now_ns(void) {
  *
  * The caller has just checked the CQ and found nothing for its tag.  Arm the
  * notification first (acknowledge the generation already delivered), then
- * sample the generation and re-check the CQ, then compare-and-wait on the
- * sampled value:
+ * sample the notify word and re-check the CQ, then compare-and-wait on the
+ * sampled word:
  *
  *   - a completion published before the sample is in the CQ, so the re-check
  *     returns instead of parking;
- *   - one published after the sample bumps the generation, so either the
- *     re-check sees it or FUTEX_WAIT's value compare fails and returns
- *     immediately - the wakeup can never be lost between the two.
+ *   - one published after the sample bumps the word from the SIGAIO handler,
+ *     so either the re-check sees it or FUTEX_WAIT's value compare fails and
+ *     returns immediately - the wakeup can never be lost between the two.
+ *
+ * The waited-on word must be g_aio_notify_word, the one fio_aio_notify()
+ * wakes: the kernel bumps cq->notify_generation and raises SIGAIO, it never
+ * futex-wakes that generation itself.
  */
+#ifdef ASTIA_FIO_RING_TEST
+/* Host seam for the park.  The default keeps the old yield behaviour; a
+ * fixture that models the CQ notification overrides it to deliver withheld
+ * completions and bump the notify word. */
+long __attribute__((weak)) fio_test_ring_park_notify(volatile uint32_t* word,
+                                                     uint32_t           expected) {
+    (void) word;
+    (void) expected;
+
+    return FIO_RING_YIELD();
+}
+#endif
+
 static void fio_ring_park(astia_rings* ring, uint64_t deadline) {
     astia_cq_ring* cq = astia_rings_cq(ring);
 
+    uint32_t expected;
+
+#ifndef ASTIA_FIO_RING_TEST
     astia_timespec timeout;
 
-    uint32_t token;
     uint64_t now;
     uint64_t when;
 
+    /* The waiter sleeps on the word the SIGAIO handler wakes, so the handler
+       must exist before the word is sampled. */
+    fio_aio_notify_install();
+#endif
+
+    /* Arm the CQ notification: acknowledging the generation already drained
+       lets the kernel signal the next completion. */
     __atomic_store_n(&cq->notify_ack,
                      __atomic_load_n(&cq->notify_generation, __ATOMIC_ACQUIRE),
                      __ATOMIC_RELEASE);
 
-    token = __atomic_load_n(&cq->notify_generation, __ATOMIC_ACQUIRE);
+    /* Sample the futex word *before* the CQ re-check.  A completion that
+       lands after the sample bumps the word (the SIGAIO handler), so the
+       futex compare fails and the wait returns instead of sleeping; one
+       that landed before the sample is already visible in the CQ. */
+    __asm__ volatile("" ::: "memory");
+
+    expected = g_aio_notify_word;
+
+    __asm__ volatile("" ::: "memory");
 
     if (astia_cq_ready(ring) != 0)
         return;
 
+#ifdef ASTIA_FIO_RING_TEST
+    (void) deadline;
+
+    (void) fio_test_ring_park_notify(&g_aio_notify_word, expected);
+#else
     now = fio_now_ns();
     if (now == 0) {
         (void) FIO_RING_YIELD();
@@ -728,14 +767,11 @@ static void fio_ring_park(astia_rings* ring, uint64_t deadline) {
     timeout.tv_sec  = (int64_t) (when / 1000000000ull);
     timeout.tv_nsec = (int64_t) (when % 1000000000ull);
 
-#ifdef ASTIA_FIO_RING_TEST
-    (void) token;
-    (void) timeout;
-
-    (void) FIO_RING_YIELD();
-#else
-    (void) astia_futex((uint64_t*) &cq->notify_generation, FUTEX_WAIT_PRIVATE, token,
-                       &timeout, 0, NULL);
+    /* Wait on the word fio_aio_notify() wakes.  Waiting on the CQ generation
+       itself parks with nothing able to wake it: the kernel bumps that word
+       but only signals SIGAIO, and the handler wakes g_aio_notify_word. */
+    (void) astia_futex((uint64_t*) (uintptr_t) &g_aio_notify_word, FUTEX_WAIT_PRIVATE,
+                       expected, &timeout, 0, NULL);
 #endif
 }
 
