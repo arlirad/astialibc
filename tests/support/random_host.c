@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 
+#include <sys/random.h>
 #include <sys/syscall.h>
 #include <sys/types.h>
 
@@ -35,14 +36,14 @@ ssize_t getrandom(void* buffer, size_t length, unsigned flags) {
         return -1;
     }
 
-    if (flags != 0 || length > HOST_GETRANDOM_MAX) {
+    if ((flags & ~GRND_NONBLOCK) != 0 || length > HOST_GETRANDOM_MAX) {
         errno = EINVAL;
 
         return -1;
     }
 
     const size_t chunk  = length < HOST_GETRANDOM_CHUNK ? length : HOST_GETRANDOM_CHUNK;
-    const long   result = syscall(SYS_getrandom, buffer, chunk, 0);
+    const long   result = syscall(SYS_getrandom, buffer, chunk, flags);
 
     if (result < 0)
         errno = *__errno_location();
