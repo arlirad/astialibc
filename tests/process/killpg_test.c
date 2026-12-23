@@ -16,14 +16,14 @@ long __astia_process_kill(int pid, int signal) {
     return kill_result;
 }
 
-long __astia_process_sigwait(const unsigned int* set, int* signal) {
+long __astia_process_sigwait(const astia_sigset_t* set, int* signal) {
     (void) set;
     (void) signal;
 
     return -ENOSYS;
 }
 
-long __astia_process_sigsuspend(const unsigned int* mask) {
+long __astia_process_sigsuspend(const astia_sigset_t* mask) {
     (void) mask;
 
     return -ENOSYS;

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <astia/api/signal.h>
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -7,10 +9,29 @@
 extern "C" {
 #endif
 
-typedef int          sig_atomic_t;
-typedef unsigned int sigset_t;
+typedef int sig_atomic_t;
+
+/* A signal set spans the classic and realtime namespaces.  `mask` holds
+ * signals 1..31 in bit n; `rt_mask` holds SIGRTMIN + n in bit n.  The
+ * layout mirrors the kernel's astia_sigset_t. */
+typedef struct {
+    uint32_t mask;
+    uint32_t rt_mask;
+} sigset_t;
+
 struct timespec;
 typedef void (*sighandler_t)(int);
+
+/* The guard name matches the host C library used by the host test
+ * builds, so a test translation unit that pulls in both this header and
+ * the host's <signal.h> sees one definition of union sigval. */
+#ifndef ____sigval_t_defined
+#define ____sigval_t_defined
+union sigval {
+    int   sival_int;
+    void* sival_ptr;
+};
+#endif
 
 typedef struct siginfo {
     int          si_signo;
@@ -20,6 +41,7 @@ typedef struct siginfo {
     unsigned int si_uid;
     int          si_status;
     void*        si_addr;
+    union sigval si_value;
 } siginfo_t;
 
 typedef void (*sigaction_handler_t)(int, siginfo_t*, void*);
@@ -92,14 +114,25 @@ struct sigaction {
 #define SIGPOLL SIGIO
 #define SIGPWR 30
 #define SIGSYS 31
-#define NSIG 32
+/* 32 and 33 are reserved so the realtime range follows the conventional
+ * libc layout.  The values come from the kernel ABI header, which is the
+ * single source of truth. */
+#define SIGRTMIN ASTIA_SIGRTMIN
+#define SIGRTMAX ASTIA_SIGRTMAX
+#define NSIG (ASTIA_SIGRTMAX + 1)
 
 #define CLD_EXITED 1
 #define CLD_KILLED 2
 #define CLD_DUMPED 3
 #define CLD_STOPPED 5
 #define CLD_CONTINUED 6
-#define SI_USER 0
+#define SI_USER ASTIA_SI_USER
+#define SI_QUEUE ASTIA_SI_QUEUE
+#define SI_TIMER ASTIA_SI_TIMER
+#define SI_MESGQ ASTIA_SI_MESGQ
+#define SI_ASYNCIO ASTIA_SI_ASYNCIO
+#define SI_SIGIO ASTIA_SI_SIGIO
+#define SI_TKILL ASTIA_SI_TKILL
 #define SEGV_MAPERR 1
 #define SEGV_ACCERR 2
 
@@ -118,6 +151,7 @@ int sigpause(int signal);
 int pause(void);
 int kill(int pid, int signal);
 int killpg(int process_group, int signal);
+int sigqueue(int pid, int signal, union sigval value);
 int raise(int signal);
 int sigsuspend(const sigset_t* mask);
 

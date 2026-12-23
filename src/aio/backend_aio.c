@@ -627,7 +627,7 @@ static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
 
         if (sigprocmask(SIG_BLOCK, &set, &saved) == 0) {
             const long waited =
-                astia_sigtimedwait((const uint32_t*) &set, NULL, &timeout);
+                astia_sigtimedwait((const astia_sigset_t*) &set, NULL, &timeout);
 
             (void) sigprocmask(SIG_SETMASK, &saved, NULL);
 

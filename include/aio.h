@@ -2,6 +2,7 @@
 
 #include <sys/types.h>
 
+#include <signal.h>
 #include <stddef.h>
 #include <time.h>
 
@@ -9,10 +10,7 @@
 extern "C" {
 #endif
 
-typedef union sigval {
-    int   sival_int;
-    void* sival_ptr;
-} sigval_t;
+typedef union sigval sigval_t;
 
 struct sigevent {
     int      sigev_notify;

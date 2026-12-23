@@ -231,7 +231,8 @@ long __astia_process_sigaction(int signal, const astia_sigaction_t* action,
     return -ENOSYS;
 }
 
-long __astia_process_sigprocmask(int how, unsigned int set, unsigned int* old_set) {
+long __astia_process_sigprocmask(int how, const astia_sigset_t* set,
+                                 astia_sigset_t* old_set) {
     (void) how;
     (void) set;
     (void) old_set;
@@ -239,20 +240,67 @@ long __astia_process_sigprocmask(int how, unsigned int set, unsigned int* old_se
     return -ENOSYS;
 }
 
-__attribute__((weak)) long __astia_process_sigwait(const unsigned int* set, int* signal) {
+__attribute__((weak)) long __astia_process_sigwait(const astia_sigset_t* set,
+                                                   int*                  signal) {
     (void) set;
     (void) signal;
 
     return -ENOSYS;
 }
 
-__attribute__((weak)) long __astia_process_sigsuspend(const unsigned int* mask) {
+__attribute__((weak)) long __astia_process_sigsuspend(const astia_sigset_t* mask) {
     (void) mask;
 
     return -ENOSYS;
 }
 
-long __astia_process_sigpending(unsigned int* set) {
+__attribute__((weak)) long __astia_process_sigqueue(int pid, int signal,
+                                                    astia_sigval_t value) {
+    (void) pid;
+    (void) signal;
+    (void) value;
+
+    return -ENOSYS;
+}
+
+/* The host kernel numbers signals one-based from bit 0 and has no idea
+ * about Astia's split classic/realtime set: translate both ways. */
+static unsigned long astia_host_signal_set(const astia_sigset_t* set) {
+    unsigned long host = 0;
+
+    if (set == NULL)
+        return 0;
+
+    for (int signal_number = 1; signal_number <= 31; ++signal_number) {
+        if ((set->mask & ((uint32_t) 1 << signal_number)) != 0)
+            host |= 1ul << (signal_number - 1);
+    }
+
+    for (int index = 0; index < ASTIA_SIGRT_COUNT; ++index) {
+        if ((set->rt_mask & ((uint32_t) 1 << index)) != 0)
+            host |= 1ul << (ASTIA_SIGRTMIN + index - 1);
+    }
+
+    return host;
+}
+
+static astia_sigset_t astia_signal_set_from_host(unsigned long host) {
+    astia_sigset_t set = {0, 0};
+
+    for (int signal_number = 1; signal_number <= 31; ++signal_number) {
+        if ((host & (1ul << (signal_number - 1))) != 0)
+            set.mask |= (uint32_t) 1 << signal_number;
+    }
+
+    for (int index = 0; index < ASTIA_SIGRT_COUNT; ++index) {
+        if ((host & (1ul << (ASTIA_SIGRTMIN + index - 1))) != 0)
+            set.rt_mask |= (uint32_t) 1 << index;
+    }
+
+    return set;
+}
+
+long __astia_process_sigpending(astia_sigset_t* set) {
     unsigned long host_set = 0;
     long          rc       = syscall(SYS_rt_sigpending, &host_set, sizeof host_set);
 
@@ -260,14 +308,14 @@ long __astia_process_sigpending(unsigned int* set) {
         return -HOST_ERRNO;
 
     if (set != NULL)
-        *set = (unsigned int) host_set;
+        *set = astia_signal_set_from_host(host_set);
 
     return rc;
 }
 
-long __astia_process_sigtimedwait(const unsigned int* set, astia_siginfo_t* info,
+long __astia_process_sigtimedwait(const astia_sigset_t* set, astia_siginfo_t* info,
                                   const void* timeout) {
-    unsigned long host_set = set == NULL ? 0 : (unsigned long) *set;
+    unsigned long host_set = astia_host_signal_set(set);
 
     struct {
         int          signo;
@@ -291,6 +339,7 @@ long __astia_process_sigtimedwait(const unsigned int* set, astia_siginfo_t* info
         info->pid         = host_info.pid;
         info->uid         = host_info.uid;
         info->status      = host_info.status;
+        info->value       = (astia_sigval_t){0};
     }
 
     return rc;

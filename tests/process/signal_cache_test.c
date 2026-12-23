@@ -22,10 +22,10 @@ enum {
     swap_count    = 50000,
 };
 
-static _Atomic uintptr_t kernel_handlers[NSIG];
-static _Atomic uint32_t  kernel_masks[NSIG];
-static _Atomic uint32_t  kernel_flags[NSIG];
-static _Atomic uintptr_t kernel_restorers[NSIG];
+static _Atomic uintptr_t       kernel_handlers[NSIG];
+static _Atomic(astia_sigset_t) kernel_masks[NSIG];
+static _Atomic uint32_t        kernel_flags[NSIG];
+static _Atomic uintptr_t       kernel_restorers[NSIG];
 
 static _Thread_local int handler_observed;
 static _Atomic int       handler_a_calls;
@@ -96,30 +96,31 @@ long __astia_process_sigaction(int signal, const astia_sigaction_t* action,
     return 0;
 }
 
-long __astia_process_sigprocmask(int how, unsigned int set, unsigned int* old_set) {
+long __astia_process_sigprocmask(int how, const astia_sigset_t* set,
+                                 astia_sigset_t* old_set) {
     (void) how;
     (void) set;
 
     if (old_set != NULL)
-        *old_set = 0;
+        *old_set = (astia_sigset_t){0};
 
     return 0;
 }
 
-long __astia_process_sigsuspend(const unsigned int* mask) {
+long __astia_process_sigsuspend(const astia_sigset_t* mask) {
     (void) mask;
 
     return -EINTR;
 }
 
-long __astia_process_sigwait(const unsigned int* set, int* signal) {
+long __astia_process_sigwait(const astia_sigset_t* set, int* signal) {
     (void) set;
     (void) signal;
 
     return -ENOSYS;
 }
 
-long __astia_process_sigtimedwait(const unsigned int* set, astia_siginfo_t* info,
+long __astia_process_sigtimedwait(const astia_sigset_t* set, astia_siginfo_t* info,
                                   const void* timeout) {
     (void) set;
     (void) info;
@@ -128,9 +129,9 @@ long __astia_process_sigtimedwait(const unsigned int* set, astia_siginfo_t* info
     return -ENOSYS;
 }
 
-long __astia_process_sigpending(unsigned int* set) {
+long __astia_process_sigpending(astia_sigset_t* set) {
     if (set != NULL)
-        *set = 0;
+        *set = (astia_sigset_t){0};
 
     return 0;
 }
@@ -405,4 +406,12 @@ int main(void) {
     test_concurrent_ignore_never_runs_old_handler();
 
     return fails != 0;
+}
+
+long __astia_process_sigqueue(int pid, int signal, astia_sigval_t value) {
+    (void) pid;
+    (void) signal;
+    (void) value;
+
+    return -ENOSYS;
 }

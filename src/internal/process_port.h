@@ -41,17 +41,19 @@ long __astia_process_getpgrp(void);
 long __astia_process_getpgid(int pid);
 long __astia_process_setpgid(int pid, int process_group);
 long __astia_process_kill(int pid, int signal);
+long __astia_process_sigqueue(int pid, int signal, astia_sigval_t value);
 long __astia_process_yield(void);
 long __astia_process_waitpid(int pid, int* status, int options);
 long __astia_process_spawnve(const char* path, char* const argv[], char* const envp[]);
 long __astia_process_execve(const char* path, char* const argv[], char* const envp[]);
 long __astia_process_fork(void);
-long __astia_process_sigsuspend(const unsigned int* mask);
+long __astia_process_sigsuspend(const astia_sigset_t* mask);
 long __astia_process_sigaction(int signal, const struct astia_sigaction* action,
                                struct astia_sigaction* old_action);
-long __astia_process_sigprocmask(int how, unsigned int set, unsigned int* old_set);
-long __astia_process_sigwait(const unsigned int* set, int* signal);
-long __astia_process_sigtimedwait(const unsigned int* set, astia_siginfo_t* info,
+long __astia_process_sigprocmask(int how, const astia_sigset_t* set,
+                                 astia_sigset_t* old_set);
+long __astia_process_sigwait(const astia_sigset_t* set, int* signal);
+long __astia_process_sigtimedwait(const astia_sigset_t* set, astia_siginfo_t* info,
                                   const void* timeout);
 long __astia_process_futex(unsigned int* address, unsigned int operation,
                            unsigned int value, const int64_t* timeout);
@@ -70,5 +72,5 @@ long __astia_process_thread_cancel(unsigned long tid);
 long __astia_process_thread_cancel_pending(void);
 long __astia_process_thread_exists(unsigned long tid);
 long __astia_process_thread_kill(unsigned long tid, int signal);
-long __astia_process_sigpending(unsigned int* set);
+long __astia_process_sigpending(astia_sigset_t* set);
 #pragma GCC visibility pop

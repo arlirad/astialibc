@@ -505,6 +505,10 @@ add_executable(libc_sigtimedwait_test process/sigtimedwait_test.c)
 target_link_libraries(libc_sigtimedwait_test PRIVATE astia_libc)
 add_test(NAME libc_sigtimedwait_test COMMAND libc_sigtimedwait_test)
 
+add_executable(libc_sigqueue_test process/sigqueue_test.c)
+target_link_libraries(libc_sigqueue_test PRIVATE astia_libc)
+add_test(NAME libc_sigqueue_test COMMAND libc_sigqueue_test)
+
 add_executable(libc_process_group_test process/process_group_test.c support/process_host.c support/backend_host.c support/alarm_host.c)
 target_link_libraries(libc_process_group_test PRIVATE astia_libc_host)
 add_test(NAME libc_process_group_test COMMAND libc_process_group_test)

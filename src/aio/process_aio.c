@@ -2,6 +2,7 @@
 
 #include "internal/process_port.h"
 
+#include <errno.h>
 #include <stddef.h>
 
 void __astia_process_exit(int status) {
@@ -40,6 +41,11 @@ long __astia_process_kill(int pid, int signal) {
     return astia_kill((int32_t) pid, (int32_t) signal);
 }
 
+__attribute__((weak)) long __astia_process_sigqueue(int pid, int signal,
+                                                    astia_sigval_t value) {
+    return astia_sigqueue((int32_t) pid, (int32_t) signal, value);
+}
+
 long __astia_process_getgroups(int count, unsigned int* groups) {
     return astia_getgroups(count, (uint32_t*) groups);
 }
@@ -64,7 +70,7 @@ long __astia_process_fork(void) {
     return astia_fork();
 }
 
-__attribute__((weak)) long __astia_process_sigsuspend(const unsigned int* mask) {
+__attribute__((weak)) long __astia_process_sigsuspend(const astia_sigset_t* mask) {
     return astia_raw6(SYS_SIGSUSPEND, (long) mask, 0, 0, 0, 0, 0);
 }
 
@@ -74,18 +80,19 @@ __attribute__((weak)) long __astia_process_sigaction(int                      si
     return astia_sigaction(signal, action, old_action);
 }
 
-__attribute__((weak)) long __astia_process_sigprocmask(int how, unsigned int set,
-                                                       unsigned int* old_set) {
+__attribute__((weak)) long __astia_process_sigprocmask(int how, const astia_sigset_t* set,
+                                                       astia_sigset_t* old_set) {
     return astia_sigprocmask(how, set, old_set);
 }
 
-__attribute__((weak)) long __astia_process_sigwait(const unsigned int* set, int* signal) {
-    return astia_raw6(SYS_SIGWAIT, (long) set, (long) signal, 0, 0, 0, 0);
+__attribute__((weak)) long __astia_process_sigwait(const astia_sigset_t* set,
+                                                   int*                  signal) {
+    return astia_sigwait(set, signal);
 }
 
-__attribute__((weak)) long __astia_process_sigtimedwait(const unsigned int* set,
-                                                        astia_siginfo_t*    info,
-                                                        const void*         timeout) {
+__attribute__((weak)) long __astia_process_sigtimedwait(const astia_sigset_t* set,
+                                                        astia_siginfo_t*      info,
+                                                        const void*           timeout) {
     return astia_sigtimedwait(set, info, (const astia_timespec*) timeout);
 }
 
@@ -146,6 +153,6 @@ long __astia_process_thread_kill(unsigned long tid, int signal) {
     return astia_thread_kill((uint32_t) tid, (int32_t) signal);
 }
 
-__attribute__((weak)) long __astia_process_sigpending(unsigned int* set) {
+__attribute__((weak)) long __astia_process_sigpending(astia_sigset_t* set) {
     return astia_sigpending(set);
 }
