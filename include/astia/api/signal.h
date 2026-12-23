@@ -21,6 +21,11 @@
 #define ASTIA_SIGRTMAX 64
 #define ASTIA_SIGRT_COUNT (ASTIA_SIGRTMAX - ASTIA_SIGRTMIN + 1)
 
+/* Instances one target (thread or process) may have queued at once; the
+ * kernel's SIGQUEUE_MAX.  A send past it fails with EAGAIN.  The kernel
+ * asserts this equals its internal queue policy. */
+#define ASTIA_SIGQUEUE_MAX 32
+
 /* Payload carried by sigqueue() and reported as si_value.  The union is
  * pointer-sized: sival_int is meaningful through its low 32 bits,
  * sival_ptr is the whole word. */

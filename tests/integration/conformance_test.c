@@ -2,6 +2,7 @@
 #include <float.h>
 #include <limits.h>
 #include <locale.h>
+#include <signal.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -261,8 +262,8 @@ static void test_utc_time(void) {
 
 static void test_signal_surface(void) {
     CHECK(STDOUT_FILENO == 1);
-    CHECK(sysconf(_SC_REALTIME_SIGNALS) == -1);
-    CHECK(sysconf(_SC_SIGQUEUE_MAX) == -1);
+    CHECK(sysconf(_SC_REALTIME_SIGNALS) == ASTIA_SIGRT_COUNT);
+    CHECK(sysconf(_SC_SIGQUEUE_MAX) == ASTIA_SIGQUEUE_MAX);
 }
 
 int main(void) {
