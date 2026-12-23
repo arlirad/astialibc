@@ -852,8 +852,11 @@ long sysconf(int name) {
     case _SC_CPUTIME:
     case _SC_THREAD_PROCESS_SHARED:
     case _SC_REALTIME_SIGNALS:
-    case _SC_SIGQUEUE_MAX:
         return -1;
+    case _SC_SIGQUEUE_MAX:
+        /* The kernel's realtime-signal capacity: applications size their
+           signal queues from this, so report it instead of "unknown". */
+        return 32;
     default:
         errno = EINVAL;
 
