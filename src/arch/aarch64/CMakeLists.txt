@@ -1,5 +1,7 @@
 set(ASTIA_LIBC_ARCH_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/math/math.c
+    # The double-precision set is shared; only the fused multiply-add stays
+    # arch-specific.
+    ${PROJECT_SOURCE_DIR}/src/math/portable/math.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/fma.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/setjmp.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/signal_trampoline.c
@@ -17,6 +19,6 @@ set(ASTIA_LIBC_ARCH_LINK_TARGET
 # These translation units are the math library itself: calls like sqrt() must
 # stay calls, not become builtins that expand back into the same function.
 set(ASTIA_LIBC_ARCH_NO_BUILTIN_SOURCES
-    ${CMAKE_CURRENT_SOURCE_DIR}/math/math.c
+    ${PROJECT_SOURCE_DIR}/src/math/portable/math.c
     ${CMAKE_CURRENT_SOURCE_DIR}/math/fma.c
     PARENT_SCOPE)
