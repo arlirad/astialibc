@@ -397,6 +397,18 @@ static long ring_ensure(void) {
 
 enum { FIO_WAIT_MIN_NS = 1000000 };
 
+/* Fallback slice cap for a waiter with nothing to reap.
+ *
+ * The slice only bounds the cases the completion notification cannot cover
+ * (a signal delivered to another thread of the process, a backend that
+ * notices device readiness only while io_submit() runs).  Readiness is
+ * serviced by the kernel's deferred scan on every context switch and a
+ * resumed operation posts a CQE and signals, so a long slice costs no
+ * wakeup latency; leaving it at a few milliseconds made every idle AIO
+ * waiter re-kick io_submit() and re-arm sigtimedwait() ~250 times a second,
+ * which pegged the CPU on the slow ppc32 lane (astiakrn#1084). */
+enum { FIO_WAIT_MAX_SHIFT = 7 };
+
 #ifdef ASTIA_FIO_RING_TEST
 static unsigned g_test_waits;
 #endif
@@ -567,9 +579,9 @@ static void fio_ring_wait(unsigned* idle, astia_rings* ring) {
     fio_ring_use_guard use __attribute__((cleanup(fio_ring_use_leave))) =
         fio_ring_use_enter();
 
-    const unsigned shift = *idle < 2 ? *idle : 2;
+    const unsigned shift = *idle < FIO_WAIT_MAX_SHIFT ? *idle : FIO_WAIT_MAX_SHIFT;
 
-    if (*idle < 2)
+    if (*idle < FIO_WAIT_MAX_SHIFT)
         ++*idle;
 
 #ifndef ASTIA_FIO_RING_TEST
