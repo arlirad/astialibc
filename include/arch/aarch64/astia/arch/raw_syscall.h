@@ -4,9 +4,15 @@ extern "C" {
 #endif
 
 /* Raw six-argument trap: the AArch64 syscall convention is x0..x5 with the
- * number in x8. */
-static inline long astia_raw6(long nr, long a0, long a1, long a2, long a3, long a4,
-                              long a5) {
+ * number in x8.
+ *
+ * The exception return restores every GPR from the saved frame and the
+ * syscall image only writes x0 (result) and x1-x5 (back to their captured
+ * values), so only x0 is clobbered.  The trap stays out of line anyway: an
+ * opaque call keeps callers from assuming anything about registers the
+ * kernel might start using. */
+static __attribute__((noinline, unused)) long
+astia_raw6(long nr, long a0, long a1, long a2, long a3, long a4, long a5) {
     register long x0 __asm__("x0") = a0;
     register long x1 __asm__("x1") = a1;
     register long x2 __asm__("x2") = a2;
