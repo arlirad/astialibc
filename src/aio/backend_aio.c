@@ -1905,6 +1905,19 @@ static fio_ring_ref fio_ring_ref_enter(astia_rings* ring, uint64_t epoch) {
     return ref;
 }
 
+/* #1248: clang's mips64 abicalls codegen treats the raw `syscall` asm as
+ * touching only $v0, so it keeps live values in caller-saved registers across
+ * the trap and reuses them afterwards, and the $gp fixup it emits after the
+ * trap leaks into the caller.  The kernel is free to clobber those registers
+ * (observed: $t2 comes back zeroed while the cq state spill slot is still
+ * valid).  Keep the submit inside a real call boundary: the compiler then has
+ * to keep the cq state pointer in a callee-saved register or its stack slot
+ * and re-materialize it after the call, and the callee restores $gp before
+ * returning. */
+static __attribute__((noinline)) long fio_submit(astia_rings* ring, uint32_t entries) {
+    return FIO_RING_SUBMIT(ring, entries);
+}
+
 long __astia_fio_poll(struct pollfd* fds, size_t count, int timeout_ms) {
     fio_ring_use_guard use __attribute__((cleanup(fio_ring_use_leave))) =
         fio_ring_use_enter();
@@ -2018,7 +2031,7 @@ long __astia_fio_poll(struct pollfd* fds, size_t count, int timeout_ms) {
         ++submitted;
     }
 
-    rc = FIO_RING_SUBMIT(r, (uint32_t) submitted);
+    rc = fio_submit(r, (uint32_t) submitted);
     if (rc < 0)
         goto cancel;
 
@@ -2099,7 +2112,7 @@ long __astia_fio_poll(struct pollfd* fds, size_t count, int timeout_ms) {
         }
 
         if (blocked || !stop) {
-            rc = FIO_RING_SUBMIT(r, 0);
+            rc = fio_submit(r, 0);
             if (rc < 0)
                 goto cancel;
 
@@ -2127,7 +2140,7 @@ cancel:
                 break;
             }
 
-            rc = FIO_RING_SUBMIT(r, 0);
+            rc = fio_submit(r, 0);
             if (rc < 0)
                 goto cancel_wait;
 
@@ -2150,7 +2163,7 @@ cancel:
                 break;
             }
 
-            rc = FIO_RING_SUBMIT(r, 0);
+            rc = fio_submit(r, 0);
             if (rc < 0)
                 goto cancel_wait;
 
@@ -2163,7 +2176,7 @@ cancel_wait:
     while (cancel_submitted < cancel_count || pending_count != 0 ||
            cancel_acks < cancel_count) {
         if (cancel_submitted < cancel_count) {
-            rc = FIO_RING_SUBMIT(r, (uint32_t) (cancel_count - cancel_submitted));
+            rc = fio_submit(r, (uint32_t) (cancel_count - cancel_submitted));
             if (rc < 0)
                 break;
 
@@ -2241,7 +2254,7 @@ cancel_wait:
             cancel_acks == cancel_count)
             break;
 
-        (void) FIO_RING_SUBMIT(r, 0);
+        (void) fio_submit(r, 0);
         fio_ring_wait(&idle, r);
     }
 
