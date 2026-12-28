@@ -28,6 +28,14 @@ _Static_assert(TCOFLUSH == 1, "TCOFLUSH must match the termios ABI");
 _Static_assert(TCIOFLUSH == 2, "TCIOFLUSH must match the termios ABI");
 _Static_assert(sizeof(struct termios) == 60,
                "struct termios size defines the TCGETS/TCSETS payload");
+_Static_assert(_IOC_SIZE(_IOWR('d', 0x00, struct termios)) == sizeof(struct termios),
+               "IOC encoding carries the payload size");
+_Static_assert(_IOC_DIR(_IOWR('d', 0x00, struct termios)) == (_IOC_READ | _IOC_WRITE),
+               "IOWR sets both direction bits");
+_Static_assert(_IOC_TYPE(_IOWR('d', 0x00, struct termios)) == 'd',
+               "IOC encoding carries the ioctl type");
+_Static_assert(_IOC_NR(_IOWR('d', 0x12, struct termios)) == 0x12,
+               "IOC encoding carries the request number");
 
 static unsigned      backend_calls;
 static int           last_fd;
@@ -477,6 +485,64 @@ static void check_ioctl_rejects_unknown_request(void) {
     CHECK(backend_calls == 0);
 }
 
+static void check_ioctl_passes_generic_encoded_requests(void) {
+    struct termios value;
+
+    int error;
+    int rc;
+
+    const unsigned long request = _IOWR('d', 0x00, struct termios);
+
+    memset(&value, 0, sizeof(value));
+    reset_mock(0);
+
+    errno = 0;
+    rc    = ioctl(4, request, &value);
+    error = errno;
+
+    CHECK(rc == 0);
+    CHECK(error == 0);
+    CHECK(backend_calls == 1);
+    CHECK(last_fd == 4);
+    CHECK(last_request == request);
+    CHECK(last_length == sizeof(struct termios));
+    CHECK(last_arg == &value);
+
+    reset_mock(0);
+
+    errno = 0;
+    rc    = ioctl(4, _IO('d', 0x1e), NULL);
+    error = errno;
+
+    CHECK(rc == 0);
+    CHECK(error == 0);
+    CHECK(backend_calls == 1);
+    CHECK(last_request == _IO('d', 0x1e));
+    CHECK(last_length == 0);
+    CHECK(last_arg == NULL);
+
+    reset_mock(0);
+
+    errno = 0;
+    rc    = ioctl(4, _IOC(_IOC_READ, 'd', 0x01, 513), &value);
+    error = errno;
+
+    CHECK(rc == -1);
+    CHECK(error == ENOTTY);
+    CHECK(backend_calls == 0);
+
+    reset_mock(0);
+
+    errno = 0;
+    rc    = ioctl(4, _IOC(_IOC_READ, 'd', 0x01, 512), &value);
+    error = errno;
+
+    CHECK(rc == 0);
+    CHECK(error == 0);
+    CHECK(backend_calls == 1);
+    CHECK(last_length == 512);
+}
+
 static void check_ioctl_rejects_negative_fd(void) {
     struct termios value;
 
@@ -511,6 +577,7 @@ int main(void) {
     check_control_requests_fold_backend_errors();
     check_backend_enotty_folds_through();
     check_ioctl_rejects_unknown_request();
+    check_ioctl_passes_generic_encoded_requests();
     check_ioctl_rejects_negative_fd();
 
     return fails != 0;
