@@ -9,6 +9,30 @@
 #include <termios.h>
 #include <unistd.h>
 
+#define ASTIA_GENERIC_IOCTL_MAX_BYTES 512u
+
+static int generic_ioctl_length(unsigned long request, size_t* length) {
+    const unsigned long raw  = request & 0xffffffffUL;
+    const unsigned long dir  = _IOC_DIR(raw);
+    const unsigned long size = _IOC_SIZE(raw);
+
+    if (dir == 0) {
+        if (size != 0)
+            return 0;
+
+        *length = 0;
+
+        return 1;
+    }
+
+    if (size > ASTIA_GENERIC_IOCTL_MAX_BYTES)
+        return 0;
+
+    *length = (size_t) size;
+
+    return 1;
+}
+
 int ioctl(int fd, unsigned long request, ...) {
     va_list ap;
     void*   arg;
@@ -99,7 +123,7 @@ int ioctl(int fd, unsigned long request, ...) {
              request == GFX_IOCTL_DROP_MASTER) {
         arg = NULL;
     }
-    else {
+    else if (!generic_ioctl_length(request, &length)) {
         errno = ENOTTY;
 
         return -1;
