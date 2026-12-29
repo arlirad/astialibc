@@ -110,6 +110,9 @@ int ioctl(int fd, unsigned long request, ...) {
     else if (request == GFX_IOCTL_IMPORT_BUFFER) {
         length = sizeof(struct gfx_fd_import);
     }
+    else if (request == GFX_IOCTL_IMPORT_DMABUF) {
+        length = sizeof(struct gfx_dmabuf_import);
+    }
     else if (request == GFX_IOCTL_CREATE_SCANOUT) {
         length = sizeof(struct gfx_scanout_desc);
     }
