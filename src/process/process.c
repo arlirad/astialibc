@@ -167,6 +167,7 @@ int sched_getcpu(void) {
     long         rc  = __astia_process_getcpu(&cpu, NULL);
     if (rc < 0) {
         errno = (int) -rc;
+
         return -1;
     }
 
