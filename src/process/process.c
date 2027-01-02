@@ -162,6 +162,18 @@ int sched_yield(void) {
     return 0;
 }
 
+int sched_getcpu(void) {
+    unsigned int cpu = 0;
+    long         rc  = __astia_process_getcpu(&cpu, NULL);
+    if (rc < 0) {
+        errno = (int) -rc;
+
+        return -1;
+    }
+
+    return (int) cpu;
+}
+
 int waitpid(int pid, int* status, int options) {
     if (options & ~(WNOHANG | WUNTRACED | WCONTINUED)) {
         errno = EINVAL;

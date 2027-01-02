@@ -149,6 +149,10 @@ long __astia_process_yield(void) {
     return host_trap(SYS_sched_yield, 0, 0, 0, 0);
 }
 
+long __astia_process_getcpu(unsigned int* cpu, unsigned int* node) {
+    return host_trap(SYS_getcpu, (long) cpu, (long) node, 0, 0);
+}
+
 long __astia_process_waitpid(int pid, int* status, int options) {
     return host_trap(SYS_wait4, pid, (long) status, options, 0);
 }
