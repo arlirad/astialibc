@@ -20,6 +20,7 @@ struct sched_param {
 #define SCHED_RR    2
 
 int sched_yield(void);
+int sched_getcpu(void);
 
 #ifdef __cplusplus
 }

@@ -43,6 +43,7 @@ long __astia_process_setpgid(int pid, int process_group);
 long __astia_process_kill(int pid, int signal);
 long __astia_process_sigqueue(int pid, int signal, astia_sigval_t value);
 long __astia_process_yield(void);
+long __astia_process_getcpu(unsigned int* cpu, unsigned int* node);
 long __astia_process_waitpid(int pid, int* status, int options);
 long __astia_process_spawnve(const char* path, char* const argv[], char* const envp[]);
 long __astia_process_execve(const char* path, char* const argv[], char* const envp[]);

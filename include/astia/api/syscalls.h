@@ -187,6 +187,7 @@ enum {
     SYS_MADVISE    = 96,
     /* queue a signal with a pointer-sized payload; pid selector as kill */
     SYS_SIGQUEUE = 97,
+    SYS_GETCPU = 99,
 };
 
 /* System power operations for astia_power().  These values are part of the
@@ -693,6 +694,10 @@ static inline long astia_getppid(void) {
 
 static inline long astia_gettid(void) {
     return astia_raw6(SYS_GETTID, 0, 0, 0, 0, 0, 0);
+}
+
+static inline long astia_getcpu(unsigned int* cpu, unsigned int* node) {
+    return astia_raw6(SYS_GETCPU, (long) cpu, (long) node, 0, 0, 0, 0);
 }
 
 static inline long astia_sigaltstack(const astia_stack_t* stack,

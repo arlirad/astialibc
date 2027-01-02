@@ -54,6 +54,10 @@ long __astia_process_yield(void) {
     return astia_yield();
 }
 
+long __astia_process_getcpu(unsigned int* cpu, unsigned int* node) {
+    return astia_getcpu(cpu, node);
+}
+
 long __astia_process_waitpid(int pid, int* status, int options) {
     return astia_waitpid_options((int32_t) pid, (int32_t*) status, (uint32_t) options);
 }
