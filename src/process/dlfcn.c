@@ -14,6 +14,7 @@ extern void* __astia_dlsym(void* handle, const char* name) __attribute__((weak))
 extern char* __astia_dlerror(void) __attribute__((weak));
 extern int   __astia_dl_iterate_phdr(int (*callback)(struct dl_phdr_info*, size_t, void*),
                                      void* data) __attribute__((weak));
+extern int   __astia_dladdr(const void* address, Dl_info* info) __attribute__((weak));
 
 static _Thread_local char dl_error[] = "dynamic loading is not supported";
 
@@ -50,4 +51,19 @@ int dl_iterate_phdr(int (*callback)(struct dl_phdr_info*, size_t, void*), void* 
         return 0;
 
     return __astia_dl_iterate_phdr(callback, data);
+}
+
+int dladdr(const void* address, Dl_info* info) {
+    if (info == NULL)
+        return 0;
+
+    info->dli_fname = NULL;
+    info->dli_fbase = NULL;
+    info->dli_sname = NULL;
+    info->dli_saddr = NULL;
+
+    if (__astia_dladdr == NULL)
+        return 0;
+
+    return __astia_dladdr(address, info);
 }
