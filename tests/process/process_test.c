@@ -32,6 +32,7 @@ int main(int argc, char** argv) {
     CHECK(getppid() > 0);
     CHECK(gettid() > 0);
     CHECK(sched_yield() == 0);
+    CHECK(sched_getcpu() >= 0);
 
     int saved_directory = open(".", O_RDONLY | O_DIRECTORY, 0);
     int test_directory  = open("astia_fchdir_test_dir", O_RDONLY | O_DIRECTORY, 0);
