@@ -187,7 +187,7 @@ enum {
     SYS_MADVISE    = 96,
     /* queue a signal with a pointer-sized payload; pid selector as kill */
     SYS_SIGQUEUE = 97,
-    SYS_GETCPU = 99,
+    SYS_GETCPU   = 99,
 };
 
 /* System power operations for astia_power().  These values are part of the
