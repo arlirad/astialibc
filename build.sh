@@ -1,7 +1,7 @@
 #!/bin/sh
 # Cross-build this libc for Astia and install it into a sysroot.
 #
-#   ASTIA_ARCH          target architecture (x86_64 default, aarch64)
+#   ASTIA_ARCH          target architecture (x86_64 default, aarch64, mipsel, ...)
 #   ASTIA_CROSS_BUILD   build directory (default: build/cross)
 #   ASTIA_SYSROOT       install prefix (default: <build>/sysroot)
 set -eu
@@ -10,6 +10,7 @@ root=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 build=${ASTIA_CROSS_BUILD:-$root/build/cross}
 sysroot=${ASTIA_SYSROOT:-$build/sysroot}
 arch=${ASTIA_ARCH:-x86_64}
+link_script=
 
 case "$arch" in
     x86_64)
@@ -42,6 +43,15 @@ case "$arch" in
         crt0=src/arch/mips/crt0.S
         target=${ASTIA_TARGET:-mips-linux-gnu}
         arch_flags=-mabi=32
+        ;;
+    mipsel)
+        # Sony PSP (Allegrex): the mips port's O32 code, little endian, MIPS II
+        # with soft float and emulated TLS.  See cmake/astia-mipsel-clang.cmake.
+        toolchain=astia-mipsel-clang.cmake
+        crt0=src/arch/mips/crt0.S
+        target=${ASTIA_TARGET:-mipsel-linux-gnu}
+        arch_flags="-march=mips2 -mabi=32 -EL -msoft-float -mno-check-zero-division -mno-abicalls -mno-gpopt"
+        link_script=src/arch/mips/psp.ld
         ;;
     armv7)
         toolchain=astia-armv7-clang.cmake
@@ -131,5 +141,10 @@ clang=${CLANG:-clang}
 "$clang" --target="$target" -ffreestanding -fno-builtin -fno-pic -fno-pie \
     -fno-stack-protector -fno-asynchronous-unwind-tables $arch_flags \
     -c "$root/$crt0" -o "$sysroot/lib/crt0.o"
+
+# Targets with a fixed user window ship the executable layout next to crt0.
+if [ -n "$link_script" ]; then
+    install -m 0644 "$root/$link_script" "$sysroot/lib/astia-$arch.ld"
+fi
 
 echo "libc: installed into $sysroot"
