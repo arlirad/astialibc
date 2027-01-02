@@ -5,8 +5,18 @@ set(ASTIA_LIBC_ARCH_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/math/fma.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/setjmp.c
     ${CMAKE_CURRENT_SOURCE_DIR}/process/signal_trampoline.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/raw_syscall.S
-    PARENT_SCOPE)
+    ${CMAKE_CURRENT_SOURCE_DIR}/raw_syscall.S)
+
+# The PSP has no thread pointer register: its toolchain file compiles with
+# -femulated-tls and libc supplies the runtime hook.  It also has no libgcc,
+# so the 8-byte atomics that pthread_once needs come from the O32 runtime
+# sources.
+if (CMAKE_SYSTEM_PROCESSOR STREQUAL "mipsel")
+    list(APPEND ASTIA_LIBC_ARCH_SOURCES
+        ${CMAKE_CURRENT_SOURCE_DIR}/process/emutls.c
+        ${PROJECT_SOURCE_DIR}/tools/mips32-runtime/atomic.c)
+endif ()
+set(ASTIA_LIBC_ARCH_SOURCES ${ASTIA_LIBC_ARCH_SOURCES} PARENT_SCOPE)
 
 set(ASTIA_LIBC_ARCH_INCLUDE_DIR ${PROJECT_SOURCE_DIR}/include/arch/mips PARENT_SCOPE)
 

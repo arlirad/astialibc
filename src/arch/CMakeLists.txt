@@ -8,7 +8,8 @@
 
 if (CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
     add_subdirectory(aarch64)
-elseif (CMAKE_SYSTEM_PROCESSOR STREQUAL "mips")
+elseif (CMAKE_SYSTEM_PROCESSOR STREQUAL "mips" OR
+        CMAKE_SYSTEM_PROCESSOR STREQUAL "mipsel")
     add_subdirectory(mips)
 elseif (CMAKE_SYSTEM_PROCESSOR STREQUAL "sparc")
     add_subdirectory(sparc)

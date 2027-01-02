@@ -1,8 +1,8 @@
-/* astia userspace CRT0 (MIPS O32, big endian): the kernel's startup frame
-   sits at SP on entry - argc, argv[], NULL, envp[], NULL.  Establish $gp for
-   the PIC objects linked into the image, unpack the frame into main's
-   arguments, publish environ, and leave through libc exit() so atexit
-   handlers run and the stdio streams flush. */
+/* astia userspace CRT0 (MIPS O32, big endian Malta and little endian PSP):
+   the kernel's startup frame sits at SP on entry - argc, argv[], NULL,
+   envp[], NULL.  Establish $gp for the PIC objects linked into the image,
+   unpack the frame into main's arguments, publish environ, and leave
+   through libc exit() so atexit handlers run and the stdio streams flush. */
     .text
     /* This entry code establishes $gp with absolute %hi/%lo and then calls
        through $25, so it must not be assembled in abicalls mode: there

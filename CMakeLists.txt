@@ -71,6 +71,11 @@ add_library(astia_libc STATIC
   ${ASTIA_LIBC_ARCHIVE_SOURCES}
 )
 
+# Targets without a dynamic loader skip libc.so and the alias DSOs; the PSP
+# toolchain turns this off (MIPS PIC needs -mabicalls, which it builds without).
+option(ASTIA_LIBC_BUILD_SHARED "Build libc.so, libm.so and libpthread.so" ON)
+
+if(ASTIA_LIBC_BUILD_SHARED)
 # libc.so for dynamically linked userspace images.  It is compiled separately
 # from the archive: PIC and initial-exec TLS are mandatory for a DSO, while the
 # archive stays non-PIC so it can link into the fixed-address executables
@@ -129,6 +134,8 @@ foreach(_alias m pthread)
   add_custom_target(astia_lib${_alias}_shared ALL DEPENDS ${_alias_output})
   install(FILES ${_alias_output} DESTINATION ${CMAKE_INSTALL_LIBDIR})
 endforeach()
+install(FILES ${ASTIA_LIBC_SHARED_OUTPUT} DESTINATION ${CMAKE_INSTALL_LIBDIR})
+endif()
 
 
 # GCC's link spec turns -g into -lg (the debugging libc alias).  An empty
@@ -221,7 +228,6 @@ set_source_files_properties(src/string/wchar.c PROPERTIES
 )
 
 install(TARGETS astia_libc ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
-install(FILES ${ASTIA_LIBC_SHARED_OUTPUT} DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 # The selected architecture's headers overlay the shared ones.
 install(DIRECTORY ${ASTIA_LIBC_ARCH_INCLUDE_DIR}/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
